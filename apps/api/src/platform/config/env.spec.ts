@@ -5,6 +5,7 @@ const base = {
   SUPABASE_URL: 'https://example.supabase.co',
   DATA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   DATA_HASH_KEY: Buffer.alloc(32, 2).toString('base64'),
+  ADMISSION_TOKEN_SECRET: Buffer.alloc(32, 3).toString('base64'),
 };
 
 describe('parseEnv', () => {

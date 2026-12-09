@@ -8,6 +8,7 @@ import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { conflict, unprocessable } from '../../platform/errors/domain-error.js';
 import { isUniqueViolation } from '../../platform/errors/postgres-errors.js';
 import { DataProtectionService } from '../../platform/security/data-protection.service.js';
+import { maskCpf } from '../../platform/text/cpf-mask.js';
 
 type UserRow = typeof users.$inferSelect;
 
@@ -78,13 +79,9 @@ export class IdentityService {
   private toProfile(userRow: UserRow): Profile {
     return {
       fullName: userRow.fullName,
-      cpfMasked: userRow.cpfLastDigits ? maskCpf(userRow.cpfLastDigits) : null,
+      cpfMasked: maskCpf(userRow.cpfLastDigits),
       phone: userRow.phone,
       birthDate: userRow.birthDate,
     };
   }
-}
-
-function maskCpf(lastFourDigits: string): string {
-  return `***.***.*${lastFourDigits.slice(0, 2)}-${lastFourDigits.slice(2)}`;
 }

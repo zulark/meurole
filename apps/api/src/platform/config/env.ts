@@ -38,6 +38,10 @@ export const envSchema = z.object({
   DATA_HASH_KEY: base64Key32Bytes,
 
   STRIPE_SECRET_KEY: z.string().startsWith('rk_').or(z.string().startsWith('sk_')).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+
+  ADMISSION_TOKEN_SECRET: base64Key32Bytes,
+  ORDER_RESERVATION_SECONDS: z.coerce.number().int().min(120).max(3_600).default(600),
 });
 
 export type Env = z.infer<typeof envSchema>;

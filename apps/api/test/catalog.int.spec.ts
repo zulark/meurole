@@ -1,4 +1,5 @@
 import type { LotDto } from '@meurole/contracts';
+import { createApi, createCatalogFixtures, daysFromNow } from './support/fixtures.js';
 import { createTestApp, type TestApp, type TestUser } from './support/test-app.js';
 
 let testApp: TestApp;
@@ -11,109 +12,23 @@ afterAll(async () => {
   await testApp?.close();
 });
 
-const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+let api: ReturnType<typeof createApi>;
+let fixtures: ReturnType<typeof createCatalogFixtures>;
 
-async function request(
-  user: TestUser | undefined,
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  url: string,
-  payload?: object,
-) {
-  return testApp.app.inject({ method, url, headers: user?.authorization, payload });
-}
+beforeAll(() => {
+  api = createApi(testApp);
+  fixtures = createCatalogFixtures(testApp);
+});
 
-async function expectStatus(responsePromise: ReturnType<typeof request>, status: number) {
-  const response = await responsePromise;
-  expect(response.statusCode, response.body).toBe(status);
-  return response.statusCode === 204 ? undefined : response.json();
-}
+const request = (...args: Parameters<typeof api.request>) => api.request(...args);
+const expectStatus = (...args: Parameters<typeof api.expectStatus>) => api.expectStatus(...args);
+const createOrganization = (owner: TestUser) => fixtures.createOrganization(owner);
+const createDraftEvent = (owner: TestUser, organizationId: string, title: string) =>
+  fixtures.createDraftEvent(owner, organizationId, title);
 
-interface PublishedEvent {
-  organizationId: string;
-  eventId: string;
-  sessionId: string;
-  ticketTypeId: string;
-  firstLotId: string;
-  secondLotId: string;
-  salesWindowId: string;
-}
-
-async function createOrganization(owner: TestUser): Promise<string> {
-  const organization = await expectStatus(
-    request(owner, 'POST', '/v1/organizations', { name: 'Casa de Shows' }),
-    201,
-  );
-  return organization.id;
-}
-
-async function createDraftEvent(owner: TestUser, organizationId: string, title: string) {
-  return expectStatus(
-    request(owner, 'POST', `/v1/organizations/${organizationId}/events`, {
-      title,
-      venueName: 'Arena Central',
-      city: 'Curitiba',
-      state: 'pr',
-      category: 'show',
-    }),
-    201,
-  );
-}
-
-async function createPublishedEvent(
-  owner: TestUser,
-  title = 'Festival de Inverno',
-): Promise<PublishedEvent> {
-  const organizationId = await createOrganization(owner);
-  const base = `/v1/organizations/${organizationId}`;
-  const event = await createDraftEvent(owner, organizationId, title);
-  const session = await expectStatus(
-    request(owner, 'POST', `${base}/events/${event.id}/sessions`, {
-      startsAt: daysFromNow(30),
-      endsAt: daysFromNow(30.25),
-    }),
-    201,
-  );
-  const ticketType = await expectStatus(
-    request(owner, 'POST', `${base}/sessions/${session.id}/ticket-types`, { name: 'Pista' }),
-    201,
-  );
-  const firstLot = await expectStatus(
-    request(owner, 'POST', `${base}/ticket-types/${ticketType.id}/lots`, {
-      name: '1º lote',
-      priceCents: 10_000,
-      quantity: 100,
-    }),
-    201,
-  );
-  const secondLot = await expectStatus(
-    request(owner, 'POST', `${base}/ticket-types/${ticketType.id}/lots`, {
-      name: '2º lote',
-      priceCents: 15_000,
-      quantity: 200,
-    }),
-    201,
-  );
-  const salesWindow = await expectStatus(
-    request(owner, 'POST', `${base}/sessions/${session.id}/sales-windows`, {
-      kind: 'public',
-      name: 'Venda geral',
-      startsAt: daysFromNow(-1),
-      endsAt: daysFromNow(29),
-      ticketTypeIds: [ticketType.id],
-    }),
-    201,
-  );
-  await expectStatus(request(owner, 'POST', `${base}/events/${event.id}/publish`), 201);
-
-  return {
-    organizationId,
-    eventId: event.id,
-    sessionId: session.id,
-    ticketTypeId: ticketType.id,
-    firstLotId: firstLot.id,
-    secondLotId: secondLot.id,
-    salesWindowId: salesWindow.id,
-  };
+async function createPublishedEvent(owner: TestUser, title = 'Festival de Inverno') {
+  const published = await fixtures.createPublishedEvent(owner, { title });
+  return { ...published, firstLotId: published.lotIds[0]!, secondLotId: published.lotIds[1]! };
 }
 
 describe('catálogo da empresa', () => {

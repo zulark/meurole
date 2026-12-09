@@ -2,7 +2,7 @@
 
 Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construída para aguentar **picos de venda com alta concorrência** (abertura de vendas, pré-vendas, shows esgotando em minutos) sem vender o mesmo lugar duas vezes.
 
-> **Status:** Fase 1 — domínio base concluído na API: perfil com CPF protegido, empresas/membros/convites, eventos com sessões, tipos de ingresso, lotes e janelas de venda (pré-venda por código ou lista), catálogo público. Próximo: Fase 2 (venda). Este documento é a fonte da verdade do projeto; os detalhes ficam em [`docs/`](./docs).
+> **Status:** Fase 2 — venda concluída na API: pedido com reserva de estoque (Redis + UPDATE condicional), fila virtual, cotas (meia-entrada, CPF, janela), pré-venda por código ou lista, idempotência, pagamento Stripe (Pix + cartão), webhooks com deduplicação, outbox e emissão de ingressos com QR rotativo. Próximo: Fase 3 (reembolso e reconciliação).
 
 ---
 
@@ -309,16 +309,20 @@ meurole/
 │   │   │   ├── modules/           # domínio
 │   │   │   │   ├── identity/      # /me, perfil, CPF criptografado
 │   │   │   │   ├── organizations/ # empresas, membros, convites, guard de papel
-│   │   │   │   └── catalog/       # eventos, sessões, tipos, lotes, janelas, catálogo público
-│   │   │   │                      # (Fase 2+: queue, inventory, checkout, payments, ticketing)
+│   │   │   │   ├── catalog/       # eventos, sessões, tipos, lotes, janelas, catálogo público
+│   │   │   │   ├── sales/         # pedidos, reservas, pagamentos, webhooks, ingressos, worker
+│   │   │   │   ├── payments/      # PaymentProvider (Stripe) desacoplado do domínio
+│   │   │   │   └── waiting-room/  # fila virtual no Redis + token de admissão
 │   │   │   ├── platform/          # infraestrutura transversal
 │   │   │   │   ├── auth/          # guard global JWT (JWKS do Supabase), @Public, @CurrentUser
 │   │   │   │   ├── config/        # variáveis de ambiente validadas com Zod
 │   │   │   │   ├── db/            # DbService.transaction() com papel + tenant (RLS)
 │   │   │   │   ├── errors/        # DomainError (código + status) e erros do Postgres
 │   │   │   │   ├── health/        # /health/live e /health/ready
+│   │   │   │   ├── idempotency/   # @Idempotent() + Idempotency-Key
 │   │   │   │   ├── http/          # filtro de erros, request id, Swagger, pipe Zod
 │   │   │   │   ├── logging/       # Pino estruturado
+│   │   │   │   ├── outbox/        # eventos de domínio, relay e publicador
 │   │   │   │   ├── observability/ # OpenTelemetry (traces + métricas via OTLP)
 │   │   │   │   ├── queue/         # BullMQ
 │   │   │   │   ├── redis/
@@ -416,23 +420,40 @@ Todas estão documentadas em [`.env.example`](./.env.example). As principais:
 | `STRIPE_SECRET_KEY`           | Restricted key do Stripe (`rk_…`); a API recusa chaves `pk_`            |
 | `SWAGGER_ENABLED`             | Força o Swagger ligado/desligado (padrão: ligado fora de produção)      |
 | `DATA_ENCRYPTION_KEY`         | Chave AES-256 (32 bytes, base64) que criptografa o CPF                  |
+| `ADMISSION_TOKEN_SECRET`      | Chave (32 bytes, base64) que assina o token de admissão da fila virtual |
+| `STRIPE_WEBHOOK_SECRET`       | `whsec_…` do Stripe CLI (dev) ou do endpoint (produção)                 |
+| `ORDER_RESERVATION_SECONDS`   | Tempo de reserva de um pedido aguardando pagamento (padrão 600)         |
 | `DATA_HASH_KEY`               | Chave HMAC (32 bytes, base64) para busca/unicidade de CPF e códigos     |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (ex.: `http://localhost:4318` com o Grafana local) |
 
-### Endpoints da API (Fase 1)
+### Endpoints da API
 
 Documentação completa e testável em `/docs`. Rotas de empresa exigem ser membro (404 para quem não é, sem revelar se a empresa existe) e o papel indicado.
 
-| Área             | Rotas                                                                                                                                | Papel                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| Perfil           | `GET /v1/me`, `PUT /v1/me/profile`, `GET /v1/me/invites`, `POST /v1/invites/accept`                                                  | autenticado                          |
-| Empresas         | `POST/GET /v1/organizations`, `GET/PATCH /v1/organizations/:organizationId`                                                          | leitura: membro; edição: owner/admin |
-| Membros          | `GET/PATCH/DELETE …/members/:userId` (último owner é protegido)                                                                      | owner/admin (sair: qualquer um)      |
-| Convites         | `POST/GET/DELETE …/invites` (token aparece só na criação; aceite exige o mesmo e-mail)                                               | owner/admin                          |
-| Eventos          | `POST/GET/PATCH …/events`, `POST …/events/:eventId/publish` (valida a estrutura), `POST …/cancel`                                    | leitura: membro; edição: owner/admin |
-| Estrutura        | `…/events/:eventId/sessions`, `…/sessions/:sessionId/ticket-types`, `…/ticket-types/:id/lots`, `…/sessions/:sessionId/sales-windows` | owner/admin                          |
-| Pré-venda        | `POST …/sales-windows/:id/access-codes`, `POST …/sales-windows/:id/access-list` (guardados só como hash)                             | owner/admin                          |
-| Catálogo público | `GET /v1/catalog/events` (filtros e paginação), `GET /v1/catalog/events/:eventId` (lote vigente e disponibilidade)                   | público                              |
+| Área             | Rotas                                                                                                                                  | Papel                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Perfil           | `GET /v1/me`, `PUT /v1/me/profile`, `GET /v1/me/invites`, `POST /v1/invites/accept`                                                    | autenticado                                                    |
+| Empresas         | `POST/GET /v1/organizations`, `GET/PATCH /v1/organizations/:organizationId`                                                            | leitura: membro; edição: owner/admin                           |
+| Membros          | `GET/PATCH/DELETE …/members/:userId` (último owner é protegido)                                                                        | owner/admin (sair: qualquer um)                                |
+| Convites         | `POST/GET/DELETE …/invites` (token aparece só na criação; aceite exige o mesmo e-mail)                                                 | owner/admin                                                    |
+| Eventos          | `POST/GET/PATCH …/events`, `POST …/events/:eventId/publish` (valida a estrutura), `POST …/cancel`                                      | leitura: membro; edição: owner/admin                           |
+| Estrutura        | `…/events/:eventId/sessions`, `…/sessions/:sessionId/ticket-types`, `…/ticket-types/:id/lots`, `…/sessions/:sessionId/sales-windows`   | owner/admin                                                    |
+| Pré-venda        | `POST …/sales-windows/:id/access-codes`, `POST …/sales-windows/:id/access-list` (guardados só como hash)                               | owner/admin                                                    |
+| Fila virtual     | `POST/GET /v1/sessions/:sessionId/queue` (posição ou token de admissão)                                                                | autenticado                                                    |
+| Pedidos          | `POST /v1/orders` (Idempotency-Key; X-Admission-Token se houver fila), `GET /v1/orders/:orderId`, `GET /v1/me/orders`, `POST …/cancel` | comprador                                                      |
+| Pagamento        | `POST /v1/orders/:orderId/payments` `{ method: pix                                                                                     | card }`(Idempotency-Key): QR do Pix ou`clientSecret` do cartão | comprador |
+| Ingressos        | `GET /v1/me/tickets`, `GET /v1/me/tickets/:ticketId`, `GET …/code` (QR que muda a cada 30 s)                                           | comprador                                                      |
+| Webhook          | `POST /v1/webhooks/stripe` (assinatura verificada, deduplicado pelo id do evento)                                                      | Stripe                                                         |
+| Catálogo público | `GET /v1/catalog/events` (filtros e paginação), `GET /v1/catalog/events/:eventId` (lote vigente e disponibilidade)                     | público                                                        |
+
+### Testando pagamentos localmente
+
+1. Rode a API e o worker: `pnpm dev:api` (o worker processa outbox, expiração de pedidos e fila).
+2. Encaminhe os webhooks do Stripe (modo teste) para a API e copie o `whsec_…` impresso para `STRIPE_WEBHOOK_SECRET` no `.env`:
+   ```bash
+   stripe listen --forward-to localhost:3333/v1/webhooks/stripe
+   ```
+3. Fluxo pelo Swagger (`/docs`): complete o perfil (`PUT /v1/me/profile`), crie o pedido (`POST /v1/orders`), gere o pagamento (`POST /v1/orders/:id/payments`) e pague o Pix de teste pelo `hosted_instructions` do Stripe ou confirme o cartão no app. O webhook marca o pedido como pago e o worker emite os ingressos.
 
 ### Scripts
 
@@ -464,7 +485,7 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | **0 — Fundação** ✅     | Monorepo, CI, docker-compose, API com health/JWT/Swagger/observabilidade, worker BullMQ, migrations base, papéis + RLS, apps criados     | `pnpm dev` sobe tudo; CI verde; trace visível no Grafana (pendente de validação) |
 | **1 — Domínio base** ✅ | Perfil do usuário, empresas/membros/convites, eventos, sessões, tipos de ingresso, lotes, janelas de venda (pré-venda), catálogo público | Empresa cria e publica um evento completo pela API                               |
-| **2 — Venda**           | Fila virtual, holds por lote, cotas (meia, CPF), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso                   | Compra completa pela API, com testes de concorrência verdes                      |
+| **2 — Venda** ✅        | Fila virtual, holds por lote, cotas (meia, CPF), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso                   | Compra completa pela API, com testes de concorrência verdes                      |
 | **3 — Pós-venda**       | Reembolso (políticas, parcial), reconciliação com o Stripe                                                                               | Reembolso ponta a ponta refletido no Stripe e no estoque                         |
 | **4 — Apps**            | App do comprador (Expo) e dashboard da empresa (Next.js) com os fluxos do MVP                                                            | Fluxo completo nos apps: criar evento → comprar → ver ingresso → reembolsar      |
 | **5 — Hardening**       | Cenários k6, verificador de invariantes, tuning, testes de falha (Redis fora, webhook atrasado)                                          | Relatório de carga publicado com zero overselling                                |

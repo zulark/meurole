@@ -6,7 +6,14 @@ import postgres, { type Sql } from 'postgres';
 import { inject } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { configureHttpApp, createFastifyAdapter } from '../../src/http-app.js';
+import { DomainEventHandlers } from '../../src/modules/sales/domain-event-handlers.js';
+import { PAYMENT_PROVIDER } from '../../src/modules/payments/payment-provider.js';
 import { JWT_KEY_SOURCE } from '../../src/platform/auth/jwt-verifier.js';
+import { DOMAIN_EVENT_PUBLISHER } from '../../src/platform/outbox/event-publisher.js';
+import type { DomainEventType } from '../../src/platform/outbox/domain-events.js';
+import { OutboxRelay } from '../../src/platform/outbox/outbox-relay.js';
+import { FakePaymentProvider } from './fake-payment-provider.js';
+import { InlineEventPublisher } from './inline-event-publisher.js';
 
 export const SUPABASE_URL = 'https://test-project.supabase.co';
 const ISSUER = `${SUPABASE_URL}/auth/v1`;
@@ -27,6 +34,9 @@ export interface TestApp {
     claims?: Record<string, unknown>,
     options?: { subject?: string; issuer?: string },
   ) => Promise<string>;
+  paymentProvider: FakePaymentProvider;
+  // Roda o relay do outbox e despacha os eventos para os consumidores, como o worker faria.
+  drainDomainEvents: () => Promise<DomainEventType[]>;
   close: () => Promise<void>;
 }
 
@@ -39,6 +49,7 @@ export async function createTestApp(): Promise<TestApp> {
     SUPABASE_URL,
     DATA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     DATA_HASH_KEY: Buffer.alloc(32, 9).toString('base64'),
+    ADMISSION_TOKEN_SECRET: Buffer.alloc(32, 11).toString('base64'),
   });
 
   const signingKeyPair = await generateKeyPair('ES256');
@@ -48,13 +59,21 @@ export async function createTestApp(): Promise<TestApp> {
     alg: 'ES256',
   };
 
+  const paymentProvider = new FakePaymentProvider();
+  const eventPublisher = new InlineEventPublisher();
   const testingModule = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(JWT_KEY_SOURCE)
     .useValue(createLocalJWKSet({ keys: [publicJwk] }))
+    .overrideProvider(PAYMENT_PROVIDER)
+    .useValue(paymentProvider)
+    .overrideProvider(DOMAIN_EVENT_PUBLISHER)
+    .useValue(eventPublisher)
     .compile();
 
   const app = configureHttpApp(
-    testingModule.createNestApplication<NestFastifyApplication>(createFastifyAdapter()),
+    testingModule.createNestApplication<NestFastifyApplication>(createFastifyAdapter(), {
+      rawBody: true,
+    }),
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -80,11 +99,28 @@ export async function createTestApp(): Promise<TestApp> {
     return { id, email, token, authorization: { authorization: `Bearer ${token}` } };
   };
 
+  const drainDomainEvents = async (): Promise<DomainEventType[]> => {
+    const relay = app.get(OutboxRelay);
+    const handlers = app.get(DomainEventHandlers);
+    const handled: DomainEventType[] = [];
+    for (;;) {
+      await relay.relayBatch();
+      const events = eventPublisher.takeAll();
+      if (events.length === 0) return handled;
+      for (const event of events) {
+        await handlers.handle(event.type, event.payload);
+        handled.push(event.type);
+      }
+    }
+  };
+
   return {
     app,
     adminSql,
     createUser,
     signToken,
+    paymentProvider,
+    drainDomainEvents,
     close: async () => {
       await app.close();
       await adminSql.end();

@@ -219,3 +219,44 @@ describe('RLS do catálogo e das empresas', () => {
     expect(visibleUsers).toHaveLength(0);
   });
 });
+
+describe('segurança da venda', () => {
+  it('app_api não lê nem altera contadores de cota e eventos de pagamento', async () => {
+    const buyer = { 'app.user_id': randomUUID() };
+    for (const statement of [
+      'select * from app.quota_counters',
+      'select * from app.payment_events',
+      'update app.quota_counters set used = 0',
+    ]) {
+      await expect(
+        runAsRole('app_api', buyer, (transaction) => transaction.unsafe(statement)),
+      ).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it('funções de reserva não funcionam sem usuário no contexto', async () => {
+    const [result] = await runAsRole(
+      'app_api',
+      {},
+      (transaction) =>
+        transaction`select app.reserve_lot_stock(${randomUUID()}::uuid, 1) as reserved,
+          app.reserve_quota('event_cpf', ${randomUUID()}::uuid, 'x', 1, 10) as quota`,
+    );
+    expect(result).toEqual({ reserved: false, quota: false });
+  });
+
+  it('comprador não emite ingresso nem altera estoque direto', async () => {
+    const buyer = { 'app.user_id': randomUUID() };
+    await expect(
+      runAsRole('app_api', buyer, (transaction) =>
+        transaction.unsafe('insert into app.tickets (id) values (gen_random_uuid())'),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    const updatedLots = await runAsRole(
+      'app_api',
+      buyer,
+      (transaction) => transaction`update app.lots set sold = 0 returning id`,
+    );
+    expect(updatedLots).toHaveLength(0);
+  });
+});

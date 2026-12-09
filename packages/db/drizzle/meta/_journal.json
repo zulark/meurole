@@ -36,6 +36,20 @@
       "when": 1796845540263,
       "tag": "0004_identity_organizations_catalog_security",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796849733366,
+      "tag": "0005_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796849790761,
+      "tag": "0006_sales_security",
+      "breakpoints": true
     }
   ]
 }

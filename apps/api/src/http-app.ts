@@ -21,6 +21,8 @@ export function createFastifyAdapter(): FastifyAdapter {
 export async function createHttpApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, createFastifyAdapter(), {
     bufferLogs: true,
+    // Corpo cru disponível para verificar a assinatura dos webhooks do Stripe.
+    rawBody: true,
   });
   return configureHttpApp(app);
 }
