@@ -1,0 +1,39 @@
+# dependências
+node_modules/
+.pnpm-store/
+# builds
+dist/
+build/
+.next/
+out/
+.turbo/
+coverage/
+
+# expo
+.expo/
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# ambiente / segredos
+.env
+.env.*
+!.env.example
+
+# supabase local
+supabase/.branches/
+supabase/.temp/
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+/docs

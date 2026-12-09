@@ -1,0 +1,475 @@
+# MeuRolê
+
+Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construída para aguentar **picos de venda com alta concorrência** (abertura de vendas, pré-vendas, shows esgotando em minutos) sem vender o mesmo lugar duas vezes.
+
+> **Status:** Fase 0 — fundação concluída (monorepo, CI, banco com RLS, API com auth/health/Swagger, workers, apps criados). Nenhuma feature de negócio ainda. Este documento é a fonte da verdade do projeto; os detalhes ficam em [`docs/`](./docs).
+
+---
+
+## Sumário
+
+1. [Visão do produto](#1-visão-do-produto)
+2. [Escopo: MVP e fases seguintes](#2-escopo-mvp-e-fases-seguintes)
+3. [Princípios de arquitetura](#3-princípios-de-arquitetura)
+4. [Stack](#4-stack)
+5. [Visão geral da arquitetura](#5-visão-geral-da-arquitetura)
+6. [Concorrência e carga — resumo](#6-concorrência-e-carga--resumo)
+7. [Multi-tenancy](#7-multi-tenancy)
+8. [Supabase: como usamos (e como não usamos)](#8-supabase-como-usamos-e-como-não-usamos)
+9. [Pagamentos (Stripe)](#9-pagamentos-stripe)
+10. [Segurança e LGPD](#10-segurança-e-lgpd)
+11. [Observabilidade](#11-observabilidade)
+12. [Estratégia de testes e carga](#12-estratégia-de-testes-e-carga)
+13. [Estrutura do monorepo](#13-estrutura-do-monorepo)
+14. [Ambientes e infraestrutura](#14-ambientes-e-infraestrutura)
+15. [Convenções do repositório](#15-convenções-do-repositório)
+16. [Como rodar localmente](#16-como-rodar-localmente)
+17. [Roadmap](#17-roadmap)
+18. [Decisões em aberto](#18-decisões-em-aberto)
+19. [Documentação detalhada](#19-documentação-detalhada)
+
+---
+
+## 1. Visão do produto
+
+Dois públicos, dois apps:
+
+| Público                                      | Aplicação                | O que faz                                                                                                                              |
+| -------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Comprador**                                | App mobile (iOS/Android) | Descobre eventos, entra na fila, escolhe lugar no mapa, paga (Pix/cartão), recebe o ingresso no app (funciona offline), pede reembolso |
+| **Empresa** (produtora, casa de show, arena) | Dashboard web            | Cadastra locais e mapas, cria eventos/sessões, lotes, pré-vendas, acompanha vendas, gerencia reembolsos e equipe                       |
+
+Uma mesma pessoa pode comprar de várias empresas com a mesma conta. Uma empresa tem vários membros com papéis diferentes.
+
+---
+
+## 2. Escopo: MVP e fases seguintes
+
+### MVP
+
+| Módulo                        | Descrição                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Empresas (tenants)**        | Cadastro de organização, membros, papéis (owner, admin, financeiro, operador)                           |
+| **Locais e mapas**            | Local (arena, teatro, casa) com mapa versionado: setores, fileiras, assentos, camarotes, áreas de pista |
+| **Eventos e agendamento**     | Evento com uma ou mais **sessões** (datas/horários); abertura de vendas **agendada** por horário        |
+| **Tipos de ingresso e lotes** | Setores/tipos, lotes com virada automática (por data ou por esgotamento), inteira/meia-entrada          |
+| **Pré-venda**                 | Janelas de venda restritas: por código, por lista (CPF/e-mail) ou por público específico                |
+| **Seleção de assentos**       | Mapa interativo com status ao vivo; reserva temporária (hold) com expiração                             |
+| **Pista / sem lugar marcado** | Estoque por quantidade, mesmo modelo de hold                                                            |
+| **Fila virtual**              | Sala de espera para eventos de alta demanda, com admissão controlada                                    |
+| **Checkout**                  | Stripe (Pix + cartão), idempotente, com expiração alinhada ao hold                                      |
+| **Emissão de ingressos**      | Ingresso nominal com QR assinado e rotativo, disponível offline no app                                  |
+| **Reembolso**                 | Total ou parcial, com política configurável por evento                                                  |
+
+### Pós-MVP (controle para a empresa)
+
+- **Validação de ingressos:** app de portaria (modo staff do app mobile), validação offline com sincronização, anti-duplicidade entre portões
+- **Financeiro/contabilidade:** repasses, conciliação com o Stripe, relatórios por evento, taxas, exportação contábil
+- **Estoque e PDV de produtos:** bar/merch, cashless, controle de estoque por evento
+- **Transferência e revenda oficial de ingressos**
+- **Relatórios e analytics**
+
+---
+
+## 3. Princípios de arquitetura
+
+1. **O Postgres garante a correção, o Redis protege o Postgres.** Nenhuma garantia de negócio (não vender duas vezes, não passar da capacidade) depende do Redis. Se o Redis cair, o sistema fica mais lento, mas não fica errado.
+2. **Monolito modular, não microserviços.** Um único deploy da API, organizado em módulos com fronteiras claras (`catalog`, `inventory`, `checkout`, `payments`, `ticketing`…). Processos separados só onde o perfil de carga é diferente (HTTP × workers).
+3. **API stateless e escalável horizontalmente.** Nenhum estado de sessão em memória; tudo que precisa ser compartilhado fica no Redis ou no Postgres.
+4. **Todo efeito colateral é idempotente.** Checkout, webhooks, emissão de ingresso e reembolso podem ser repetidos sem duplicar nada.
+5. **Consistência eventual só onde é aceitável.** O mapa de assentos pode estar 1 s atrasado; o pedido e o pagamento nunca.
+6. **Mensuração antes de otimização.** Cada decisão de performance é validada com teste de carga (k6) e métricas, não com suposição.
+7. **Valores monetários em centavos (inteiros), datas em UTC**, com o fuso exibido conforme o local do evento.
+
+---
+
+## 4. Stack
+
+| Camada                 | Tecnologia                                                                 | Justificativa                                                                      |
+| ---------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Linguagem              | **TypeScript 6.0** em tudo (ESM)                                           | Uma linguagem do app ao banco; tipos compartilhados                                |
+| Monorepo               | **pnpm workspaces + Turborepo**                                            | Build/test incrementais, pacotes compartilhados                                    |
+| API                    | **NestJS 12** com adapter **Fastify**                                      | Módulos e injeção de dependência para um domínio grande; Fastify para throughput   |
+| Documentação da API    | **Swagger / OpenAPI** gerado dos schemas Zod                               | Endpoints visíveis e testáveis em `/docs`, sempre iguais ao contrato real          |
+| Acesso ao banco        | **Drizzle ORM** + SQL explícito                                            | Controle total de locks (`FOR UPDATE`, `SKIP LOCKED`), CTEs e updates condicionais |
+| Driver Postgres        | **postgres.js**                                                            | Rápido; compatível com pooler em modo transaction (`prepare: false`)               |
+| Banco                  | **Postgres (Supabase)**                                                    | Fonte da verdade; constraints garantem a integridade                               |
+| Auth                   | **Supabase Auth** (e-mail, OAuth Google/Apple)                             | A API só valida o JWT localmente via JWKS                                          |
+| Cache / filas / locks  | **Redis** (compatível: Valkey)                                             | Fila virtual, rate limit, cache do mapa, pub/sub, jobs                             |
+| Jobs                   | **BullMQ**                                                                 | Expiração de holds, emissão de ingressos, outbox, e-mails, reconciliação           |
+| Tempo real             | **WebSocket (Socket.IO + Redis adapter)**                                  | Status de assentos ao vivo e posição na fila, com várias instâncias                |
+| Contratos              | **Zod** → OpenAPI → client tipado                                          | Uma definição de schema usada pela API, pelo app e pelo dashboard                  |
+| App do comprador       | **Expo SDK 58 (React Native) + Expo Router**                               | iOS/Android com uma base; push, câmera (validação futura), armazenamento seguro    |
+| Mapa no app            | **react-native-svg** (avaliar **Skia** para mapas muito grandes)           | Renderização vetorial com zoom/pan                                                 |
+| Estado/requests no app | **TanStack Query**                                                         | Cache, retry, refetch, modo offline                                                |
+| Dashboard              | **Next.js 16 (App Router)** + Tailwind + shadcn/ui                         | Produtividade; editor de mapa; relatórios                                          |
+| Pagamentos             | **Stripe** (Pix + cartão; Connect para split)                              | Ver [`docs/payments-stripe.md`](./docs/payments-stripe.md)                         |
+| Testes                 | **Vitest**, **Testcontainers**, **k6**                                     | Testes de concorrência com Postgres/Redis reais; teste de carga                    |
+| Observabilidade        | **OpenTelemetry**, **Pino**, **Prometheus/Grafana/Loki/Tempo**, **Sentry** | Traces de ponta a ponta, métricas de negócio                                       |
+| CI                     | **GitHub Actions**                                                         | Lint, typecheck, testes, build de imagens                                          |
+| Empacotamento          | **Docker**                                                                 | API e workers como containers; provedor de deploy intercambiável                   |
+| Build mobile           | **EAS Build / EAS Update**                                                 | Builds na nuvem e atualizações OTA                                                 |
+
+As decisões, com alternativas consideradas, estão em [`docs/decisions.md`](./docs/decisions.md).
+
+---
+
+## 5. Visão geral da arquitetura
+
+```mermaid
+flowchart LR
+    subgraph Clientes
+        M[App Expo<br/>comprador]
+        D[Dashboard Next.js<br/>empresa]
+    end
+
+    subgraph Borda
+        CDN[CDN<br/>assets e catálogo]
+    end
+
+    subgraph Backend
+        API[API HTTP<br/>NestJS + Fastify<br/>N instâncias]
+        WS[Gateway WebSocket<br/>Socket.IO]
+        W[Workers<br/>BullMQ]
+    end
+
+    subgraph Dados
+        R[(Redis<br/>fila, cache, locks,<br/>pub/sub, jobs)]
+        PG[(Postgres<br/>Supabase<br/>fonte da verdade)]
+    end
+
+    subgraph Externos
+        SA[Supabase Auth]
+        ST[Stripe]
+        EM[E-mail / Push]
+    end
+
+    M -->|HTTPS + JWT| API
+    D -->|HTTPS + JWT| API
+    M <-->|WS| WS
+    M --> CDN
+    M -->|login| SA
+    D -->|login| SA
+    API -->|JWKS cacheado| SA
+    API --> R
+    API -->|pooler transaction| PG
+    WS <--> R
+    W --> R
+    W --> PG
+    API -->|PaymentIntent| ST
+    ST -->|webhooks| API
+    W --> EM
+    W -->|reconciliação| ST
+```
+
+**Processos implantados**
+
+| Processo     | Responsabilidade                                                       | Escala por           |
+| ------------ | ---------------------------------------------------------------------- | -------------------- |
+| `api-http`   | REST da API (comprador + empresa + webhooks)                           | CPU / req/s          |
+| `api-ws`     | WebSocket: assentos ao vivo, fila                                      | Conexões abertas     |
+| `api-worker` | Filas BullMQ: holds expirados, outbox, emissão, e-mails, reconciliação | Profundidade da fila |
+
+Os três saem **da mesma base de código** (`apps/api`), com entrypoints diferentes.
+
+**Módulos da API**
+
+```
+identity     → usuários, perfis, vínculo com auth.users
+organizations→ tenants, membros, papéis, convites
+venues       → locais, mapas versionados (layout JSON + assentos normalizados)
+catalog      → eventos, sessões, tipos de ingresso, lotes, janelas de venda/pré-venda
+queue        → sala de espera virtual, tokens de admissão
+inventory    → holds de assentos e de pista, capacidade, cotas (meia-entrada)
+checkout     → pedidos, máquina de estados, idempotência
+payments     → integração Stripe, webhooks, reconciliação
+ticketing    → emissão, QR assinado, carteira do usuário
+refunds      → políticas, solicitações, execução
+notifications→ e-mail, push
+platform     → outbox, auditoria, feature flags, health
+```
+
+Os módulos se comunicam por **serviços públicos** (chamadas diretas dentro do processo) ou por **eventos de domínio** via outbox. Um módulo nunca acessa as tabelas de outro diretamente.
+
+---
+
+## 6. Concorrência e carga — resumo
+
+O detalhamento completo (sequências, SQL, scripts Lua) está em [`docs/architecture.md`](./docs/architecture.md).
+
+| Problema                                        | Solução                                                                                                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 50 mil pessoas abrindo a venda no mesmo segundo | **Fila virtual** (Redis sorted set) libera N usuários/min com token de admissão assinado                              |
+| Bots e abuso                                    | Rate limit (janela deslizante no Redis) por usuário/IP/CPF, Turnstile na entrada da fila, limite de ingressos por CPF |
+| Dois usuários clicando no mesmo assento         | `UPDATE` condicional atômico no Postgres (tudo ou nada); o Redis apenas filtra antes                                  |
+| Hold que nunca foi pago                         | Expiração "preguiçosa" (assento com hold vencido conta como livre) + job de limpeza                                   |
+| Contador de pista virando gargalo de lock       | Portão atômico no Redis (Lua) + update condicional no Postgres; contadores fragmentados se o k6 mostrar necessidade   |
+| Pagamento duplicado / clique duplo              | `Idempotency-Key` em toda mutação do checkout, também repassada ao Stripe                                             |
+| Webhook perdido ou repetido                     | Tabela de eventos processados (deduplicação) + job de reconciliação com o Stripe                                      |
+| "Salvei no banco mas a fila falhou"             | **Transactional outbox**                                                                                              |
+| Pix pago depois do hold expirar                 | Realoca se o assento continua livre; senão, reembolso automático                                                      |
+| Status do mapa para milhares de clientes        | Snapshot do status no Redis + deltas via WebSocket (pub/sub entre instâncias)                                         |
+| Leitura de catálogo em massa                    | Cache no Redis + CDN; o caminho de escrita é isolado                                                                  |
+
+**A prova:** um cenário k6 "10 mil usuários disputando 2 mil assentos" e um **verificador de invariantes** rodado depois de cada teste: zero overselling, zero ingresso duplicado, soma dos pagamentos = soma dos pedidos pagos. Os resultados vão para [`docs/load-testing.md`](./docs/load-testing.md).
+
+---
+
+## 7. Multi-tenancy
+
+- **Modelo:** banco e schema compartilhados, com `organization_id` em toda tabela pertencente a uma empresa.
+- **Defesa em camadas:**
+  1. A camada de repositório sempre filtra pelo tenant do contexto da requisição.
+  2. **RLS no Postgres** como segunda barreira: a API abre cada transação com `SET LOCAL app.organization_id = '…'`, e as policies comparam com esse valor. Funciona com o pooler em modo transaction porque `SET LOCAL` vale só para a transação.
+  3. Toda transação roda com o **papel `app_api`** (ou `app_worker` nos jobs), que não é dono das tabelas nem tem `BYPASSRLS`. A API conecta com o usuário do pooler e faz `SET LOCAL ROLE` no início de cada transação, via `DbService.transaction()`. As migrations rodam com o papel dono. Em produção, a evolução é um usuário de login dedicado (ver [decisões em aberto](#18-decisões-em-aberto)).
+- **Lado do comprador** não tem tenant: o usuário é global e compra de várias empresas. Pedidos e ingressos carregam o `organization_id` do evento.
+- **Locais (venues)** pertencem a uma empresa, com a opção futura de locais "públicos" compartilhados.
+- **Papéis:** `owner`, `admin`, `finance`, `operator`, `staff` (portaria, pós-MVP). As permissões são checadas por guard na API.
+
+---
+
+## 8. Supabase: como usamos (e como não usamos)
+
+**Usamos:** Supabase Auth (cadastro, login, OAuth, JWT) e o Postgres gerenciado.
+
+**Não usamos:** PostgREST/Data API, Realtime, Storage e Edge Functions. Toda regra de negócio fica na nossa API.
+
+Cuidados obrigatórios:
+
+| Cuidado                                                                                                 | Por quê                                                             |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Desabilitar a Data API** (ou não expor nosso schema `app`) e revogar grants de `anon`/`authenticated` | Caso contrário, a anon key pública dá acesso direto às tabelas      |
+| Tabelas da aplicação no schema **`app`**                                                                | Separação clara de `auth`, `public` e `storage`                     |
+| API conecta via **Supavisor em modo transaction (porta 6543)** com `prepare: false`                     | Muitas instâncias sem estourar o limite de conexões                 |
+| Migrations e `LISTEN/NOTIFY` via **conexão direta/session**                                             | Precisam de sessão persistente                                      |
+| **Pool pequeno por instância** (ex.: 5–10)                                                              | O limite de conexões do plano é o teto real; o Redis absorve o pico |
+| JWT validado **localmente via JWKS** (chaves assimétricas), com cache                                   | Zero chamadas ao Supabase por requisição                            |
+| Tabela `app.users` vinculada a `auth.users(id)`                                                         | Dados de perfil (nome, CPF, telefone) ficam no nosso domínio        |
+| Teste de carga pesado contra Postgres local/dedicado                                                    | O plano free do Supabase vai limitar e mascarar os resultados       |
+| Desenvolvimento contra o **projeto Supabase de dev**; testes com **Testcontainers** (Postgres 17)       | Auth real no dev; testes isolados, reproduzíveis e sem rede         |
+| Conexão sempre pelo **pooler** (`*.pooler.supabase.com`), nunca por `db.<ref>.supabase.co`              | A conexão direta do Supabase só tem IPv6, que muitas redes não têm  |
+
+---
+
+## 9. Pagamentos (Stripe)
+
+Resumo (o guia completo está em [`docs/payments-stripe.md`](./docs/payments-stripe.md)):
+
+- **PaymentIntents** com `Idempotency-Key`, métodos **Pix** e **cartão**.
+- A expiração do Pix (`expires_after_seconds`) é **menor** que a do hold.
+- **Webhooks** (`payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`…) verificados por assinatura, deduplicados e processados de forma assíncrona.
+- **Stripe Connect** para multi-empresa: cada empresa é uma conta conectada; a plataforma fica com a taxa via `application_fee_amount`.
+- **Reconciliação** periódica com a API do Stripe para cobrir webhooks perdidos.
+- A integração fica atrás de uma interface `PaymentProvider`, para permitir outro gateway no futuro.
+
+---
+
+## 10. Segurança e LGPD
+
+- JWT curto + refresh (Supabase), validado em toda rota; checagem de papel/tenant via guards.
+- Rate limiting global e por rota sensível; Turnstile na fila e no cadastro.
+- Webhooks com verificação de assinatura; segredos só por variáveis de ambiente (nunca no repo).
+- **QR do ingresso** assinado (Ed25519) e rotativo; a chave privada fica só no servidor; a validação pode ser feita offline com a chave pública.
+- **LGPD:** coleta mínima (CPF só quando o ingresso é nominal ou há meia-entrada), CPF mascarado em logs, exclusão/anonimização de conta, registro de consentimento.
+- **Log de auditoria** para ações administrativas (alterar preço, reembolsar, mudar papel).
+- Dependências verificadas no CI (audit + Dependabot).
+
+---
+
+## 11. Observabilidade
+
+- **Traces** (OpenTelemetry) do app até o banco: uma compra é rastreável de ponta a ponta.
+- **Logs estruturados** (Pino, JSON) com `request_id`, `user_id`, `organization_id` e `order_id`.
+- **Métricas técnicas:** latência p50/p95/p99 por rota, erros, conexões do pool, profundidade das filas, uso do Redis.
+- **Métricas de negócio:** holds/s, conversão hold → pago, tamanho da fila virtual, tempo médio na fila, holds expirados, pagamentos pendentes.
+- **Job verificador de invariantes** em produção (overselling = alerta crítico).
+- Local: stack Grafana via docker-compose (profile opcional). Produção: Grafana Cloud ou equivalente + Sentry.
+
+---
+
+## 12. Estratégia de testes e carga
+
+| Nível            | Ferramenta                                           | Foco                                                                                             |
+| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Unitário         | Vitest                                               | Regras de domínio puras: virada de lote, política de reembolso, cota de meia, máquinas de estado |
+| Integração       | Vitest + **Testcontainers** (Postgres + Redis reais) | Repositórios, transações, RLS, scripts Lua                                                       |
+| **Concorrência** | Vitest + Testcontainers                              | N requisições paralelas no mesmo assento → exatamente 1 vence; capacidade nunca ultrapassada     |
+| Contrato         | Schemas Zod/OpenAPI                                  | API e clients nunca divergem                                                                     |
+| E2E API          | Supertest/Fastify inject                             | Fluxos completos: fila → hold → checkout → webhook → ingresso                                    |
+| E2E mobile       | Maestro (avaliar)                                    | Fluxo de compra no app                                                                           |
+| **Carga**        | **k6**                                               | Cenários de abertura de vendas, navegação e mistos + verificador de invariantes                  |
+
+---
+
+## 13. Estrutura do monorepo
+
+```
+meurole/
+├── apps/
+│   ├── api/                       # NestJS: entrypoints http e worker (ws na Fase 2)
+│   │   ├── src/
+│   │   │   ├── modules/           # domínio (Fase 1+): organizations, venues, catalog,
+│   │   │   │                      # queue, inventory, checkout, payments, ticketing, …
+│   │   │   ├── platform/          # infraestrutura transversal
+│   │   │   │   ├── auth/          # guard global JWT (JWKS do Supabase), @Public, @CurrentUser
+│   │   │   │   ├── config/        # variáveis de ambiente validadas com Zod
+│   │   │   │   ├── db/            # DbService.transaction() com papel + tenant (RLS)
+│   │   │   │   ├── health/        # /health/live e /health/ready
+│   │   │   │   ├── http/          # filtro de erros, request id, Swagger, pipe Zod
+│   │   │   │   ├── logging/       # Pino estruturado
+│   │   │   │   ├── observability/ # OpenTelemetry (traces + métricas via OTLP)
+│   │   │   │   ├── queue/         # BullMQ
+│   │   │   │   └── redis/
+│   │   │   ├── main.http.ts
+│   │   │   └── main.worker.ts
+│   │   └── test/                  # integração com Testcontainers
+│   ├── mobile/                    # Expo (comprador; modo staff no pós-MVP)
+│   └── dashboard/                 # Next.js (empresa)
+├── packages/
+│   ├── contracts/                 # schemas Zod compartilhados (API, app, dashboard)
+│   ├── db/                        # schema Drizzle, migrations SQL, papéis e RLS
+│   └── config/                    # tsconfig e ESLint compartilhados
+├── infra/
+│   ├── compose/                   # docker-compose (Redis, observabilidade)
+│   └── k6/                        # cenários de carga (Fase 4)
+├── docs/                          # arquitetura, modelo de dados, decisões, guias
+└── .github/workflows/             # CI
+```
+
+Pacotes previstos que serão criados quando forem necessários: `packages/seatmap` (formato do mapa, Fase 1), `packages/domain-utils` (dinheiro, datas, CPF) e `infra/docker` (Dockerfiles, antes do primeiro deploy).
+
+---
+
+## 14. Ambientes e infraestrutura
+
+| Ambiente     | Banco/Auth                            | Redis                           | API                                         | Dashboard        | Mobile               |
+| ------------ | ------------------------------------- | ------------------------------- | ------------------------------------------- | ---------------- | -------------------- |
+| **local**    | Projeto Supabase de dev (via pooler)  | Docker                          | `pnpm dev`                                  | `pnpm dev`       | Expo Go / dev client |
+| **staging**  | Projeto Supabase de staging           | Redis gerenciado                | Containers                                  | Vercel (preview) | EAS (canal preview)  |
+| **produção** | Projeto Supabase (região `sa-east-1`) | Redis gerenciado (mesma região) | Containers, ≥ 2 instâncias de cada processo | Vercel           | Lojas + EAS Update   |
+
+- A API e o Redis devem ficar **na mesma região do banco** (São Paulo), porque a latência entre eles domina o tempo do checkout.
+- O provedor de containers fica em aberto (ver [decisões em aberto](#18-decisões-em-aberto)); como tudo é Docker, a troca é barata.
+- Redis com **persistência AOF** e `maxmemory-policy noeviction` (o BullMQ exige; perder jobs não é aceitável).
+
+---
+
+## 15. Convenções do repositório
+
+- **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`…).
+- **Trunk-based:** branches curtas a partir de `main`, merge via PR com CI verde.
+- **CI em todo PR:** lint → typecheck → testes unitários → testes de integração (Testcontainers) → build.
+- **Migrations** versionadas e revisadas no PR; nunca editar uma migration já aplicada.
+- **ADRs:** toda decisão estrutural nova entra em [`docs/decisions.md`](./docs/decisions.md).
+- Nomes de código e banco em **inglês**; documentação e UI em **português**.
+
+---
+
+## 16. Como rodar localmente
+
+### Pré-requisitos
+
+- Node.js **≥ 22.22** (ver `.nvmrc`)
+- **pnpm** (`npm i -g pnpm`)
+- Docker Desktop (Redis local e testes de integração)
+- Um projeto Supabase (Auth + Postgres) e uma conta Stripe em modo teste
+- Stripe CLI (`winget install Stripe.StripeCli`) — só a partir da Fase 2, para webhooks locais
+- Expo Go no celular, ou emulador Android/iOS
+
+### Primeira vez
+
+```bash
+pnpm install
+cp .env.example .env        # preencher com as chaves do Supabase e do Stripe
+pnpm infra:up               # Redis local
+pnpm db:migrate             # aplica as migrations no banco de DATABASE_DIRECT_URL
+pnpm dev                    # API (http + worker), dashboard e Expo
+```
+
+### Endereços locais
+
+| O quê                | Endereço                           |
+| -------------------- | ---------------------------------- |
+| API                  | http://localhost:3333              |
+| Swagger (testar API) | http://localhost:3333/docs         |
+| OpenAPI (JSON)       | http://localhost:3333/docs/json    |
+| Health               | http://localhost:3333/health/ready |
+| Dashboard            | http://localhost:3000              |
+| Grafana (opcional)   | http://localhost:3001              |
+
+No Swagger, use o botão **Authorize** com um access token do Supabase Auth para testar rotas protegidas.
+
+### Variáveis de ambiente
+
+Todas estão documentadas em [`.env.example`](./.env.example). As principais:
+
+| Variável                      | Uso                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`                | API: pooler do Supabase em **modo transaction** (porta 6543)            |
+| `DATABASE_DIRECT_URL`         | Migrations: pooler em **modo session** (porta 5432)                     |
+| `SUPABASE_URL`                | Emissor dos JWT e endereço do JWKS                                      |
+| `REDIS_URL`                   | Redis (padrão `redis://localhost:6379`)                                 |
+| `STRIPE_SECRET_KEY`           | Restricted key do Stripe (`rk_…`); a API recusa chaves `pk_`            |
+| `SWAGGER_ENABLED`             | Força o Swagger ligado/desligado (padrão: ligado fora de produção)      |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (ex.: `http://localhost:4318` com o Grafana local) |
+
+### Scripts
+
+| Comando                                        | O que faz                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                                     | Sobe tudo em modo watch                                             |
+| `pnpm dev:api`                                 | Só a API (http + worker)                                            |
+| `pnpm build`                                   | Build de todos os pacotes                                           |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format` | Qualidade de código                                                 |
+| `pnpm test`                                    | Testes unitários                                                    |
+| `pnpm test:integration`                        | Testes de integração (sobem Postgres 17 e Redis com Testcontainers) |
+| `pnpm db:generate`                             | Gera migration a partir de mudanças no schema Drizzle               |
+| `pnpm db:migrate`                              | Aplica as migrations pendentes                                      |
+| `pnpm db:check`                                | Verifica se as migrations estão consistentes                        |
+| `pnpm infra:up:obs`                            | Redis + Grafana/Tempo/Loki/Prometheus (OTLP em 4317/4318)           |
+| `pnpm infra:down`                              | Derruba a infraestrutura local                                      |
+
+### Observações
+
+- O pnpm bloqueia scripts de instalação por padrão. Os pacotes liberados ou negados ficam em `allowBuilds`, no `pnpm-workspace.yaml`.
+- O app mobile lê as variáveis `EXPO_PUBLIC_*` de `apps/mobile/.env` (configurado na Fase 1).
+- Evite manter o repositório dentro de pastas sincronizadas (OneDrive, Dropbox): a sincronização do `node_modules` deixa instalação e build muito mais lentos.
+
+---
+
+## 17. Roadmap
+
+| Fase                 | Entregas                                                                                                                             | Critério de pronto                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| **0 — Fundação** ✅  | Monorepo, CI, docker-compose, API com health/JWT/Swagger/observabilidade, worker BullMQ, migrations base, papéis + RLS, apps criados | `pnpm dev` sobe tudo; CI verde; trace visível no Grafana (pendente de validação) |
+| **1 — Domínio base** | Empresas/membros, locais e editor de mapa (dashboard), eventos/sessões, tipos, lotes, janelas de venda                               | Empresa cria um evento com mapa completo pelo dashboard                          |
+| **2 — Venda**        | Fila virtual, holds (assento + pista), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso, carteira no app        | Compra completa no app, com testes de concorrência verdes                        |
+| **3 — Pós-venda**    | Reembolso (políticas, parcial), e-mails/push, reconciliação                                                                          | Reembolso ponta a ponta refletido no Stripe e no inventário                      |
+| **4 — Hardening**    | Cenários k6, verificador de invariantes, tuning, testes de falha (Redis fora, webhook atrasado)                                      | Relatório de carga publicado com zero overselling                                |
+| **5+ — B2B**         | Validação de ingressos (app staff offline), financeiro/repasses, estoque/PDV, relatórios                                             | —                                                                                |
+
+---
+
+## 18. Decisões em aberto
+
+| Tema                     | Opções                                                                                                           | Quando decidir                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Provedor de containers   | Fly.io, Railway, Render, AWS ECS (Fargate)                                                                       | Antes do primeiro deploy de staging (Fase 0/1)       |
+| Redis gerenciado         | Upstash (atenção: custo por comando com BullMQ), Redis Cloud, Redis do próprio provedor                          | Junto com o provedor                                 |
+| Stripe Connect no Brasil | Confirmar no dashboard do Stripe a disponibilidade e o tipo de conta conectada (Express/Standard) para contas BR | Antes da Fase 2                                      |
+| Render do mapa no app    | react-native-svg × Skia                                                                                          | Fase 1, com um protótipo de mapa de 20 mil+ assentos |
+| E-mail transacional      | Resend, SES, Postmark                                                                                            | Fase 3                                               |
+| Usuário de banco da API  | Hoje: usuário do pooler + `SET LOCAL ROLE app_api`. Evolução: usuário de login dedicado, sem acesso de dono      | Antes de produção                                    |
+| TypeScript 7 (nativo)    | Migrar quando `typescript-eslint` e o NestJS (decorators legados) suportarem                                     | Reavaliar a cada trimestre                           |
+
+---
+
+## 19. Documentação detalhada
+
+| Documento                                              | Conteúdo                                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| [`docs/architecture.md`](./docs/architecture.md)       | Fluxos de compra, fila virtual, holds, máquinas de estado, outbox, tempo real, formato do mapa |
+| [`docs/data-model.md`](./docs/data-model.md)           | Modelo de dados (ERD), constraints e índices críticos                                          |
+| [`docs/payments-stripe.md`](./docs/payments-stripe.md) | Guia de integração com o Stripe: setup, Pix, Connect, webhooks, reembolsos                     |
+| [`docs/decisions.md`](./docs/decisions.md)             | Registro de decisões de arquitetura (ADRs)                                                     |
+| [`docs/load-testing.md`](./docs/load-testing.md)       | Cenários de carga, metas e resultados                                                          |
