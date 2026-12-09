@@ -4,6 +4,10 @@ const booleanFromString = z
   .enum(['true', 'false', '1', '0'])
   .transform((value) => value === 'true' || value === '1');
 
+const base64Key32Bytes = z.string().refine((value) => Buffer.from(value, 'base64').length === 32, {
+  message: 'deve ser uma chave de 32 bytes em base64 (openssl rand -base64 32)',
+});
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
@@ -29,6 +33,9 @@ export const envSchema = z.object({
   SUPABASE_JWT_AUDIENCE: z.string().default('authenticated'),
 
   SWAGGER_ENABLED: booleanFromString.optional(),
+
+  DATA_ENCRYPTION_KEY: base64Key32Bytes,
+  DATA_HASH_KEY: base64Key32Bytes,
 
   STRIPE_SECRET_KEY: z.string().startsWith('rk_').or(z.string().startsWith('sk_')).optional(),
 });

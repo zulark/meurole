@@ -3,6 +3,8 @@ import { parseEnv } from './env.js';
 const base = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
   SUPABASE_URL: 'https://example.supabase.co',
+  DATA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  DATA_HASH_KEY: Buffer.alloc(32, 2).toString('base64'),
 };
 
 describe('parseEnv', () => {

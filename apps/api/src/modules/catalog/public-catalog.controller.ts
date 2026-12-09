@@ -1,0 +1,48 @@
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  paginatedSchema,
+  publicEventDetailSchema,
+  publicEventsQuerySchema,
+  publicEventSummarySchema,
+  type PublicEventDetailDto,
+  type PublicEventsQuery,
+} from '@meurole/contracts';
+import { Public } from '../../platform/auth/decorators.js';
+import { ApiErrorResponse, ApiZodResponse, ZodValidationPipe } from '../../platform/http/zod.js';
+import { PublicCatalogService } from './public-catalog.service.js';
+
+@ApiTags('catalog')
+@Public()
+@Controller('catalog')
+export class PublicCatalogController {
+  constructor(private readonly catalog: PublicCatalogService) {}
+
+  @Get('events')
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Busca no título.' })
+  @ApiQuery({ name: 'from', required: false, description: 'ISO 8601; padrão: agora.' })
+  @ApiQuery({ name: 'to', required: false, description: 'ISO 8601.' })
+  @ApiQuery({ name: 'page', required: false, schema: { type: 'integer', default: 1 } })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    schema: { type: 'integer', default: 20, maximum: 50 },
+  })
+  @ApiZodResponse(
+    200,
+    paginatedSchema(publicEventSummarySchema),
+    'Eventos publicados com sessões futuras.',
+  )
+  listEvents(@Query(new ZodValidationPipe(publicEventsQuerySchema)) query: PublicEventsQuery) {
+    return this.catalog.listEvents(query);
+  }
+
+  @Get('events/:eventId')
+  @ApiZodResponse(200, publicEventDetailSchema)
+  @ApiErrorResponse(404, 'Evento inexistente ou não publicado (event_not_found).')
+  eventDetail(@Param('eventId', ParseUUIDPipe) eventId: string): Promise<PublicEventDetailDto> {
+    return this.catalog.eventDetail(eventId);
+  }
+}

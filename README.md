@@ -2,7 +2,7 @@
 
 Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construída para aguentar **picos de venda com alta concorrência** (abertura de vendas, pré-vendas, shows esgotando em minutos) sem vender o mesmo lugar duas vezes.
 
-> **Status:** Fase 0 — fundação concluída (monorepo, CI, banco com RLS, API com auth/health/Swagger, workers, apps criados). Nenhuma feature de negócio ainda. Este documento é a fonte da verdade do projeto; os detalhes ficam em [`docs/`](./docs).
+> **Status:** Fase 1 — domínio base concluído na API: perfil com CPF protegido, empresas/membros/convites, eventos com sessões, tipos de ingresso, lotes e janelas de venda (pré-venda por código ou lista), catálogo público. Próximo: Fase 2 (venda). Este documento é a fonte da verdade do projeto; os detalhes ficam em [`docs/`](./docs).
 
 ---
 
@@ -34,10 +34,10 @@ Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construíd
 
 Dois públicos, dois apps:
 
-| Público                                      | Aplicação                | O que faz                                                                                                                              |
-| -------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Comprador**                                | App mobile (iOS/Android) | Descobre eventos, entra na fila, escolhe lugar no mapa, paga (Pix/cartão), recebe o ingresso no app (funciona offline), pede reembolso |
-| **Empresa** (produtora, casa de show, arena) | Dashboard web            | Cadastra locais e mapas, cria eventos/sessões, lotes, pré-vendas, acompanha vendas, gerencia reembolsos e equipe                       |
+| Público                                      | Aplicação                | O que faz                                                                                                                          |
+| -------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Comprador**                                | App mobile (iOS/Android) | Descobre eventos, entra na fila, escolhe ingressos, paga (Pix/cartão), recebe o ingresso no app (funciona offline), pede reembolso |
+| **Empresa** (produtora, casa de show, arena) | Dashboard web            | Cria eventos/sessões, tipos de ingresso, lotes, pré-vendas, acompanha vendas, gerencia reembolsos e equipe                         |
 
 Uma mesma pessoa pode comprar de várias empresas com a mesma conta. Uma empresa tem vários membros com papéis diferentes.
 
@@ -47,21 +47,21 @@ Uma mesma pessoa pode comprar de várias empresas com a mesma conta. Uma empresa
 
 ### MVP
 
-| Módulo                        | Descrição                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Empresas (tenants)**        | Cadastro de organização, membros, papéis (owner, admin, financeiro, operador)                           |
-| **Locais e mapas**            | Local (arena, teatro, casa) com mapa versionado: setores, fileiras, assentos, camarotes, áreas de pista |
-| **Eventos e agendamento**     | Evento com uma ou mais **sessões** (datas/horários); abertura de vendas **agendada** por horário        |
-| **Tipos de ingresso e lotes** | Setores/tipos, lotes com virada automática (por data ou por esgotamento), inteira/meia-entrada          |
-| **Pré-venda**                 | Janelas de venda restritas: por código, por lista (CPF/e-mail) ou por público específico                |
-| **Seleção de assentos**       | Mapa interativo com status ao vivo; reserva temporária (hold) com expiração                             |
-| **Pista / sem lugar marcado** | Estoque por quantidade, mesmo modelo de hold                                                            |
-| **Fila virtual**              | Sala de espera para eventos de alta demanda, com admissão controlada                                    |
-| **Checkout**                  | Stripe (Pix + cartão), idempotente, com expiração alinhada ao hold                                      |
-| **Emissão de ingressos**      | Ingresso nominal com QR assinado e rotativo, disponível offline no app                                  |
-| **Reembolso**                 | Total ou parcial, com política configurável por evento                                                  |
+| Módulo                        | Descrição                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Empresas (tenants)**        | Cadastro de organização, membros, papéis (owner, admin, financeiro, operador)                                     |
+| **Eventos e agendamento**     | Evento com uma ou mais **sessões** (datas/horários); abertura de vendas **agendada** por horário                  |
+| **Tipos de ingresso e lotes** | Setores/tipos, lotes com virada automática (por data ou por esgotamento), inteira/meia-entrada                    |
+| **Pré-venda**                 | Janelas de venda restritas: por código, por lista (CPF/e-mail) ou por público específico                          |
+| **Estoque e reservas**        | Estoque por quantidade (por lote), reserva temporária (hold) com expiração, cota de meia-entrada e limite por CPF |
+| **Fila virtual**              | Sala de espera para eventos de alta demanda, com admissão controlada                                              |
+| **Checkout**                  | Stripe (Pix + cartão), idempotente, com expiração alinhada ao hold                                                |
+| **Emissão de ingressos**      | Ingresso nominal com QR assinado e rotativo, disponível offline no app                                            |
+| **Reembolso**                 | Total ou parcial, com política configurável por evento                                                            |
 
-### Pós-MVP (controle para a empresa)
+### Pós-MVP
+
+- **Mapas e lugares marcados:** locais com mapa versionado (setores, fileiras, assentos, camarotes), seleção de assentos com status ao vivo. O desenho técnico já está em [`docs/architecture.md`](./docs/architecture.md#3-holds-de-assentos-marcados)
 
 - **Validação de ingressos:** app de portaria (modo staff do app mobile), validação offline com sincronização, anti-duplicidade entre portões
 - **Financeiro/contabilidade:** repasses, conciliação com o Stripe, relatórios por evento, taxas, exportação contábil
@@ -77,7 +77,7 @@ Uma mesma pessoa pode comprar de várias empresas com a mesma conta. Uma empresa
 2. **Monolito modular, não microserviços.** Um único deploy da API, organizado em módulos com fronteiras claras (`catalog`, `inventory`, `checkout`, `payments`, `ticketing`…). Processos separados só onde o perfil de carga é diferente (HTTP × workers).
 3. **API stateless e escalável horizontalmente.** Nenhum estado de sessão em memória; tudo que precisa ser compartilhado fica no Redis ou no Postgres.
 4. **Todo efeito colateral é idempotente.** Checkout, webhooks, emissão de ingresso e reembolso podem ser repetidos sem duplicar nada.
-5. **Consistência eventual só onde é aceitável.** O mapa de assentos pode estar 1 s atrasado; o pedido e o pagamento nunca.
+5. **Consistência eventual só onde é aceitável.** A disponibilidade exibida pode estar 1 s atrasada; o pedido e o pagamento nunca.
 6. **Mensuração antes de otimização.** Cada decisão de performance é validada com teste de carga (k6) e métricas, não com suposição.
 7. **Valores monetários em centavos (inteiros), datas em UTC**, com o fuso exibido conforme o local do evento.
 
@@ -95,14 +95,14 @@ Uma mesma pessoa pode comprar de várias empresas com a mesma conta. Uma empresa
 | Driver Postgres        | **postgres.js**                                                            | Rápido; compatível com pooler em modo transaction (`prepare: false`)               |
 | Banco                  | **Postgres (Supabase)**                                                    | Fonte da verdade; constraints garantem a integridade                               |
 | Auth                   | **Supabase Auth** (e-mail, OAuth Google/Apple)                             | A API só valida o JWT localmente via JWKS                                          |
-| Cache / filas / locks  | **Redis** (compatível: Valkey)                                             | Fila virtual, rate limit, cache do mapa, pub/sub, jobs                             |
+| Cache / filas / locks  | **Redis** (compatível: Valkey)                                             | Fila virtual, rate limit, cache do catálogo, pub/sub, jobs                         |
 | Jobs                   | **BullMQ**                                                                 | Expiração de holds, emissão de ingressos, outbox, e-mails, reconciliação           |
-| Tempo real             | **WebSocket (Socket.IO + Redis adapter)**                                  | Status de assentos ao vivo e posição na fila, com várias instâncias                |
+| Tempo real             | **WebSocket (Socket.IO + Redis adapter)**                                  | Posição na fila e disponibilidade ao vivo, com várias instâncias                   |
 | Contratos              | **Zod** → OpenAPI → client tipado                                          | Uma definição de schema usada pela API, pelo app e pelo dashboard                  |
 | App do comprador       | **Expo SDK 58 (React Native) + Expo Router**                               | iOS/Android com uma base; push, câmera (validação futura), armazenamento seguro    |
-| Mapa no app            | **react-native-svg** (avaliar **Skia** para mapas muito grandes)           | Renderização vetorial com zoom/pan                                                 |
+| Mapa no app (pós-MVP)  | **react-native-svg** (avaliar **Skia** para mapas muito grandes)           | Renderização vetorial com zoom/pan                                                 |
 | Estado/requests no app | **TanStack Query**                                                         | Cache, retry, refetch, modo offline                                                |
-| Dashboard              | **Next.js 16 (App Router)** + Tailwind + shadcn/ui                         | Produtividade; editor de mapa; relatórios                                          |
+| Dashboard              | **Next.js 16 (App Router)** + Tailwind + shadcn/ui                         | Produtividade; gestão de eventos; relatórios                                       |
 | Pagamentos             | **Stripe** (Pix + cartão; Connect para split)                              | Ver [`docs/payments-stripe.md`](./docs/payments-stripe.md)                         |
 | Testes                 | **Vitest**, **Testcontainers**, **k6**                                     | Testes de concorrência com Postgres/Redis reais; teste de carga                    |
 | Observabilidade        | **OpenTelemetry**, **Pino**, **Prometheus/Grafana/Loki/Tempo**, **Sentry** | Traces de ponta a ponta, métricas de negócio                                       |
@@ -167,7 +167,7 @@ flowchart LR
 | Processo     | Responsabilidade                                                       | Escala por           |
 | ------------ | ---------------------------------------------------------------------- | -------------------- |
 | `api-http`   | REST da API (comprador + empresa + webhooks)                           | CPU / req/s          |
-| `api-ws`     | WebSocket: assentos ao vivo, fila                                      | Conexões abertas     |
+| `api-ws`     | WebSocket: posição na fila, disponibilidade ao vivo                    | Conexões abertas     |
 | `api-worker` | Filas BullMQ: holds expirados, outbox, emissão, e-mails, reconciliação | Profundidade da fila |
 
 Os três saem **da mesma base de código** (`apps/api`), com entrypoints diferentes.
@@ -177,10 +177,9 @@ Os três saem **da mesma base de código** (`apps/api`), com entrypoints diferen
 ```
 identity     → usuários, perfis, vínculo com auth.users
 organizations→ tenants, membros, papéis, convites
-venues       → locais, mapas versionados (layout JSON + assentos normalizados)
 catalog      → eventos, sessões, tipos de ingresso, lotes, janelas de venda/pré-venda
 queue        → sala de espera virtual, tokens de admissão
-inventory    → holds de assentos e de pista, capacidade, cotas (meia-entrada)
+inventory    → holds por lote, capacidade, cotas (meia-entrada, limite por CPF)
 checkout     → pedidos, máquina de estados, idempotência
 payments     → integração Stripe, webhooks, reconciliação
 ticketing    → emissão, QR assinado, carteira do usuário
@@ -201,17 +200,16 @@ O detalhamento completo (sequências, SQL, scripts Lua) está em [`docs/architec
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | 50 mil pessoas abrindo a venda no mesmo segundo | **Fila virtual** (Redis sorted set) libera N usuários/min com token de admissão assinado                              |
 | Bots e abuso                                    | Rate limit (janela deslizante no Redis) por usuário/IP/CPF, Turnstile na entrada da fila, limite de ingressos por CPF |
-| Dois usuários clicando no mesmo assento         | `UPDATE` condicional atômico no Postgres (tudo ou nada); o Redis apenas filtra antes                                  |
-| Hold que nunca foi pago                         | Expiração "preguiçosa" (assento com hold vencido conta como livre) + job de limpeza                                   |
+| Milhares disputando os últimos ingressos        | `UPDATE` condicional atômico no Postgres (`held + sold + n <= quantidade`); o Redis apenas filtra antes               |
+| Hold que nunca foi pago                         | Job de expiração devolve o estoque (lotes com `SKIP LOCKED`)                                                          |
 | Contador de pista virando gargalo de lock       | Portão atômico no Redis (Lua) + update condicional no Postgres; contadores fragmentados se o k6 mostrar necessidade   |
 | Pagamento duplicado / clique duplo              | `Idempotency-Key` em toda mutação do checkout, também repassada ao Stripe                                             |
 | Webhook perdido ou repetido                     | Tabela de eventos processados (deduplicação) + job de reconciliação com o Stripe                                      |
 | "Salvei no banco mas a fila falhou"             | **Transactional outbox**                                                                                              |
-| Pix pago depois do hold expirar                 | Realoca se o assento continua livre; senão, reembolso automático                                                      |
-| Status do mapa para milhares de clientes        | Snapshot do status no Redis + deltas via WebSocket (pub/sub entre instâncias)                                         |
+| Pix pago depois do hold expirar                 | Realoca se ainda houver estoque; senão, reembolso automático                                                          |
 | Leitura de catálogo em massa                    | Cache no Redis + CDN; o caminho de escrita é isolado                                                                  |
 
-**A prova:** um cenário k6 "10 mil usuários disputando 2 mil assentos" e um **verificador de invariantes** rodado depois de cada teste: zero overselling, zero ingresso duplicado, soma dos pagamentos = soma dos pedidos pagos. Os resultados vão para [`docs/load-testing.md`](./docs/load-testing.md).
+**A prova:** um cenário k6 "20 mil usuários disputando 5 mil ingressos" e um **verificador de invariantes** rodado depois de cada teste: zero overselling, zero ingresso duplicado, soma dos pagamentos = soma dos pedidos pagos. Os resultados vão para [`docs/load-testing.md`](./docs/load-testing.md).
 
 ---
 
@@ -293,7 +291,7 @@ Resumo (o guia completo está em [`docs/payments-stripe.md`](./docs/payments-str
 | ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Unitário         | Vitest                                               | Regras de domínio puras: virada de lote, política de reembolso, cota de meia, máquinas de estado |
 | Integração       | Vitest + **Testcontainers** (Postgres + Redis reais) | Repositórios, transações, RLS, scripts Lua                                                       |
-| **Concorrência** | Vitest + Testcontainers                              | N requisições paralelas no mesmo assento → exatamente 1 vence; capacidade nunca ultrapassada     |
+| **Concorrência** | Vitest + Testcontainers                              | N requisições paralelas pelos últimos ingressos → capacidade nunca ultrapassada                  |
 | Contrato         | Schemas Zod/OpenAPI                                  | API e clients nunca divergem                                                                     |
 | E2E API          | Supertest/Fastify inject                             | Fluxos completos: fila → hold → checkout → webhook → ingresso                                    |
 | E2E mobile       | Maestro (avaliar)                                    | Fluxo de compra no app                                                                           |
@@ -308,18 +306,24 @@ meurole/
 ├── apps/
 │   ├── api/                       # NestJS: entrypoints http e worker (ws na Fase 2)
 │   │   ├── src/
-│   │   │   ├── modules/           # domínio (Fase 1+): organizations, venues, catalog,
-│   │   │   │                      # queue, inventory, checkout, payments, ticketing, …
+│   │   │   ├── modules/           # domínio
+│   │   │   │   ├── identity/      # /me, perfil, CPF criptografado
+│   │   │   │   ├── organizations/ # empresas, membros, convites, guard de papel
+│   │   │   │   └── catalog/       # eventos, sessões, tipos, lotes, janelas, catálogo público
+│   │   │   │                      # (Fase 2+: queue, inventory, checkout, payments, ticketing)
 │   │   │   ├── platform/          # infraestrutura transversal
 │   │   │   │   ├── auth/          # guard global JWT (JWKS do Supabase), @Public, @CurrentUser
 │   │   │   │   ├── config/        # variáveis de ambiente validadas com Zod
 │   │   │   │   ├── db/            # DbService.transaction() com papel + tenant (RLS)
+│   │   │   │   ├── errors/        # DomainError (código + status) e erros do Postgres
 │   │   │   │   ├── health/        # /health/live e /health/ready
 │   │   │   │   ├── http/          # filtro de erros, request id, Swagger, pipe Zod
 │   │   │   │   ├── logging/       # Pino estruturado
 │   │   │   │   ├── observability/ # OpenTelemetry (traces + métricas via OTLP)
 │   │   │   │   ├── queue/         # BullMQ
-│   │   │   │   └── redis/
+│   │   │   │   ├── redis/
+│   │   │   │   ├── security/      # AES-256-GCM + HMAC para dados pessoais
+│   │   │   │   └── text/          # slugs
 │   │   │   ├── main.http.ts
 │   │   │   └── main.worker.ts
 │   │   └── test/                  # integração com Testcontainers
@@ -336,7 +340,7 @@ meurole/
 └── .github/workflows/             # CI
 ```
 
-Pacotes previstos que serão criados quando forem necessários: `packages/seatmap` (formato do mapa, Fase 1), `packages/domain-utils` (dinheiro, datas, CPF) e `infra/docker` (Dockerfiles, antes do primeiro deploy).
+Pacotes previstos que serão criados quando forem necessários: `packages/seatmap` (formato do mapa, pós-MVP), `packages/domain-utils` (dinheiro, datas, CPF) e `infra/docker` (Dockerfiles, antes do primeiro deploy).
 
 ---
 
@@ -411,7 +415,24 @@ Todas estão documentadas em [`.env.example`](./.env.example). As principais:
 | `REDIS_URL`                   | Redis (padrão `redis://localhost:6379`)                                 |
 | `STRIPE_SECRET_KEY`           | Restricted key do Stripe (`rk_…`); a API recusa chaves `pk_`            |
 | `SWAGGER_ENABLED`             | Força o Swagger ligado/desligado (padrão: ligado fora de produção)      |
+| `DATA_ENCRYPTION_KEY`         | Chave AES-256 (32 bytes, base64) que criptografa o CPF                  |
+| `DATA_HASH_KEY`               | Chave HMAC (32 bytes, base64) para busca/unicidade de CPF e códigos     |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (ex.: `http://localhost:4318` com o Grafana local) |
+
+### Endpoints da API (Fase 1)
+
+Documentação completa e testável em `/docs`. Rotas de empresa exigem ser membro (404 para quem não é, sem revelar se a empresa existe) e o papel indicado.
+
+| Área             | Rotas                                                                                                                                | Papel                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Perfil           | `GET /v1/me`, `PUT /v1/me/profile`, `GET /v1/me/invites`, `POST /v1/invites/accept`                                                  | autenticado                          |
+| Empresas         | `POST/GET /v1/organizations`, `GET/PATCH /v1/organizations/:organizationId`                                                          | leitura: membro; edição: owner/admin |
+| Membros          | `GET/PATCH/DELETE …/members/:userId` (último owner é protegido)                                                                      | owner/admin (sair: qualquer um)      |
+| Convites         | `POST/GET/DELETE …/invites` (token aparece só na criação; aceite exige o mesmo e-mail)                                               | owner/admin                          |
+| Eventos          | `POST/GET/PATCH …/events`, `POST …/events/:eventId/publish` (valida a estrutura), `POST …/cancel`                                    | leitura: membro; edição: owner/admin |
+| Estrutura        | `…/events/:eventId/sessions`, `…/sessions/:sessionId/ticket-types`, `…/ticket-types/:id/lots`, `…/sessions/:sessionId/sales-windows` | owner/admin                          |
+| Pré-venda        | `POST …/sales-windows/:id/access-codes`, `POST …/sales-windows/:id/access-list` (guardados só como hash)                             | owner/admin                          |
+| Catálogo público | `GET /v1/catalog/events` (filtros e paginação), `GET /v1/catalog/events/:eventId` (lote vigente e disponibilidade)                   | público                              |
 
 ### Scripts
 
@@ -439,28 +460,29 @@ Todas estão documentadas em [`.env.example`](./.env.example). As principais:
 
 ## 17. Roadmap
 
-| Fase                 | Entregas                                                                                                                             | Critério de pronto                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| **0 — Fundação** ✅  | Monorepo, CI, docker-compose, API com health/JWT/Swagger/observabilidade, worker BullMQ, migrations base, papéis + RLS, apps criados | `pnpm dev` sobe tudo; CI verde; trace visível no Grafana (pendente de validação) |
-| **1 — Domínio base** | Empresas/membros, locais e editor de mapa (dashboard), eventos/sessões, tipos, lotes, janelas de venda                               | Empresa cria um evento com mapa completo pelo dashboard                          |
-| **2 — Venda**        | Fila virtual, holds (assento + pista), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso, carteira no app        | Compra completa no app, com testes de concorrência verdes                        |
-| **3 — Pós-venda**    | Reembolso (políticas, parcial), e-mails/push, reconciliação                                                                          | Reembolso ponta a ponta refletido no Stripe e no inventário                      |
-| **4 — Hardening**    | Cenários k6, verificador de invariantes, tuning, testes de falha (Redis fora, webhook atrasado)                                      | Relatório de carga publicado com zero overselling                                |
-| **5+ — B2B**         | Validação de ingressos (app staff offline), financeiro/repasses, estoque/PDV, relatórios                                             | —                                                                                |
+| Fase                    | Entregas                                                                                                                                 | Critério de pronto                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **0 — Fundação** ✅     | Monorepo, CI, docker-compose, API com health/JWT/Swagger/observabilidade, worker BullMQ, migrations base, papéis + RLS, apps criados     | `pnpm dev` sobe tudo; CI verde; trace visível no Grafana (pendente de validação) |
+| **1 — Domínio base** ✅ | Perfil do usuário, empresas/membros/convites, eventos, sessões, tipos de ingresso, lotes, janelas de venda (pré-venda), catálogo público | Empresa cria e publica um evento completo pela API                               |
+| **2 — Venda**           | Fila virtual, holds por lote, cotas (meia, CPF), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso                   | Compra completa pela API, com testes de concorrência verdes                      |
+| **3 — Pós-venda**       | Reembolso (políticas, parcial), reconciliação com o Stripe                                                                               | Reembolso ponta a ponta refletido no Stripe e no estoque                         |
+| **4 — Apps**            | App do comprador (Expo) e dashboard da empresa (Next.js) com os fluxos do MVP                                                            | Fluxo completo nos apps: criar evento → comprar → ver ingresso → reembolsar      |
+| **5 — Hardening**       | Cenários k6, verificador de invariantes, tuning, testes de falha (Redis fora, webhook atrasado)                                          | Relatório de carga publicado com zero overselling                                |
+| **6+ — Evolução**       | Mapas e lugares marcados, validação de ingressos (app staff offline), financeiro/repasses, estoque/PDV, relatórios                       | —                                                                                |
 
 ---
 
 ## 18. Decisões em aberto
 
-| Tema                     | Opções                                                                                                           | Quando decidir                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Provedor de containers   | Fly.io, Railway, Render, AWS ECS (Fargate)                                                                       | Antes do primeiro deploy de staging (Fase 0/1)       |
-| Redis gerenciado         | Upstash (atenção: custo por comando com BullMQ), Redis Cloud, Redis do próprio provedor                          | Junto com o provedor                                 |
-| Stripe Connect no Brasil | Confirmar no dashboard do Stripe a disponibilidade e o tipo de conta conectada (Express/Standard) para contas BR | Antes da Fase 2                                      |
-| Render do mapa no app    | react-native-svg × Skia                                                                                          | Fase 1, com um protótipo de mapa de 20 mil+ assentos |
-| E-mail transacional      | Resend, SES, Postmark                                                                                            | Fase 3                                               |
-| Usuário de banco da API  | Hoje: usuário do pooler + `SET LOCAL ROLE app_api`. Evolução: usuário de login dedicado, sem acesso de dono      | Antes de produção                                    |
-| TypeScript 7 (nativo)    | Migrar quando `typescript-eslint` e o NestJS (decorators legados) suportarem                                     | Reavaliar a cada trimestre                           |
+| Tema                     | Opções                                                                                                           | Quando decidir                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Provedor de containers   | Fly.io, Railway, Render, AWS ECS (Fargate)                                                                       | Antes do primeiro deploy de staging (Fase 0/1) |
+| Redis gerenciado         | Upstash (atenção: custo por comando com BullMQ), Redis Cloud, Redis do próprio provedor                          | Junto com o provedor                           |
+| Stripe Connect no Brasil | Confirmar no dashboard do Stripe a disponibilidade e o tipo de conta conectada (Express/Standard) para contas BR | Antes da Fase 2                                |
+| Render do mapa no app    | react-native-svg × Skia                                                                                          | Quando os mapas entrarem (pós-MVP)             |
+| E-mail transacional      | Resend, SES, Postmark                                                                                            | Fase 3                                         |
+| Usuário de banco da API  | Hoje: usuário do pooler + `SET LOCAL ROLE app_api`. Evolução: usuário de login dedicado, sem acesso de dono      | Antes de produção                              |
+| TypeScript 7 (nativo)    | Migrar quando `typescript-eslint` e o NestJS (decorators legados) suportarem                                     | Reavaliar a cada trimestre                     |
 
 ---
 

@@ -5,3 +5,4 @@ dist
 .turbo
 coverage
 packages/db/drizzle/meta
+next-env.d.ts

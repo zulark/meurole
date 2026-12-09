@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres, { type Sql } from 'postgres';
-import { startInfra, type TestInfra } from './support/containers.js';
+import { inject } from 'vitest';
 
-let infra: TestInfra;
 let sql: Sql;
 
 const organizationA = randomUUID();
@@ -23,13 +22,11 @@ async function runAsRole<Result>(
 }
 
 beforeAll(async () => {
-  infra = await startInfra();
-  sql = postgres(infra.databaseUrl, { max: 2, onnotice: () => {} });
+  sql = postgres(inject('databaseUrl'), { max: 2, onnotice: () => {} });
 });
 
 afterAll(async () => {
   await sql?.end();
-  await infra?.stop();
 });
 
 describe('segurança do banco', () => {
@@ -112,5 +109,113 @@ describe('segurança do banco', () => {
     await expect(
       runAsRole('app_api', {}, (transaction) => transaction`delete from app.outbox_events`),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('RLS do catálogo e das empresas', () => {
+  const ownerA = randomUUID();
+  const ownerB = randomUUID();
+  const companyA = randomUUID();
+  const companyB = randomUUID();
+  const draftEventB = randomUUID();
+  const publishedEventB = randomUUID();
+  const sessionB = randomUUID();
+  const ticketTypeB = randomUUID();
+  const lotB = randomUUID();
+
+  beforeAll(async () => {
+    for (const [userId, email] of [
+      [ownerA, `a-${ownerA}@example.com`],
+      [ownerB, `b-${ownerB}@example.com`],
+    ]) {
+      await sql`insert into auth.users (id, email) values (${userId!}, ${email!})`;
+      await sql`insert into app.users (id, email) values (${userId!}, ${email!})`;
+    }
+    await sql`insert into app.organizations (id, name, slug, created_by) values
+      (${companyA}, 'A', ${`a-${companyA}`}, ${ownerA}), (${companyB}, 'B', ${`b-${companyB}`}, ${ownerB})`;
+    await sql`insert into app.organization_members (organization_id, user_id, role) values
+      (${companyA}, ${ownerA}, 'owner'), (${companyB}, ${ownerB}, 'owner')`;
+    await sql`insert into app.events (id, organization_id, title, slug, venue_name, city, state, status) values
+      (${draftEventB}, ${companyB}, 'Rascunho', ${`r-${draftEventB}`}, 'Local', 'Cidade', 'SP', 'draft'),
+      (${publishedEventB}, ${companyB}, 'Publicado', ${`p-${publishedEventB}`}, 'Local', 'Cidade', 'SP', 'published')`;
+    await sql`insert into app.event_sessions (id, organization_id, event_id, starts_at) values
+      (${sessionB}, ${companyB}, ${publishedEventB}, now() + interval '10 days')`;
+    await sql`insert into app.ticket_types (id, organization_id, event_id, session_id, name) values
+      (${ticketTypeB}, ${companyB}, ${publishedEventB}, ${sessionB}, 'Pista')`;
+    await sql`insert into app.lots (id, organization_id, event_id, session_id, ticket_type_id, sequence, name, price_cents, quantity) values
+      (${lotB}, ${companyB}, ${publishedEventB}, ${sessionB}, ${ticketTypeB}, 1, '1º', 1000, 10)`;
+  });
+
+  const asTenantA = { 'app.user_id': ownerA, 'app.organization_id': companyA };
+
+  it('outra empresa vê só o publicado de B, nunca o rascunho', async () => {
+    const visibleEvents = await runAsRole(
+      'app_api',
+      asTenantA,
+      (transaction) => transaction`select id from app.events where organization_id = ${companyB}`,
+    );
+    expect(visibleEvents.map((row) => row.id)).toEqual([publishedEventB]);
+  });
+
+  it('outra empresa não altera estoque nem eventos de B, mesmo sem filtro na query', async () => {
+    const updatedLots = await runAsRole(
+      'app_api',
+      asTenantA,
+      (transaction) => transaction`update app.lots set quantity = 1 returning id`,
+    );
+    expect(updatedLots).toHaveLength(0);
+
+    const updatedEvents = await runAsRole(
+      'app_api',
+      asTenantA,
+      (transaction) => transaction`update app.events set title = 'invadido' returning id`,
+    );
+    expect(updatedEvents).toHaveLength(0);
+  });
+
+  it('não dá para criar evento em nome de outra empresa', async () => {
+    await expect(
+      runAsRole(
+        'app_api',
+        asTenantA,
+        (transaction) =>
+          transaction`insert into app.events (id, organization_id, title, slug, venue_name, city, state)
+            values (${randomUUID()}, ${companyB}, 'X', ${`x-${randomUUID()}`}, 'L', 'C', 'SP')`,
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('com o tenant A, ninguém se adiciona como membro de B', async () => {
+    await expect(
+      runAsRole(
+        'app_api',
+        asTenantA,
+        (transaction) =>
+          transaction`insert into app.organization_members (organization_id, user_id, role)
+            values (${companyB}, ${ownerA}, 'owner')`,
+      ),
+    ).rejects.toThrow(/row-level security/);
+
+    const membersOfB =
+      await sql`select user_id from app.organization_members where organization_id = ${companyB}`;
+    expect(membersOfB.map((row) => row.user_id)).toEqual([ownerB]);
+  });
+
+  it('sem tenant, o usuário só enxerga as próprias associações', async () => {
+    const visibleMemberships = await runAsRole(
+      'app_api',
+      { 'app.user_id': ownerA },
+      (transaction) => transaction`select organization_id from app.organization_members`,
+    );
+    expect(visibleMemberships.map((row) => row.organization_id)).toEqual([companyA]);
+  });
+
+  it('usuário não lê o perfil de quem não é colega de empresa', async () => {
+    const visibleUsers = await runAsRole(
+      'app_api',
+      { 'app.user_id': ownerA },
+      (transaction) => transaction`select id from app.users where id = ${ownerB}`,
+    );
+    expect(visibleUsers).toHaveLength(0);
   });
 });

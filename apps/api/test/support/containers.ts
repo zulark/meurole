@@ -23,6 +23,11 @@ export async function startInfra(): Promise<TestInfra> {
   const databaseUrl = postgresContainer.getConnectionUri();
   const sql = postgres(databaseUrl, { max: 1, onnotice: () => {} });
   for (const roleName of SUPABASE_ROLES) await sql.unsafe(`create role ${roleName} nologin`);
+  // Stub do schema do Supabase Auth: as migrations referenciam auth.users.
+  await sql.unsafe(`
+    create schema auth;
+    create table auth.users (id uuid primary key, email text);
+  `);
   await sql.end();
 
   await runMigrations(databaseUrl);

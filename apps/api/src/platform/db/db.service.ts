@@ -9,6 +9,7 @@ export type DbTransaction = Parameters<Parameters<Database['transaction']>[0]>[0
 export interface DbContext {
   role?: DbRole;
   userId?: string;
+  userEmail?: string;
   organizationId?: string;
 }
 
@@ -27,10 +28,18 @@ export class DbService implements OnApplicationShutdown {
         select
           set_config('role', ${context.role ?? DB_ROLES.api}, true),
           set_config('app.user_id', ${context.userId ?? ''}, true),
+          set_config('app.user_email', ${context.userEmail ?? ''}, true),
           set_config('app.organization_id', ${context.organizationId ?? ''}, true)
       `);
       return work(transaction);
     });
+  }
+
+  // Troca o tenant no meio da transação (ex.: aceitar convite e virar membro da empresa).
+  async switchOrganization(transaction: DbTransaction, organizationId: string): Promise<void> {
+    await transaction.execute(
+      sql`select set_config('app.organization_id', ${organizationId}, true)`,
+    );
   }
 
   async ping(): Promise<boolean> {
