@@ -13,6 +13,7 @@ Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construíd
 3. [Princípios de arquitetura](#3-princípios-de-arquitetura)
 4. [Stack](#4-stack)
 5. [Visão geral da arquitetura](#5-visão-geral-da-arquitetura)
+   - [Diagramas do sistema](#diagramas-do-sistema): arquitetura, casos de uso, DER, sequências e estados
 6. [Concorrência e carga — resumo](#6-concorrência-e-carga--resumo)
 7. [Multi-tenancy](#7-multi-tenancy)
 8. [Supabase: como usamos (e como não usamos)](#8-supabase-como-usamos-e-como-não-usamos)
@@ -190,6 +191,42 @@ platform     → outbox, auditoria, feature flags, health
 
 Os módulos se comunicam por **serviços públicos** (chamadas diretas dentro do processo) ou por **eventos de domínio** via outbox. Um módulo nunca acessa as tabelas de outro diretamente.
 
+### Diagramas do sistema
+
+Desenhados a partir do código e do schema atuais (fases 1–3). As fontes ficam em [`diagrams/`](./diagrams) (`.mmd`) e as imagens são geradas com o [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli): `npx @mermaid-js/mermaid-cli -b white -i diagrams/<nome>.mmd -o diagrams/<nome>.svg`.
+
+#### Arquitetura
+
+![Arquitetura do MeuRolê](./diagrams/architecture.svg)
+
+#### Casos de uso
+
+![Casos de uso](./diagrams/use-cases.svg)
+
+#### Modelo de dados (DER)
+
+Empresas, equipe e catálogo:
+
+![DER de empresas e catálogo](./diagrams/er-organizations-catalog.svg)
+
+Venda, pagamentos, ingressos e reembolsos (as entidades do catálogo aparecem só com a chave):
+
+![DER de venda e reembolsos](./diagrams/er-sales-refunds.svg)
+
+#### Sequência: compra, pagamento e emissão
+
+![Sequência da compra](./diagrams/sequence-purchase.svg)
+
+#### Sequência: reembolso
+
+![Sequência do reembolso](./diagrams/sequence-refund.svg)
+
+#### Máquinas de estado
+
+| Pedido                                           | Pagamento                                             | Reembolso                                            |
+| ------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------- |
+| ![Estados do pedido](./diagrams/state-order.svg) | ![Estados do pagamento](./diagrams/state-payment.svg) | ![Estados do reembolso](./diagrams/state-refund.svg) |
+
 ---
 
 ## 6. Concorrência e carga — resumo
@@ -335,6 +372,7 @@ meurole/
 │   ├── mobile/                    # Expo (comprador; modo staff no pós-MVP)
 │   └── dashboard/                 # Next.js (empresa)
 ├── packages/
+│   ├── api-client/                # client tipado gerado do OpenAPI (openapi.json versionado)
 │   ├── contracts/                 # schemas Zod compartilhados (API, app, dashboard)
 │   ├── db/                        # schema Drizzle, migrations SQL, papéis e RLS
 │   └── config/                    # tsconfig e ESLint compartilhados

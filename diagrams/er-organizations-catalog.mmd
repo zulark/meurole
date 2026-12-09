@@ -1,0 +1,127 @@
+erDiagram
+  auth_users ||--|| users : "perfil da conta"
+  users ||--o{ organization_members : "participa"
+  organizations ||--o{ organization_members : "tem membros"
+  organizations ||--o{ organization_invites : "convida"
+  users ||--o{ organization_invites : "envia"
+  organizations ||--o{ events : "produz"
+  events ||--o{ event_sessions : "tem sessões"
+  event_sessions ||--o{ ticket_types : "vende"
+  ticket_types ||--|{ lots : "em lotes"
+  event_sessions ||--o{ sales_windows : "abre janelas"
+  sales_windows ||--o{ sales_window_ticket_types : "libera"
+  ticket_types ||--o{ sales_window_ticket_types : "liberado em"
+  sales_windows ||--o{ access_codes : "pré-venda por código"
+  sales_windows ||--o{ access_list_entries : "pré-venda por lista"
+
+  auth_users {
+    uuid id PK "Supabase Auth"
+    text email
+  }
+  users {
+    uuid id PK, FK
+    text email
+    text full_name
+    text cpf_encrypted "AES-256-GCM"
+    text cpf_hash UK "HMAC"
+    text cpf_last_digits
+    text phone
+    date birth_date
+  }
+  organizations {
+    uuid id PK
+    text name
+    text slug UK
+    text document
+    enum status "active | suspended"
+    text stripe_account_id
+    uuid created_by FK
+  }
+  organization_members {
+    uuid organization_id PK, FK
+    uuid user_id PK, FK
+    enum role "owner | admin | finance | operator"
+  }
+  organization_invites {
+    uuid id PK
+    uuid organization_id FK
+    text email
+    enum role
+    text token_hash UK
+    uuid invited_by FK
+    timestamptz expires_at
+    timestamptz accepted_at
+  }
+  events {
+    uuid id PK
+    uuid organization_id FK
+    text title
+    text slug
+    text venue_name
+    text city
+    enum status "draft | published | canceled"
+    bool requires_nominal_tickets
+    int max_tickets_per_cpf
+    int service_fee_basis_points
+    int service_fee_fixed_cents
+    int refund_deadline_hours
+    int refund_retention_basis_points
+    bool refund_fee_refundable
+    bool refund_auto_approve
+  }
+  event_sessions {
+    uuid id PK
+    uuid event_id FK
+    timestamptz starts_at
+    timestamptz doors_open_at
+    enum status "scheduled | canceled"
+    enum queue_mode "off | always"
+    int queue_admit_per_minute
+    int half_price_quota
+  }
+  ticket_types {
+    uuid id PK
+    uuid session_id FK
+    text name
+    int max_per_order
+    bool half_price_enabled
+    enum status "active | hidden"
+  }
+  lots {
+    uuid id PK
+    uuid ticket_type_id FK
+    int sequence
+    text name
+    bigint price_cents
+    bigint half_price_cents
+    int quantity
+    int held "reservado"
+    int sold "vendido"
+    timestamptz starts_at
+    timestamptz ends_at
+  }
+  sales_windows {
+    uuid id PK
+    uuid session_id FK
+    enum kind "public | code | list"
+    text name
+    timestamptz starts_at
+    timestamptz ends_at
+    int max_tickets_per_user
+  }
+  sales_window_ticket_types {
+    uuid sales_window_id PK, FK
+    uuid ticket_type_id PK, FK
+  }
+  access_codes {
+    uuid id PK
+    uuid sales_window_id FK
+    text code_hash "HMAC"
+    int max_uses
+    int used_count
+  }
+  access_list_entries {
+    uuid sales_window_id PK, FK
+    text identifier_hash PK "HMAC de e-mail ou CPF"
+    enum identifier_kind "email | cpf"
+  }

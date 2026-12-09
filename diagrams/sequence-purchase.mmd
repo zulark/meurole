@@ -1,0 +1,40 @@
+sequenceDiagram
+  autonumber
+  actor buyer as Comprador (app)
+  participant api as API
+  participant redis as Redis
+  participant db as Postgres
+  participant stripe as Stripe
+  participant worker as Worker
+
+  opt sessão com fila virtual
+    buyer->>api: POST /sessions/:id/queue
+    api->>redis: entra no sorted set
+    api-->>buyer: posição na fila
+    worker->>redis: admite um lote por segundo
+    buyer->>api: GET /sessions/:id/queue
+    api-->>buyer: token de admissão (JWT)
+  end
+
+  buyer->>api: POST /orders (Idempotency-Key)
+  api->>db: regras: janela, código ou lista, cotas de CPF e meia
+  api->>redis: portão de estoque (Lua): barra lote esgotado rápido
+  api->>db: UPDATE condicional do lote (held + sold <= quantity)
+  api->>db: pedido awaiting_payment, preço congelado, expira em 10 min
+  api-->>buyer: 201 pedido reservado
+
+  buyer->>api: POST /orders/:id/payments { pix | card }
+  api->>stripe: cria PaymentIntent (Pix expira antes da reserva)
+  api-->>buyer: QR do Pix ou clientSecret do cartão
+  buyer->>stripe: paga
+
+  stripe->>api: webhook payment_intent.succeeded (assinado)
+  api->>db: deduplica pelo id do evento
+  api->>db: held → sold, pedido paid, OrderPaid no outbox (mesma transação)
+  api-->>stripe: 200
+
+  worker->>db: relay do outbox (SKIP LOCKED)
+  worker->>worker: consumidor de OrderPaid
+  worker->>db: emite um ingresso por item, pedido fulfilled
+  buyer->>api: GET /me/tickets/:id/code
+  api-->>buyer: QR que muda a cada 30 s

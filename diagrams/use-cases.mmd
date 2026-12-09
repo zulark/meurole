@@ -1,0 +1,50 @@
+flowchart LR
+  buyer(("🙋 Comprador"))
+  organizer(("🎤 Organizador<br/>owner · admin"))
+  finance(("💼 Financeiro"))
+  stripeActor(("💳 Stripe"))
+  systemActor(("⚙️ Worker"))
+
+  subgraph platform["MeuRolê"]
+    direction TB
+    useBrowse(["Buscar eventos no catálogo"])
+    useProfile(["Completar perfil com CPF"])
+    useQueue(["Entrar na fila virtual"])
+    useOrder(["Reservar ingressos<br/>(lote, meia, pré-venda)"])
+    usePay(["Pagar com Pix ou cartão"])
+    useTickets(["Ver ingressos e QR rotativo"])
+    useRefundRequest(["Pedir reembolso<br/>total ou parcial"])
+
+    useOrganization(["Criar empresa e convidar equipe"])
+    useCatalog(["Montar evento: sessões, tipos,<br/>lotes, janelas, códigos e listas"])
+    usePublish(["Publicar ou cancelar evento"])
+    useRefundDecide(["Aprovar, rejeitar ou<br/>tentar de novo um reembolso"])
+
+    useConfirm(["Confirmar pagamento e reembolso<br/>(webhook)"])
+    useIssue(["Emitir ingressos"])
+    useExpire(["Expirar reservas vencidas"])
+    useAutoRefund(["Reembolsar automaticamente<br/>(atraso, duplicidade, evento cancelado)"])
+    useReconcile(["Reconciliar com o Stripe"])
+  end
+
+  buyer --- useBrowse
+  buyer --- useProfile
+  buyer --- useQueue
+  buyer --- useOrder
+  buyer --- usePay
+  buyer --- useTickets
+  buyer --- useRefundRequest
+
+  organizer --- useOrganization
+  organizer --- useCatalog
+  organizer --- usePublish
+  organizer --- useRefundDecide
+  finance --- useRefundDecide
+
+  usePay --- stripeActor
+  stripeActor --- useConfirm
+  systemActor --- useIssue
+  systemActor --- useExpire
+  systemActor --- useAutoRefund
+  systemActor --- useReconcile
+  useReconcile --- stripeActor

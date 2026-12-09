@@ -1,0 +1,19 @@
+stateDiagram-v2
+  [*] --> awaiting_payment: POST /orders reserva o estoque
+  awaiting_payment --> paid: pagamento aprovado
+  awaiting_payment --> expired: 10 min sem pagamento
+  awaiting_payment --> canceled: comprador cancela ou evento cancelado
+  expired --> paid: Pix atrasado, ainda há estoque
+  canceled --> paid: pagamento atrasado, ainda há estoque
+  expired --> late_paid: Pix atrasado sem estoque
+  canceled --> late_paid: pago após o cancelamento do evento
+  awaiting_payment --> late_paid: pago com o evento já cancelado
+  paid --> fulfilled: worker emite os ingressos
+  fulfilled --> partially_refunded: parte dos ingressos devolvida
+  fulfilled --> refunded: tudo devolvido
+  paid --> refunded: evento cancelado antes da emissão
+  partially_refunded --> refunded: restante devolvido
+  late_paid --> refunded: reembolso automático
+  expired --> [*]
+  canceled --> [*]
+  refunded --> [*]

@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  actor buyer as Comprador (app)
+  actor organizer as Financeiro / Organizador
+  participant api as API
+  participant db as Postgres
+  participant worker as Worker
+  participant stripe as Stripe
+
+  buyer->>api: GET /orders/:id/refund-quote
+  api->>db: pedido, ingressos válidos e política do evento
+  api-->>buyer: valor por ingresso (arrependimento legal ou política)
+
+  buyer->>api: POST /orders/:id/refunds (Idempotency-Key)
+  api->>db: reembolso requested + itens (único por ingresso)
+  alt aprovação automática (lei ou política)
+    api->>db: aprova: cancela ingressos, devolve estoque e cotas, RefundApproved no outbox
+  else análise manual
+    organizer->>api: POST /organizations/:id/refunds/:refundId/approve
+    api->>db: aprova (mesma transação acima)
+  end
+  api-->>buyer: 201 reembolso
+
+  worker->>db: relay do outbox
+  worker->>db: reembolso processing
+  worker->>stripe: refunds.create (chave refund-{id}-{tentativa})
+  stripe-->>worker: refund pending
+  stripe->>api: webhook refund.updated (succeeded)
+  api->>db: reembolso succeeded, pedido refunded ou partially_refunded
+
+  opt webhook perdido ou Stripe fora do ar
+    worker->>stripe: reconciliação a cada 5 min (mesma chave, sem duplicar)
+    worker->>db: aplica o resultado
+  end

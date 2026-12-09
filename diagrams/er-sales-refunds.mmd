@@ -1,0 +1,125 @@
+erDiagram
+  users ||--o{ orders : "compra"
+  event_sessions ||--o{ orders : "da sessão"
+  sales_windows ||--o{ orders : "pela janela"
+  access_codes |o--o{ orders : "com código"
+  orders ||--|{ order_items : "um item por ingresso"
+  lots ||--o{ order_items : "do lote"
+  orders ||--o{ payments : "tentativas"
+  order_items ||--o| tickets : "emite"
+  users ||--o{ tickets : "é dono"
+  orders ||--o{ refunds : "reembolsos"
+  payments ||--o{ refunds : "devolve"
+  refunds ||--o{ refund_items : "ingressos"
+  order_items ||--o{ refund_items : "reembolsado em"
+
+  users {
+    uuid id PK
+  }
+  event_sessions {
+    uuid id PK
+  }
+  sales_windows {
+    uuid id PK
+  }
+  access_codes {
+    uuid id PK
+  }
+  lots {
+    uuid id PK
+    int held
+    int sold
+  }
+  orders {
+    uuid id PK
+    uuid organization_id FK
+    uuid user_id FK
+    uuid event_id FK
+    uuid session_id FK
+    uuid sales_window_id FK
+    uuid access_code_id FK
+    text buyer_cpf_hash
+    enum status "awaiting_payment | paid | fulfilled | expired | canceled | late_paid | refunded | partially_refunded"
+    bigint subtotal_cents
+    bigint fees_cents
+    bigint total_cents
+    timestamptz expires_at "reserva de 10 min"
+    timestamptz paid_at
+    uuid paid_payment_id "pagamento que quitou"
+  }
+  order_items {
+    uuid id PK
+    uuid order_id FK
+    uuid ticket_type_id FK
+    uuid lot_id FK
+    text ticket_type_name "cópia do recibo"
+    text lot_name
+    enum price_variant "full | half"
+    bigint unit_price_cents
+    bigint fee_cents
+    text holder_name
+    text holder_cpf_hash
+  }
+  payments {
+    uuid id PK
+    uuid order_id FK
+    text provider
+    text provider_payment_id UK
+    enum method "pix | card"
+    bigint amount_cents
+    enum status "pending | requires_action | succeeded | failed | canceled"
+  }
+  tickets {
+    uuid id PK
+    uuid order_id FK
+    uuid order_item_id FK, UK
+    uuid owner_user_id FK
+    enum status "valid | used | canceled"
+    text secret_encrypted "semente do QR rotativo"
+    timestamptz used_at
+  }
+  refunds {
+    uuid id PK
+    uuid order_id FK
+    uuid payment_id FK
+    enum origin "buyer | event_canceled | late_payment | duplicate_payment"
+    enum basis "legal_withdrawal | organizer_policy | event_canceled | payment_issue"
+    enum status "requested | approved | processing | succeeded | failed | rejected"
+    bigint amount_cents
+    int provider_attempt
+    text provider_refund_id UK
+    uuid decided_by
+  }
+  refund_items {
+    uuid refund_id PK, FK
+    uuid order_item_id PK, FK "único enquanto ativo"
+    bigint amount_cents
+    bool active
+  }
+  quota_counters {
+    text scope PK "event_cpf | window_user | session_half"
+    uuid scope_id PK
+    text subject PK
+    int used
+  }
+  payment_events {
+    text id PK "id do evento no Stripe (dedupe)"
+    text type
+    jsonb payload
+    timestamptz processed_at
+  }
+  outbox_events {
+    bigint id PK
+    text aggregate
+    uuid aggregate_id
+    text type
+    jsonb payload
+    timestamptz published_at
+  }
+  idempotency_keys {
+    uuid user_id PK
+    text key PK
+    text request_hash
+    int response_code
+    jsonb response_body
+  }

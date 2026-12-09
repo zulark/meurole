@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> requested: comprador pede
+  [*] --> approved: automático (atraso, duplicidade, evento cancelado)
+  requested --> approved: lei ou política permite, ou empresa aprova
+  requested --> rejected: empresa rejeita ou evento cancelado
+  approved --> processing: worker chama o Stripe
+  processing --> succeeded: webhook ou reconciliação
+  processing --> failed: Stripe recusa
+  failed --> approved: financeiro tenta de novo (nova chave)
+  succeeded --> [*]
+  rejected --> [*]
+  note right of approved
+    ingressos cancelados,
+    estoque e cotas devolvidos
+  end note

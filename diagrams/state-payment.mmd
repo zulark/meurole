@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> requires_action: Pix (QR gerado)
+  [*] --> pending: cartão (aguardando confirmação no app)
+  pending --> requires_action: 3-D Secure
+  pending --> succeeded: webhook ou reconciliação
+  requires_action --> succeeded: webhook ou reconciliação
+  pending --> failed: cartão recusado
+  requires_action --> failed: recusado
+  failed --> canceled: nova tentativa ou pedido encerrado
+  pending --> canceled: troca de método, expiração ou cancelamento
+  requires_action --> canceled: Pix expirou ou pedido encerrado
+  succeeded --> [*]
+  canceled --> [*]

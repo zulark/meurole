@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph clients["Clientes"]
+    direction LR
+    buyerApp["📱 App do comprador<br/>Expo / React Native"]
+    dashboard["🖥️ Painel da empresa<br/>Next.js"]
+    developers["🧑‍💻 Desenvolvedores<br/>Swagger em /docs"]
+  end
+
+  supabaseAuth["🔐 Supabase Auth<br/>login · JWT ES256 (JWKS)"]
+
+  subgraph backend["Backend MeuRolê · Node 22 · TypeScript · OpenTelemetry"]
+    direction LR
+    api["⚡ API NestJS + Fastify<br/>identity · organizations · catalog<br/>sales · waiting-room · refunds"]
+    worker["⚙️ Worker BullMQ<br/>outbox relay · expiração · fila<br/>reconciliação · eventos de domínio"]
+  end
+
+  subgraph infrastructure["Dados e serviços externos"]
+    direction LR
+    postgres[("🐘 PostgreSQL 17 · Supabase<br/>RLS por papel · outbox transacional")]
+    redis[("🟥 Redis<br/>portão de estoque · fila virtual · BullMQ")]
+    stripe["💳 Stripe<br/>Pix + cartão · reembolsos"]
+  end
+
+  clients -- "login" --> supabaseAuth
+  clients == "HTTPS + Bearer JWT" ==> api
+  api -. "valida o token" .-> supabaseAuth
+  backend == "papéis app_api e app_worker" ==> postgres
+  backend == "estoque · fila · jobs" ==> redis
+  api <-- "pagamentos e webhooks" --> stripe
+  worker -- "reembolsos e reconciliação" --> stripe
