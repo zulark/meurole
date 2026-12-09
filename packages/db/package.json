@@ -1,0 +1,34 @@
+{
+  "name": "@meurole/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "drizzle"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "generate": "drizzle-kit generate",
+    "generate:custom": "drizzle-kit generate --custom",
+    "check": "drizzle-kit check",
+    "migrate": "pnpm run build && node --env-file-if-exists=../../.env dist/cli/migrate.js"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.2.0"
+  },
+  "devDependencies": {
+    "@meurole/config": "workspace:*",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0"
+  }
+}

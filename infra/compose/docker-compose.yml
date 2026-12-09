@@ -1,0 +1,35 @@
+name: meurole
+
+services:
+  redis:
+    image: redis:8-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Grafana + Prometheus + Tempo + Loki + coletor OTLP numa imagem só (só para desenvolvimento).
+  observability:
+    image: grafana/otel-lgtm:latest
+    profiles: ['observability']
+    ports:
+      - '3001:3000'
+      - '4317:4317'
+      - '4318:4318'
+    volumes:
+      - lgtm-data:/data
+
+volumes:
+  redis-data:
+  lgtm-data:

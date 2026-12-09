@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist
+.next
+.expo
+.turbo
+coverage
+packages/db/drizzle/meta

@@ -1,0 +1,8 @@
+{
+  "extends": "@meurole/config/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "drizzle.config.ts", "eslint.config.js"]
+}

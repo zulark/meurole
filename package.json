@@ -1,0 +1,31 @@
+{
+  "name": "meurole",
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@meurole/api",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infra/compose/docker-compose.yml up -d",
+    "infra:up:obs": "docker compose -f infra/compose/docker-compose.yml --profile observability up -d",
+    "infra:down": "docker compose -f infra/compose/docker-compose.yml --profile observability down",
+    "db:generate": "pnpm --filter @meurole/db run generate",
+    "db:migrate": "pnpm --filter @meurole/db run migrate",
+    "db:check": "pnpm --filter @meurole/db run check"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,38 @@
+import { parseEnv } from './env.js';
+
+const base = {
+  DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+  SUPABASE_URL: 'https://example.supabase.co',
+};
+
+describe('parseEnv', () => {
+  it('aplica os padrões', () => {
+    const env = parseEnv(base);
+    expect(env.PORT).toBe(3333);
+    expect(env.DB_PREPARE).toBe(false);
+    expect(env.REDIS_URL).toBe('redis://localhost:6379');
+    expect(env.CORS_ORIGINS).toEqual([]);
+  });
+
+  it('converte listas e booleanos', () => {
+    const env = parseEnv({
+      ...base,
+      CORS_ORIGINS: 'http://a.com, http://b.com',
+      DB_PREPARE: 'true',
+    });
+    expect(env.CORS_ORIGINS).toEqual(['http://a.com', 'http://b.com']);
+    expect(env.DB_PREPARE).toBe(true);
+  });
+
+  it('falha listando as variáveis inválidas', () => {
+    expect(() => parseEnv({ SUPABASE_URL: 'nao-e-url' })).toThrow(
+      /DATABASE_URL[\s\S]*SUPABASE_URL/,
+    );
+  });
+
+  it('recusa chave publishable do Stripe no servidor', () => {
+    expect(() => parseEnv({ ...base, STRIPE_SECRET_KEY: 'pk_test_123' })).toThrow(
+      /STRIPE_SECRET_KEY/,
+    );
+  });
+});
