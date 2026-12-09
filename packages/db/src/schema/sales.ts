@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -88,6 +89,8 @@ export const orders = app.table(
     currency: text().notNull().default('brl'),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     paidAt: timestamp({ withTimezone: true }),
+    // Pagamento que quitou o pedido; um segundo pagamento aprovado é devolvido à parte.
+    paidPaymentId: uuid(),
     fulfilledAt: timestamp({ withTimezone: true }),
     closedAt: timestamp({ withTimezone: true }),
     createdAt: createdAtColumn(),
@@ -215,5 +218,93 @@ export const tickets = app.table(
     uniqueIndex('tickets_order_item_unique').on(table.orderItemId),
     index('tickets_owner_idx').on(table.ownerUserId, table.issuedAt),
     index('tickets_session_idx').on(table.sessionId),
+  ],
+);
+
+export const refundStatusEnum = app.enum('refund_status', [
+  'requested',
+  'approved',
+  'processing',
+  'succeeded',
+  'failed',
+  'rejected',
+]);
+export const refundOriginEnum = app.enum('refund_origin', [
+  'buyer',
+  'event_canceled',
+  'late_payment',
+  'duplicate_payment',
+]);
+export const refundBasisEnum = app.enum('refund_basis', [
+  'legal_withdrawal',
+  'organizer_policy',
+  'event_canceled',
+  'payment_issue',
+]);
+
+export const refunds = app.table(
+  'refunds',
+  {
+    id: uuid().primaryKey(),
+    organizationId: organizationIdColumn(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    paymentId: uuid()
+      .notNull()
+      .references(() => payments.id, { onDelete: 'restrict' }),
+    userId: uuid().notNull(),
+    requestedBy: uuid(),
+    origin: refundOriginEnum().notNull(),
+    basis: refundBasisEnum().notNull(),
+    status: refundStatusEnum().notNull().default('requested'),
+    amountCents: bigint({ mode: 'number' }).notNull(),
+    reason: text(),
+    // Entra na chave de idempotência do provedor: uma nova tentativa após falha gera outro reembolso.
+    providerAttempt: integer().notNull().default(1),
+    providerRefundId: text(),
+    failureReason: text(),
+    rejectionReason: text(),
+    decidedBy: uuid(),
+    decidedAt: timestamp({ withTimezone: true }),
+    processedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    index('refunds_order_idx').on(table.orderId),
+    index('refunds_organization_status_idx').on(table.organizationId, table.status),
+    uniqueIndex('refunds_provider_refund_unique')
+      .on(table.providerRefundId)
+      .where(sql`${table.providerRefundId} is not null`),
+    // Reembolso automático de um pagamento é criado uma vez só, mesmo com o evento entregue de novo.
+    uniqueIndex('refunds_payment_issue_unique')
+      .on(table.paymentId, table.origin)
+      .where(sql`${table.origin} in ('late_payment', 'duplicate_payment')`),
+    check('refunds_amount_positive', sql`${table.amountCents} > 0`),
+  ],
+);
+
+export const refundItems = app.table(
+  'refund_items',
+  {
+    refundId: uuid()
+      .notNull()
+      .references(() => refunds.id, { onDelete: 'cascade' }),
+    orderItemId: uuid()
+      .notNull()
+      .references(() => orderItems.id, { onDelete: 'restrict' }),
+    organizationId: organizationIdColumn(),
+    userId: uuid().notNull(),
+    amountCents: bigint({ mode: 'number' }).notNull(),
+    // Falso quando o reembolso é rejeitado: o ingresso pode ser pedido de novo.
+    active: boolean().notNull().default(true),
+  },
+  (table) => [
+    primaryKey({ columns: [table.refundId, table.orderItemId] }),
+    // Um ingresso nunca é reembolsado duas vezes.
+    uniqueIndex('refund_items_one_active_per_item')
+      .on(table.orderItemId)
+      .where(sql`${table.active}`),
   ],
 );

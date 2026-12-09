@@ -80,28 +80,20 @@
         "access_codes_organization_id_organizations_id_fk": {
           "name": "access_codes_organization_id_organizations_id_fk",
           "tableFrom": "access_codes",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "access_codes_sales_window_id_sales_windows_id_fk": {
           "name": "access_codes_sales_window_id_sales_windows_id_fk",
           "tableFrom": "access_codes",
-          "columnsFrom": [
-            "sales_window_id"
-          ],
+          "columnsFrom": ["sales_window_id"],
           "tableTo": "sales_windows",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -159,28 +151,20 @@
         "access_list_entries_sales_window_id_sales_windows_id_fk": {
           "name": "access_list_entries_sales_window_id_sales_windows_id_fk",
           "tableFrom": "access_list_entries",
-          "columnsFrom": [
-            "sales_window_id"
-          ],
+          "columnsFrom": ["sales_window_id"],
           "tableTo": "sales_windows",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "access_list_entries_organization_id_organizations_id_fk": {
           "name": "access_list_entries_organization_id_organizations_id_fk",
           "tableFrom": "access_list_entries",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -188,10 +172,7 @@
       "compositePrimaryKeys": {
         "access_list_entries_sales_window_id_identifier_hash_pk": {
           "name": "access_list_entries_sales_window_id_identifier_hash_pk",
-          "columns": [
-            "sales_window_id",
-            "identifier_hash"
-          ]
+          "columns": ["sales_window_id", "identifier_hash"]
         }
       },
       "uniqueConstraints": {},
@@ -310,28 +291,20 @@
         "event_sessions_organization_id_organizations_id_fk": {
           "name": "event_sessions_organization_id_organizations_id_fk",
           "tableFrom": "event_sessions",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "event_sessions_event_id_events_id_fk": {
           "name": "event_sessions_event_id_events_id_fk",
           "tableFrom": "event_sessions",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "events",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -540,14 +513,10 @@
         "events_organization_id_organizations_id_fk": {
           "name": "events_organization_id_organizations_id_fk",
           "tableFrom": "events",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -710,56 +679,40 @@
         "lots_organization_id_organizations_id_fk": {
           "name": "lots_organization_id_organizations_id_fk",
           "tableFrom": "lots",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "lots_event_id_events_id_fk": {
           "name": "lots_event_id_events_id_fk",
           "tableFrom": "lots",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "events",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "lots_session_id_event_sessions_id_fk": {
           "name": "lots_session_id_event_sessions_id_fk",
           "tableFrom": "lots",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "event_sessions",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "lots_ticket_type_id_ticket_types_id_fk": {
           "name": "lots_ticket_type_id_ticket_types_id_fk",
           "tableFrom": "lots",
-          "columnsFrom": [
-            "ticket_type_id"
-          ],
+          "columnsFrom": ["ticket_type_id"],
           "tableTo": "ticket_types",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -813,56 +766,40 @@
         "sales_window_ticket_types_sales_window_id_sales_windows_id_fk": {
           "name": "sales_window_ticket_types_sales_window_id_sales_windows_id_fk",
           "tableFrom": "sales_window_ticket_types",
-          "columnsFrom": [
-            "sales_window_id"
-          ],
+          "columnsFrom": ["sales_window_id"],
           "tableTo": "sales_windows",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sales_window_ticket_types_ticket_type_id_ticket_types_id_fk": {
           "name": "sales_window_ticket_types_ticket_type_id_ticket_types_id_fk",
           "tableFrom": "sales_window_ticket_types",
-          "columnsFrom": [
-            "ticket_type_id"
-          ],
+          "columnsFrom": ["ticket_type_id"],
           "tableTo": "ticket_types",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sales_window_ticket_types_organization_id_organizations_id_fk": {
           "name": "sales_window_ticket_types_organization_id_organizations_id_fk",
           "tableFrom": "sales_window_ticket_types",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sales_window_ticket_types_event_id_events_id_fk": {
           "name": "sales_window_ticket_types_event_id_events_id_fk",
           "tableFrom": "sales_window_ticket_types",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "events",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -870,10 +807,7 @@
       "compositePrimaryKeys": {
         "sales_window_ticket_types_sales_window_id_ticket_type_id_pk": {
           "name": "sales_window_ticket_types_sales_window_id_ticket_type_id_pk",
-          "columns": [
-            "sales_window_id",
-            "ticket_type_id"
-          ]
+          "columns": ["sales_window_id", "ticket_type_id"]
         }
       },
       "uniqueConstraints": {},
@@ -976,42 +910,30 @@
         "sales_windows_organization_id_organizations_id_fk": {
           "name": "sales_windows_organization_id_organizations_id_fk",
           "tableFrom": "sales_windows",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sales_windows_event_id_events_id_fk": {
           "name": "sales_windows_event_id_events_id_fk",
           "tableFrom": "sales_windows",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "events",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sales_windows_session_id_event_sessions_id_fk": {
           "name": "sales_windows_session_id_event_sessions_id_fk",
           "tableFrom": "sales_windows",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "event_sessions",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1132,42 +1054,30 @@
         "ticket_types_organization_id_organizations_id_fk": {
           "name": "ticket_types_organization_id_organizations_id_fk",
           "tableFrom": "ticket_types",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "ticket_types_event_id_events_id_fk": {
           "name": "ticket_types_event_id_events_id_fk",
           "tableFrom": "ticket_types",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "events",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "ticket_types_session_id_event_sessions_id_fk": {
           "name": "ticket_types_session_id_event_sessions_id_fk",
           "tableFrom": "ticket_types",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "event_sessions",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1287,14 +1197,10 @@
         "users_id_users_id_fk": {
           "name": "users_id_users_id_fk",
           "tableFrom": "users",
-          "columnsFrom": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
           "tableTo": "users",
           "schemaTo": "auth",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1417,28 +1323,20 @@
         "organization_invites_organization_id_organizations_id_fk": {
           "name": "organization_invites_organization_id_organizations_id_fk",
           "tableFrom": "organization_invites",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "organization_invites_invited_by_users_id_fk": {
           "name": "organization_invites_invited_by_users_id_fk",
           "tableFrom": "organization_invites",
-          "columnsFrom": [
-            "invited_by"
-          ],
+          "columnsFrom": ["invited_by"],
           "tableTo": "users",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1501,28 +1399,20 @@
         "organization_members_organization_id_organizations_id_fk": {
           "name": "organization_members_organization_id_organizations_id_fk",
           "tableFrom": "organization_members",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organizations",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "organization_members_user_id_users_id_fk": {
           "name": "organization_members_user_id_users_id_fk",
           "tableFrom": "organization_members",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1530,10 +1420,7 @@
       "compositePrimaryKeys": {
         "organization_members_organization_id_user_id_pk": {
           "name": "organization_members_organization_id_user_id_pk",
-          "columns": [
-            "organization_id",
-            "user_id"
-          ]
+          "columns": ["organization_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1625,14 +1512,10 @@
         "organizations_created_by_users_id_fk": {
           "name": "organizations_created_by_users_id_fk",
           "tableFrom": "organizations",
-          "columnsFrom": [
-            "created_by"
-          ],
+          "columnsFrom": ["created_by"],
           "tableTo": "users",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1808,10 +1691,7 @@
       "compositePrimaryKeys": {
         "idempotency_keys_user_id_key_pk": {
           "name": "idempotency_keys_user_id_key_pk",
-          "columns": [
-            "user_id",
-            "key"
-          ]
+          "columns": ["user_id", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -1915,70 +1795,42 @@
     "app.access_list_identifier_kind": {
       "name": "access_list_identifier_kind",
       "schema": "app",
-      "values": [
-        "cpf",
-        "email"
-      ]
+      "values": ["cpf", "email"]
     },
     "app.event_status": {
       "name": "event_status",
       "schema": "app",
-      "values": [
-        "draft",
-        "published",
-        "canceled"
-      ]
+      "values": ["draft", "published", "canceled"]
     },
     "app.queue_mode": {
       "name": "queue_mode",
       "schema": "app",
-      "values": [
-        "off",
-        "always"
-      ]
+      "values": ["off", "always"]
     },
     "app.sales_window_kind": {
       "name": "sales_window_kind",
       "schema": "app",
-      "values": [
-        "public",
-        "code",
-        "list"
-      ]
+      "values": ["public", "code", "list"]
     },
     "app.session_status": {
       "name": "session_status",
       "schema": "app",
-      "values": [
-        "scheduled",
-        "canceled"
-      ]
+      "values": ["scheduled", "canceled"]
     },
     "app.ticket_type_status": {
       "name": "ticket_type_status",
       "schema": "app",
-      "values": [
-        "active",
-        "hidden"
-      ]
+      "values": ["active", "hidden"]
     },
     "app.organization_role": {
       "name": "organization_role",
       "schema": "app",
-      "values": [
-        "owner",
-        "admin",
-        "finance",
-        "operator"
-      ]
+      "values": ["owner", "admin", "finance", "operator"]
     },
     "app.organization_status": {
       "name": "organization_status",
       "schema": "app",
-      "values": [
-        "active",
-        "suspended"
-      ]
+      "values": ["active", "suspended"]
     }
   },
   "schemas": {

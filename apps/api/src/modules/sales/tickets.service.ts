@@ -31,6 +31,12 @@ export class TicketsService {
         .where(eq(orders.id, orderId))
         .for('update');
       if (!order || order.status !== 'paid') return [];
+      const [event] = await transaction
+        .select({ status: events.status })
+        .from(events)
+        .where(eq(events.id, order.eventId));
+      // Evento cancelado entre o pagamento e a emissão: o reembolso em massa cuida do pedido.
+      if (event?.status === 'canceled') return [];
 
       const items = await transaction
         .select()

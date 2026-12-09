@@ -4,16 +4,20 @@ import Stripe from 'stripe';
 import { DomainError } from '../../platform/errors/domain-error.js';
 import type {
   CreatePaymentRequest,
+  CreateRefundRequest,
   PaymentProvider,
   ProviderPayment,
   ProviderPaymentEvent,
+  ProviderRefund,
 } from './payment-provider.js';
+import { ProviderRefundRefused } from './payment-provider.js';
 
-const HANDLED_EVENTS: Record<string, ProviderPaymentEvent['kind']> = {
+const PAYMENT_INTENT_EVENTS: Record<string, ProviderPaymentEvent['kind']> = {
   'payment_intent.succeeded': 'payment_succeeded',
   'payment_intent.payment_failed': 'payment_failed',
   'payment_intent.canceled': 'payment_canceled',
 };
+const REFUND_EVENTS = new Set(['refund.created', 'refund.updated', 'refund.failed']);
 
 export class StripePaymentProvider implements PaymentProvider {
   readonly name = 'stripe';
@@ -84,6 +88,38 @@ export class StripePaymentProvider implements PaymentProvider {
     }
   }
 
+  async getPaymentStatus(providerPaymentId: string): Promise<PaymentStatus> {
+    const paymentIntent = await this.stripe.paymentIntents.retrieve(providerPaymentId);
+    return toPaymentStatus(paymentIntent.status);
+  }
+
+  async refund(request: CreateRefundRequest): Promise<ProviderRefund> {
+    try {
+      const refund = await this.stripe.refunds.create(
+        {
+          payment_intent: request.providerPaymentId,
+          amount: request.amountCents,
+          metadata: request.metadata,
+        },
+        { idempotencyKey: request.idempotencyKey },
+      );
+      return toProviderRefund(refund);
+    } catch (error) {
+      // Chave sem permissão de reembolso, ou conta que exige aprovação humana.
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderRefundRefused(error.code ?? 'permission_denied');
+      }
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code) {
+        throw new ProviderRefundRefused(error.code);
+      }
+      throw error;
+    }
+  }
+
+  async getRefund(providerRefundId: string): Promise<ProviderRefund> {
+    return toProviderRefund(await this.stripe.refunds.retrieve(providerRefundId));
+  }
+
   parseWebhook(rawBody: Buffer, signature: string | undefined): ProviderPaymentEvent {
     if (!this.webhookSecret) {
       throw new DomainError(
@@ -99,17 +135,39 @@ export class StripePaymentProvider implements PaymentProvider {
       throw new DomainError('invalid_signature', 'Assinatura do webhook inválida.', 400);
     }
 
-    const kind = HANDLED_EVENTS[event.type] ?? 'ignored';
-    const paymentIntent =
-      kind === 'ignored' ? undefined : (event.data.object as Stripe.PaymentIntent);
-    return {
+    const base = {
       eventId: event.id,
-      kind,
       providerType: event.type,
-      providerPaymentId: paymentIntent?.id ?? null,
-      failureReason: paymentIntent?.last_payment_error?.message ?? null,
+      providerPaymentId: null,
+      providerRefundId: null,
+      failureReason: null,
       payload: event,
     };
+    const paymentIntentKind = PAYMENT_INTENT_EVENTS[event.type];
+    if (paymentIntentKind) {
+      const paymentIntent = event.data.object as Stripe.PaymentIntent;
+      return {
+        ...base,
+        kind: paymentIntentKind,
+        providerPaymentId: paymentIntent.id,
+        failureReason: paymentIntent.last_payment_error?.message ?? null,
+      };
+    }
+    if (REFUND_EVENTS.has(event.type)) {
+      const refund = toProviderRefund(event.data.object as Stripe.Refund);
+      return {
+        ...base,
+        kind:
+          refund.status === 'succeeded'
+            ? 'refund_succeeded'
+            : refund.status === 'failed'
+              ? 'refund_failed'
+              : 'ignored',
+        providerRefundId: refund.providerRefundId,
+        failureReason: refund.failureReason,
+      };
+    }
+    return { ...base, kind: 'ignored' };
   }
 }
 
@@ -124,6 +182,20 @@ function toPaymentStatus(status: Stripe.PaymentIntent.Status): PaymentStatus {
     default:
       return 'pending';
   }
+}
+
+function toProviderRefund(refund: Stripe.Refund): ProviderRefund {
+  const status =
+    refund.status === 'succeeded'
+      ? 'succeeded'
+      : refund.status === 'failed' || refund.status === 'canceled'
+        ? 'failed'
+        : 'pending';
+  return {
+    providerRefundId: refund.id,
+    status,
+    failureReason: refund.failure_reason ?? null,
+  };
 }
 
 // Sem chave configurada a API sobe, mas pagamentos respondem 503.
@@ -143,6 +215,18 @@ export class UnconfiguredPaymentProvider implements PaymentProvider {
   }
 
   cancelPayment(): Promise<void> {
+    this.unavailable();
+  }
+
+  getPaymentStatus(): Promise<PaymentStatus> {
+    this.unavailable();
+  }
+
+  refund(): Promise<ProviderRefund> {
+    this.unavailable();
+  }
+
+  getRefund(): Promise<ProviderRefund> {
     this.unavailable();
   }
 

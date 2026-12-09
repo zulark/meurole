@@ -11,6 +11,7 @@ import type { Env } from '../../platform/config/env.js';
 import type { DomainEventType } from '../../platform/outbox/domain-events.js';
 import { OutboxRelay } from '../../platform/outbox/outbox-relay.js';
 import { JOBS, QUEUES } from '../../platform/queue/queue.constants.js';
+import { PaymentReconciliationService } from '../refunds/payment-reconciliation.service.js';
 import { WaitingRoomService } from '../waiting-room/waiting-room.service.js';
 import { DomainEventHandlers } from './domain-event-handlers.js';
 import { OrderExpirationService } from './order-expiration.service.js';
@@ -19,10 +20,11 @@ const MAINTENANCE_SCHEDULE = [
   { name: JOBS.relayOutbox, every: 1_000 },
   { name: JOBS.admitWaitingRoom, every: 1_000 },
   { name: JOBS.expireOrders, every: 5_000 },
+  { name: JOBS.reconcilePayments, every: 5 * 60_000 },
 ];
 
-// Rotinas da venda no processo worker: relay do outbox, admissão da fila, expiração de pedidos
-// e os consumidores dos eventos de domínio.
+// Rotinas da venda no processo worker: relay do outbox, admissão da fila, expiração de pedidos,
+// reconciliação com o provedor e os consumidores dos eventos de domínio.
 @Injectable()
 export class SalesWorker implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(SalesWorker.name);
@@ -35,6 +37,7 @@ export class SalesWorker implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly waitingRoom: WaitingRoomService,
     private readonly orderExpiration: OrderExpirationService,
     private readonly domainEventHandlers: DomainEventHandlers,
+    private readonly reconciliation: PaymentReconciliationService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -59,6 +62,8 @@ export class SalesWorker implements OnApplicationBootstrap, OnApplicationShutdow
           await this.waitingRoom.admitNextBatches();
         } else if (job.name === JOBS.expireOrders) {
           while ((await this.orderExpiration.expireDue()) > 0);
+        } else if (job.name === JOBS.reconcilePayments) {
+          await this.reconciliation.reconcile();
         }
       },
       { connection, concurrency: 3 },

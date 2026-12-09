@@ -27,8 +27,35 @@ export interface ProviderPayment {
   pix: PixInstructions | null;
 }
 
+export interface CreateRefundRequest {
+  providerPaymentId: string;
+  amountCents: number;
+  metadata: Record<string, string>;
+  idempotencyKey: string;
+}
+
+export type ProviderRefundStatus = 'pending' | 'succeeded' | 'failed';
+
+export interface ProviderRefund {
+  providerRefundId: string;
+  status: ProviderRefundStatus;
+  failureReason: string | null;
+}
+
+// Recusa definitiva (permissão, aprovação manual na conta): repetir não resolve, alguém precisa agir.
+export class ProviderRefundRefused extends Error {
+  constructor(readonly reason: string) {
+    super(`reembolso recusado pelo provedor: ${reason}`);
+  }
+}
+
 export type ProviderPaymentEventKind =
-  'payment_succeeded' | 'payment_failed' | 'payment_canceled' | 'ignored';
+  | 'payment_succeeded'
+  | 'payment_failed'
+  | 'payment_canceled'
+  | 'refund_succeeded'
+  | 'refund_failed'
+  | 'ignored';
 
 // Evento normalizado: o domínio nunca vê objetos do Stripe.
 export interface ProviderPaymentEvent {
@@ -36,6 +63,7 @@ export interface ProviderPaymentEvent {
   kind: ProviderPaymentEventKind;
   providerType: string;
   providerPaymentId: string | null;
+  providerRefundId: string | null;
   failureReason: string | null;
   payload: unknown;
 }
@@ -44,5 +72,9 @@ export interface PaymentProvider {
   readonly name: string;
   createPayment(request: CreatePaymentRequest): Promise<ProviderPayment>;
   cancelPayment(providerPaymentId: string): Promise<void>;
+  // Usados pela reconciliação quando um webhook não chegou.
+  getPaymentStatus(providerPaymentId: string): Promise<PaymentStatus>;
+  refund(request: CreateRefundRequest): Promise<ProviderRefund>;
+  getRefund(providerRefundId: string): Promise<ProviderRefund>;
   parseWebhook(rawBody: Buffer, signature: string | undefined): ProviderPaymentEvent;
 }

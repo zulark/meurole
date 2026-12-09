@@ -11,6 +11,7 @@ import type { AuthUser } from '../../platform/auth/jwt-verifier.js';
 import { organizationContext } from '../../platform/auth/request-context.js';
 import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { notFound, unprocessable } from '../../platform/errors/domain-error.js';
+import { recordDomainEvent } from '../../platform/outbox/outbox.js';
 import { uniqueSlug } from '../../platform/text/slug.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { findEditableEvent, findEvent } from './catalog-lookups.js';
@@ -143,7 +144,7 @@ export class EventsService {
     );
   }
 
-  // O reembolso em massa dos pedidos entra na Fase 3; aqui o evento só sai de venda.
+  // Tira o evento de venda; o worker invalida os ingressos e reembolsa todos os pedidos.
   async cancel(
     user: AuthUser,
     access: OrganizationAccess,
@@ -157,6 +158,12 @@ export class EventsService {
           .update(events)
           .set({ status: 'canceled', canceledAt: new Date() })
           .where(and(eq(events.id, eventId), eq(events.organizationId, access.organizationId)));
+        await recordDomainEvent(transaction, {
+          type: 'EventCanceled',
+          aggregate: 'event',
+          aggregateId: eventId,
+          payload: { eventId },
+        });
         return this.detailWithin(transaction, eventId);
       },
     );

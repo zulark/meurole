@@ -2,111 +2,31 @@ import { randomUUID } from 'node:crypto';
 import { OrderExpirationService } from '../src/modules/sales/order-expiration.service.js';
 import { WaitingRoomService } from '../src/modules/waiting-room/waiting-room.service.js';
 import { generateCpf } from './support/cpf.js';
-import { FAKE_WEBHOOK_SIGNATURE, type FakeWebhookBody } from './support/fake-payment-provider.js';
-import {
-  createApi,
-  createCatalogFixtures,
-  daysFromNow,
-  type PublishedEvent,
-  type PublishedEventOptions,
-} from './support/fixtures.js';
-import { createTestApp, type TestApp, type TestUser } from './support/test-app.js';
+import { createApi, daysFromNow } from './support/fixtures.js';
+import { createPurchaseHelpers } from './support/purchases.js';
+import { createTestApp, type TestApp } from './support/test-app.js';
 
 let testApp: TestApp;
 let api: ReturnType<typeof createApi>;
-let fixtures: ReturnType<typeof createCatalogFixtures>;
 
 beforeAll(async () => {
   testApp = await createTestApp();
   api = createApi(testApp);
-  fixtures = createCatalogFixtures(testApp);
 });
 
 afterAll(async () => {
   await testApp?.close();
 });
 
-interface TicketRequest {
-  ticketTypeId: string;
-  priceVariant?: 'full' | 'half';
-  holder?: { name: string; cpf: string };
-}
-
-async function createBuyer(
-  prefix = 'comprador',
-  cpf = generateCpf(),
-): Promise<TestUser & { cpf: string }> {
-  const buyer = await testApp.createUser(prefix);
-  await api.expectStatus(
-    api.request(buyer, 'PUT', '/v1/me/profile', { fullName: 'Pessoa Compradora', cpf }),
-    200,
-  );
-  return { ...buyer, cpf };
-}
-
-function orderRequest(
-  buyer: TestUser,
-  published: PublishedEvent,
-  tickets: TicketRequest[] = [{ ticketTypeId: published.ticketTypeId }],
-  options: { idempotencyKey?: string; headers?: Record<string, string>; extra?: object } = {},
-) {
-  return api.request(
-    buyer,
-    'POST',
-    '/v1/orders',
-    {
-      sessionId: published.sessionId,
-      salesWindowId: published.salesWindowId,
-      tickets,
-      ...options.extra,
-    },
-    { 'idempotency-key': options.idempotencyKey ?? randomUUID(), ...options.headers },
-  );
-}
-
-function payWith(buyer: TestUser, orderId: string, method: 'pix' | 'card' = 'pix') {
-  return api.expectStatus(
-    api.request(
-      buyer,
-      'POST',
-      `/v1/orders/${orderId}/payments`,
-      { method },
-      {
-        'idempotency-key': randomUUID(),
-      },
-    ),
-    201,
-  );
-}
-
-function sendWebhook(
-  body: Omit<FakeWebhookBody, 'id'> & { id?: string },
-  signature = FAKE_WEBHOOK_SIGNATURE,
-) {
-  return testApp.app.inject({
-    method: 'POST',
-    url: '/v1/webhooks/stripe',
-    headers: { 'content-type': 'application/json', 'stripe-signature': signature },
-    payload: JSON.stringify({ id: `evt_${randomUUID()}`, ...body }),
-  });
-}
-
-async function providerPaymentIdOf(paymentId: string): Promise<string> {
-  const [payment] =
-    await testApp.adminSql`select provider_payment_id from app.payments where id = ${paymentId}`;
-  return payment!.provider_payment_id;
-}
-
-async function lotStock(lotId: string) {
-  const [lot] = await testApp.adminSql`select held, sold from app.lots where id = ${lotId}`;
-  return { held: lot!.held as number, sold: lot!.sold as number };
-}
-
-async function organizer(options: PublishedEventOptions = {}) {
-  const owner = await testApp.createUser('produtora');
-  const published = await fixtures.createPublishedEvent(owner, options);
-  return { owner, published };
-}
+const {
+  createBuyer,
+  orderRequest,
+  payWith,
+  sendWebhook,
+  providerPaymentIdOf,
+  lotStock,
+  organizer,
+} = createPurchaseHelpers(() => testApp);
 
 describe('compra ponta a ponta', () => {
   it('pedido → Pix → webhook → ingressos com QR rotativo', async () => {

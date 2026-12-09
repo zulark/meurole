@@ -51,6 +51,12 @@ export const events = app.table(
     maxTicketsPerCpf: integer(),
     serviceFeeBasisPoints: integer().notNull().default(0),
     serviceFeeFixedCents: integer().notNull().default(0),
+    // Política de reembolso da empresa, além do arrependimento legal (7 dias, até 48 h antes).
+    // Prazo nulo = só o arrependimento legal.
+    refundDeadlineHours: integer(),
+    refundRetentionBasisPoints: integer().notNull().default(0),
+    refundFeeRefundable: boolean().notNull().default(false),
+    refundAutoApprove: boolean().notNull().default(true),
     publishedAt: timestamp({ withTimezone: true }),
     canceledAt: timestamp({ withTimezone: true }),
     createdAt: createdAtColumn(),
@@ -62,6 +68,10 @@ export const events = app.table(
     check(
       'events_service_fee_non_negative',
       sql`${table.serviceFeeBasisPoints} >= 0 and ${table.serviceFeeFixedCents} >= 0`,
+    ),
+    check(
+      'events_refund_policy_valid',
+      sql`(${table.refundDeadlineHours} is null or ${table.refundDeadlineHours} >= 0) and ${table.refundRetentionBasisPoints} between 0 and 10000`,
     ),
   ],
 );

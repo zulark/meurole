@@ -122,7 +122,7 @@ export async function releaseReservation(
   return releasedByLot;
 }
 
-async function releaseQuota(
+export async function releaseQuota(
   transaction: DbTransaction,
   scope: string,
   scopeId: string,

@@ -1,6 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { lots, orderItems, orders, paymentEvents, payments, quotaCounters } from '@meurole/db';
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import {
+  events,
+  lots,
+  orderItems,
+  orders,
+  paymentEvents,
+  payments,
+  quotaCounters,
+  refunds,
+} from '@meurole/db';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DB_ROLES } from '@meurole/db';
 import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { recordDomainEvent } from '../../platform/outbox/outbox.js';
@@ -16,6 +25,8 @@ import {
   quantityByLot,
   type OrderRow,
 } from './reservations.js';
+import { settleRefund } from '../refunds/refund-settlement.js';
+import { releaseReservation } from './reservations.js';
 import { StockGate } from './stock-gate.js';
 
 export type PaymentEventOutcome = 'processed' | 'duplicate' | 'ignored';
@@ -80,7 +91,11 @@ export class PaymentEventsService {
     event: ProviderPaymentEvent,
     lotsToResync: string[],
   ): Promise<PaymentEventOutcome> {
-    if (event.kind === 'ignored' || !event.providerPaymentId) return 'ignored';
+    if (event.kind === 'ignored') return 'ignored';
+    if (event.kind === 'refund_succeeded' || event.kind === 'refund_failed') {
+      return this.applyRefundEvent(transaction, event);
+    }
+    if (!event.providerPaymentId) return 'ignored';
 
     const [payment] = await transaction
       .select()
@@ -124,10 +139,12 @@ export class PaymentEventsService {
       return 'processed';
     }
 
+    // O mesmo sucesso pode chegar duas vezes com ids diferentes (webhook e reconciliação).
+    if (payment.status === 'succeeded') return 'ignored';
     await transaction
       .update(payments)
       .set({ status: 'succeeded', failureReason: null })
-      .where(and(eq(payments.id, payment.id), ne(payments.status, 'succeeded')));
+      .where(eq(payments.id, payment.id));
 
     const [order] = await transaction
       .select()
@@ -140,6 +157,20 @@ export class PaymentEventsService {
       .from(orderItems)
       .where(eq(orderItems.orderId, order.id));
 
+    const [orderEvent] = await transaction
+      .select({ status: events.status })
+      .from(events)
+      .where(eq(events.id, order.eventId));
+    const stillUnpaid = ['awaiting_payment', 'expired', 'canceled'].includes(order.status);
+    if (orderEvent?.status === 'canceled' && stillUnpaid) {
+      // Evento cancelado: o dinheiro volta, mesmo que ainda houvesse estoque.
+      if (order.status === 'awaiting_payment') {
+        lotsToResync.push(...(await releaseReservation(transaction, order)).keys());
+      }
+      await this.markLatePaidForRefund(transaction, order.id, payment.id, 'event_canceled');
+      return 'processed';
+    }
+
     if (order.status === 'awaiting_payment') {
       for (const [lotId, quantity] of quantityByLot(items)) {
         await transaction
@@ -147,7 +178,7 @@ export class PaymentEventsService {
           .set({ held: sql`${lots.held} - ${quantity}`, sold: sql`${lots.sold} + ${quantity}` })
           .where(eq(lots.id, lotId));
       }
-      await this.markPaid(transaction, order.id);
+      await this.markPaid(transaction, order.id, payment.id);
       return 'processed';
     }
 
@@ -198,13 +229,12 @@ export class PaymentEventsService {
       });
     } catch (error) {
       if (!(error instanceof LateStockUnavailable)) throw error;
-      await transaction.update(orders).set({ status: 'late_paid' }).where(eq(orders.id, order.id));
-      await recordDomainEvent(transaction, {
-        type: 'OrderNeedsRefund',
-        aggregate: 'order',
-        aggregateId: order.id,
-        payload: { orderId: order.id, paymentId, reason: 'late_payment_stock_unavailable' },
-      });
+      await this.markLatePaidForRefund(
+        transaction,
+        order.id,
+        paymentId,
+        'late_payment_stock_unavailable',
+      );
       return;
     }
 
@@ -235,13 +265,55 @@ export class PaymentEventsService {
       );
     }
     await transaction.update(orders).set({ closedAt: null }).where(eq(orders.id, order.id));
-    await this.markPaid(transaction, order.id);
+    await this.markPaid(transaction, order.id, paymentId);
   }
 
-  private async markPaid(transaction: DbTransaction, orderId: string): Promise<void> {
+  private async applyRefundEvent(
+    transaction: DbTransaction,
+    event: ProviderPaymentEvent,
+  ): Promise<PaymentEventOutcome> {
+    if (!event.providerRefundId) return 'ignored';
+    const [refund] = await transaction
+      .select({ id: refunds.id })
+      .from(refunds)
+      .where(eq(refunds.providerRefundId, event.providerRefundId));
+    if (!refund) {
+      // Reembolso feito fora da plataforma, ou a resposta do provedor ainda não foi gravada:
+      // a reconciliação consulta os reembolsos em andamento.
+      this.logger.warn({ providerRefundId: event.providerRefundId }, 'reembolso desconhecido');
+      return 'ignored';
+    }
+    await settleRefund(transaction, refund.id, {
+      providerRefundId: event.providerRefundId,
+      status: event.kind === 'refund_succeeded' ? 'succeeded' : 'failed',
+      failureReason: event.failureReason,
+    });
+    return 'processed';
+  }
+
+  private async markLatePaidForRefund(
+    transaction: DbTransaction,
+    orderId: string,
+    paymentId: string,
+    reason: string,
+  ): Promise<void> {
+    await transaction.update(orders).set({ status: 'late_paid' }).where(eq(orders.id, orderId));
+    await recordDomainEvent(transaction, {
+      type: 'OrderNeedsRefund',
+      aggregate: 'order',
+      aggregateId: orderId,
+      payload: { orderId, paymentId, reason },
+    });
+  }
+
+  private async markPaid(
+    transaction: DbTransaction,
+    orderId: string,
+    paymentId: string,
+  ): Promise<void> {
     await transaction
       .update(orders)
-      .set({ status: 'paid', paidAt: new Date() })
+      .set({ status: 'paid', paidAt: new Date(), paidPaymentId: paymentId })
       .where(eq(orders.id, orderId));
     await recordDomainEvent(transaction, {
       type: 'OrderPaid',

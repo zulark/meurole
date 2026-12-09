@@ -260,3 +260,32 @@ describe('segurança da venda', () => {
     expect(updatedLots).toHaveLength(0);
   });
 });
+
+describe('segurança dos reembolsos', () => {
+  const insertRefund = (userId: string, status: string) =>
+    `insert into app.refunds (id, organization_id, order_id, payment_id, user_id, requested_by, origin, basis, status, amount_cents)
+     values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), '${userId}', '${userId}', 'buyer', 'legal_withdrawal', '${status}', 100)`;
+
+  it('comprador não cria reembolso já aprovado nem em nome de outra pessoa', async () => {
+    const buyerId = randomUUID();
+    const buyer = { 'app.user_id': buyerId };
+    await expect(
+      runAsRole('app_api', buyer, (transaction) =>
+        transaction.unsafe(insertRefund(buyerId, 'approved')),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      runAsRole('app_api', buyer, (transaction) =>
+        transaction.unsafe(insertRefund(randomUUID(), 'requested')),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('app_api não aprova nem altera reembolsos', async () => {
+    await expect(
+      runAsRole('app_api', { 'app.user_id': randomUUID() }, (transaction) =>
+        transaction.unsafe("update app.refunds set status = 'approved'"),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+});

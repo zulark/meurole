@@ -50,6 +50,20 @@
       "when": 1796849790761,
       "tag": "0006_sales_security",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796852442723,
+      "tag": "0007_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796852445595,
+      "tag": "0008_refunds_security",
+      "breakpoints": true
     }
   ]
 }

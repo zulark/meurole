@@ -30,6 +30,17 @@ const eventFields = {
   maxTicketsPerCpf: z.number().int().min(1).max(100).optional(),
   serviceFeeBasisPoints: z.number().int().min(0).max(3_000).default(0),
   serviceFeeFixedCents: centsSchema.max(100_000).default(0),
+  // Além do arrependimento legal; null = sem política extra.
+  refundDeadlineHours: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 365)
+    .nullable()
+    .default(null),
+  refundRetentionBasisPoints: z.number().int().min(0).max(10_000).default(0),
+  refundFeeRefundable: z.boolean().default(false),
+  refundAutoApprove: z.boolean().default(true),
 };
 
 export const createEventSchema = z.object(eventFields);
@@ -211,6 +222,10 @@ export const eventDetailSchema = eventSummarySchema.extend({
   maxTicketsPerCpf: z.number().int().nullable(),
   serviceFeeBasisPoints: z.number().int(),
   serviceFeeFixedCents: z.number().int(),
+  refundDeadlineHours: z.number().int().nullable(),
+  refundRetentionBasisPoints: z.number().int(),
+  refundFeeRefundable: z.boolean(),
+  refundAutoApprove: z.boolean(),
   publishedAt: z.string().nullable(),
   canceledAt: z.string().nullable(),
   sessions: z.array(sessionSchema),

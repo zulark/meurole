@@ -1,16 +1,18 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { DomainEvents, DomainEventType } from '../../platform/outbox/domain-events.js';
+import { RefundAutomationService } from '../refunds/refund-automation.service.js';
+import { RefundExecutionService } from '../refunds/refund-execution.service.js';
 import { OrderExpirationService } from './order-expiration.service.js';
 import { TicketsService } from './tickets.service.js';
 
 // Roteia cada evento de domínio para o consumidor. Todos são idempotentes.
 @Injectable()
 export class DomainEventHandlers {
-  private readonly logger = new Logger(DomainEventHandlers.name);
-
   constructor(
     private readonly tickets: TicketsService,
     private readonly orderExpiration: OrderExpirationService,
+    private readonly refundAutomation: RefundAutomationService,
+    private readonly refundExecution: RefundExecutionService,
   ) {}
 
   async handle(type: DomainEventType, payload: unknown): Promise<void> {
@@ -27,9 +29,18 @@ export class DomainEventHandlers {
         return;
       }
       case 'OrderNeedsRefund':
-        // Reembolso automático entra na Fase 3; por ora fica registrado para o financeiro.
-        this.logger.warn(payload, 'pedido precisa de reembolso');
+        await this.refundAutomation.refundPaymentIssue(payload as DomainEvents['OrderNeedsRefund']);
         return;
+      case 'RefundApproved': {
+        const { refundId } = payload as DomainEvents['RefundApproved'];
+        await this.refundExecution.execute(refundId);
+        return;
+      }
+      case 'EventCanceled': {
+        const { eventId } = payload as DomainEvents['EventCanceled'];
+        await this.refundAutomation.refundCanceledEvent(eventId);
+        return;
+      }
       case 'TicketsIssued':
         // Notificações (e-mail/push) entram depois.
         return;
