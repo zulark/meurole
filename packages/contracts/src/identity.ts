@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidCpf, normalizeCpf } from './cpf.js';
+import { legalStatusSchema } from './legal.js';
 
 export const cpfSchema = z
   .string()
@@ -30,6 +31,7 @@ export const meSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   profile: profileSchema.nullable(),
+  legal: legalStatusSchema,
 });
 
 export type Me = z.infer<typeof meSchema>;

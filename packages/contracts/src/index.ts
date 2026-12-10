@@ -1,4 +1,6 @@
 export * from './auth.js';
+export * from './cnpj.js';
+export * from './legal.js';
 export * from './catalog.js';
 export * from './common.js';
 export * from './cpf.js';

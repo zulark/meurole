@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidCnpj, normalizeCnpj } from './cnpj.js';
 
 export const organizationRoles = ['owner', 'admin', 'finance', 'operator'] as const;
 export const organizationRoleSchema = z.enum(organizationRoles);
@@ -6,11 +7,7 @@ export type OrganizationRole = z.infer<typeof organizationRoleSchema>;
 
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  document: z
-    .string()
-    .transform((value) => value.replace(/\D/g, ''))
-    .refine((digits) => digits.length === 14, 'CNPJ deve ter 14 dígitos')
-    .optional(),
+  document: z.string().transform(normalizeCnpj).refine(isValidCnpj, 'CNPJ inválido'),
 });
 
 export const updateOrganizationSchema = createOrganizationSchema.partial();
