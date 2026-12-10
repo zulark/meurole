@@ -125,7 +125,7 @@ export function FormMessage({ message, ok }: { message: string | null; ok?: bool
   return (
     <p
       role={ok ? 'status' : 'alert'}
-      className={`rounded-xl px-3.5 py-2.5 text-sm ${ok ? 'bg-cortina-clara text-cortina' : 'bg-alerta-claro text-alerta'}`}
+      className={`rounded-xl px-3.5 py-2.5 text-sm ${ok ? 'bg-cortina-clara text-confirmado' : 'bg-alerta-claro text-alerta'}`}
     >
       {message}
     </p>

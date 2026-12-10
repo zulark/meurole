@@ -143,7 +143,7 @@ export function DatePicker({
                   aria-pressed={isSelected}
                   className={`relative flex aspect-square items-center justify-center rounded-lg text-sm font-semibold transition-colors disabled:text-nevoa/40 ${
                     isSelected
-                      ? 'bg-holofote text-grafite'
+                      ? 'bg-holofote text-tinta'
                       : key === today
                         ? 'border border-grafite hover:bg-areia'
                         : 'hover:bg-areia'

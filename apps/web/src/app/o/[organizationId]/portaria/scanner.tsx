@@ -100,7 +100,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="relative aspect-[3/4] w-full max-w-md overflow-hidden rounded-cracha bg-grafite sm:aspect-square">
+      <div className="relative aspect-[3/4] w-full max-w-md overflow-hidden rounded-cracha bg-tinta sm:aspect-square">
         <video ref={videoRef} playsInline muted className="size-full object-cover" />
         <canvas ref={canvasRef} className="hidden" />
         {camera === 'on' && !outcome ? (
@@ -109,7 +109,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
           </div>
         ) : null}
         {camera !== 'on' ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-camarim">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-papel">
             {camera === 'denied' ? (
               <p>Sem acesso à câmera. Libere a permissão no navegador ou digite o código abaixo.</p>
             ) : camera === 'unsupported' ? (
@@ -131,7 +131,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
           </div>
         ) : null}
         {checking ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-grafite/60 font-display text-2xl font-extrabold text-camarim">
+          <div className="absolute inset-0 flex items-center justify-center bg-tinta/60 font-display text-2xl font-extrabold text-papel">
             Conferindo…
           </div>
         ) : null}
@@ -139,7 +139,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <span className="rounded-xl bg-cortina-clara px-3 py-2 text-sm font-semibold text-cortina">
+        <span className="rounded-xl bg-cortina-clara px-3 py-2 text-sm font-semibold text-confirmado">
           {admittedCount} entrada{admittedCount === 1 ? '' : 's'} liberada
           {admittedCount === 1 ? '' : 's'} nesta sessão
         </span>
@@ -183,7 +183,7 @@ function OutcomeOverlay({ outcome }: { outcome: CheckInOutcome }) {
     const { result } = outcome;
     return (
       <div
-        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-cortina p-6 text-center text-camarim"
+        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-cortina p-6 text-center text-papel"
         role="status"
       >
         <span className="font-display text-4xl font-extrabold tracking-apertado">
@@ -199,7 +199,7 @@ function OutcomeOverlay({ outcome }: { outcome: CheckInOutcome }) {
             {result.holderCpfMasked ? ` · ${result.holderCpfMasked}` : ''}
           </span>
         ) : null}
-        <span className="text-sm text-cortina-clara">
+        <span className="text-sm text-papel/75">
           {result.event.title} · {formatSessionDate(result.session.startsAt)}
         </span>
       </div>
@@ -209,7 +209,7 @@ function OutcomeOverlay({ outcome }: { outcome: CheckInOutcome }) {
   return (
     <div
       className={`absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center ${
-        alreadyUsed ? 'bg-holofote text-grafite' : 'bg-alerta text-cracha'
+        alreadyUsed ? 'bg-holofote text-tinta' : 'bg-alerta text-papel'
       }`}
       role="alert"
     >

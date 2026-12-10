@@ -204,9 +204,9 @@ function AvailabilityTag({ event }: { event: PublicEventDetailDto }) {
   const tag = event.soldOut
     ? { label: 'Esgotado', className: 'bg-grafite text-camarim' }
     : ticketTypes.some((ticketType) => ticketType.availability === 'low')
-      ? { label: 'Últimos ingressos', className: 'bg-holofote text-grafite' }
+      ? { label: 'Últimos ingressos', className: 'bg-holofote text-tinta' }
       : ticketTypes.some((ticketType) => ticketType.availability === 'available')
-        ? { label: 'Vendas abertas', className: 'bg-cortina-clara text-cortina' }
+        ? { label: 'Vendas abertas', className: 'bg-cortina-clara text-confirmado' }
         : { label: 'Vendas em breve', className: 'bg-areia text-grafite-suave' };
   return (
     <span

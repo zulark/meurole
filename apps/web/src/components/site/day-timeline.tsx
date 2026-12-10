@@ -61,7 +61,7 @@ export function DayTimeline({
                   aria-label={`${weekdayShort(date)} ${dayNumber(date)} de ${monthShort(date)}: ${count} evento(s)`}
                   className={`relative flex h-20 w-16 flex-col items-center justify-center rounded-2xl border transition-colors ${
                     isSelected
-                      ? 'border-holofote bg-holofote text-grafite'
+                      ? 'border-holofote bg-holofote text-tinta'
                       : count > 0
                         ? 'border-linha bg-cracha hover:border-grafite'
                         : 'border-transparent bg-transparent text-nevoa/60 hover:text-grafite'

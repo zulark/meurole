@@ -7,6 +7,7 @@ import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { buttonClasses } from '@/components/button-classes';
+import { useTheme } from '@/components/theme-toggle';
 import { useQrDataUrl } from '@/lib/hooks/use-qr-data-url';
 import { useSecondsUntil } from '@/lib/hooks/use-seconds-until';
 import { cancelOrder, startPayment } from './actions';
@@ -56,6 +57,7 @@ export function PaymentPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [pendingMethod, setPendingMethod] = useState<'pix' | 'card' | 'cancel' | null>(null);
   const [isPending, startTransition] = useTransition();
+  const theme = useTheme();
 
   function choose(method: 'pix' | 'card') {
     setMessage(null);
@@ -87,15 +89,17 @@ export function PaymentPanel({
         <PixInstructions pix={session.pix} />
       ) : session?.method === 'card' && session.clientSecret && stripePublishableKey ? (
         <Elements
+          key={theme}
           stripe={stripeFor(stripePublishableKey)}
           options={{
             clientSecret: session.clientSecret,
             locale: 'pt-BR',
             appearance: {
-              theme: 'stripe',
+              theme: theme === 'dark' ? 'night' : 'stripe',
               variables: {
-                colorPrimary: '#141416',
-                colorText: '#141416',
+                colorPrimary: '#ff5a1f',
+                colorBackground: theme === 'dark' ? '#18181b' : '#ffffff',
+                colorText: theme === 'dark' ? '#f3f2ef' : '#141416',
                 borderRadius: '12px',
                 fontFamily: 'system-ui, sans-serif',
               },

@@ -29,7 +29,7 @@ export function EventCover({
         className="absolute -top-6 right-8 h-[130%] w-16 -skew-x-12 bg-holofote/40"
         aria-hidden="true"
       />
-      <span className="relative line-clamp-4 font-display text-2xl leading-none font-extrabold tracking-apertado text-camarim">
+      <span className="relative line-clamp-4 font-display text-2xl leading-none font-extrabold tracking-apertado text-papel">
         {title}
       </span>
     </div>

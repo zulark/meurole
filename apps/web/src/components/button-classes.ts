@@ -1,6 +1,6 @@
 // Fora do arquivo 'use client' para poder ser chamada também em Server Components.
 const buttonVariants = {
-  primary: 'bg-holofote text-grafite hover:bg-holofote-escuro hover:text-cracha',
+  primary: 'bg-holofote text-tinta hover:bg-holofote-escuro hover:text-cracha',
   secondary: 'bg-grafite text-camarim hover:bg-grafite-suave',
   quiet: 'bg-areia text-grafite hover:bg-linha',
   danger: 'bg-alerta-claro text-alerta hover:bg-alerta hover:text-cracha',

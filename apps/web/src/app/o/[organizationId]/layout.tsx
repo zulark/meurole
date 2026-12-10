@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { signOut } from '@/app/entrar/actions';
 import { TermsGate } from '@/components/terms-gate';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Wordmark } from '@/components/wordmark';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { canAccess, getMyOrganizations, requirePanelArea } from '@/lib/organization-access';
@@ -31,6 +32,7 @@ export default function OrganizationLayout({
           <Link href="/conta" className="text-sm font-semibold text-nevoa hover:text-grafite">
             Minha conta
           </Link>
+          <ThemeToggle className="-ml-2.5" />
           <form action={signOut}>
             <button type="submit" className="text-sm font-semibold text-nevoa hover:text-grafite">
               Sair

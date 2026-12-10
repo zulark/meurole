@@ -85,18 +85,18 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
       {isAwaitingPayment ? <ReservationTimer expiresAt={order.expiresAt} /> : null}
 
       {order.status === 'fulfilled' || order.status === 'partially_refunded' ? (
-        <div className="flex flex-col items-start gap-3 rounded-cracha bg-cortina p-6 text-camarim">
+        <div className="flex flex-col items-start gap-3 rounded-cracha bg-cortina p-6 text-papel">
           <span className="font-display text-2xl font-extrabold tracking-apertado">
             Acesso liberado.
           </span>
-          <span className="text-cortina-clara">Seus ingressos estão prontos.</span>
+          <span className="text-papel/75">Seus ingressos estão prontos.</span>
           <Link href="/ingressos" className={buttonClasses('primary')}>
             Ver ingressos
           </Link>
         </div>
       ) : null}
       {order.status === 'paid' ? (
-        <p className="rounded-2xl bg-cortina-clara p-4 text-cortina" role="status">
+        <p className="rounded-2xl bg-cortina-clara p-4 text-confirmado" role="status">
           Pagamento confirmado. Estamos emitindo seus ingressos.
         </p>
       ) : null}

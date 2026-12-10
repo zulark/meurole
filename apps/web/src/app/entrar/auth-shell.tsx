@@ -19,7 +19,7 @@ export function AuthShell({
 }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-cortina p-12 text-camarim lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-cortina p-12 text-papel lg:flex lg:flex-col lg:justify-between">
         <Link href="/">
           <Wordmark />
         </Link>
@@ -44,14 +44,14 @@ export function AuthShell({
                   24<span className="text-holofote">/</span>7
                 </span>
               </div>
-              <div className="flex items-center justify-between bg-holofote px-5 py-3 font-mono text-xs font-semibold">
+              <div className="flex items-center justify-between bg-holofote px-5 py-3 font-mono text-xs font-semibold text-tinta">
                 <span>{credentialFooter[0]}</span>
                 <span>{credentialFooter[1]}</span>
               </div>
             </div>
           </div>
         </div>
-        <p className="max-w-md text-lg text-areia">{pitch}</p>
+        <p className="max-w-md text-lg text-papel/75">{pitch}</p>
       </section>
 
       <section className="flex flex-col items-center justify-center gap-10 p-8">

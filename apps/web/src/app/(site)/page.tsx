@@ -105,12 +105,12 @@ async function Home() {
         </section>
       ) : null}
 
-      <section className="flex flex-col items-start gap-4 overflow-hidden rounded-cracha bg-cortina p-8 text-camarim sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col items-start gap-4 overflow-hidden rounded-cracha bg-cortina p-8 text-papel sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-2xl font-extrabold tracking-apertado">
             Produz eventos?
           </h2>
-          <p className="text-areia">
+          <p className="text-papel/75">
             Venda com fila virtual, lotes, pré-venda e controle de entrada pelo celular.
           </p>
         </div>

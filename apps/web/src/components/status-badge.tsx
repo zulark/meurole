@@ -2,7 +2,7 @@ import type { StatusLabel, StatusTone } from '@meurole/brand';
 
 const toneClasses: Record<StatusTone, string> = {
   neutral: 'bg-areia text-grafite-suave',
-  positive: 'bg-cortina-clara text-cortina',
+  positive: 'bg-cortina-clara text-confirmado',
   attention: 'bg-holofote-claro text-holofote-escuro',
   critical: 'bg-alerta-claro text-alerta',
 };

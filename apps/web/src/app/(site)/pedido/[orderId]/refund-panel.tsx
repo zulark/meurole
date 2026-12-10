@@ -44,7 +44,7 @@ export function RefundPanel({ orderId, quote }: { orderId: string; quote: Refund
         {isPending ? 'Enviando…' : 'Pedir reembolso de todos os ingressos'}
       </button>
       {state.message ? (
-        <p className={`text-sm ${state.ok ? 'text-cortina' : 'text-alerta'}`} role="status">
+        <p className={`text-sm ${state.ok ? 'text-confirmado' : 'text-alerta'}`} role="status">
           {state.message}
         </p>
       ) : null}

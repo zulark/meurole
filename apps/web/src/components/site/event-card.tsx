@@ -35,7 +35,7 @@ export function EventCard({
           <FavoriteButton eventId={event.id} saved={saved} signedIn={signedIn} />
         </div>
         {event.soldOut ? (
-          <span className="absolute bottom-3 left-3 rounded-lg bg-grafite px-2.5 py-1 font-mono text-xs font-semibold text-camarim">
+          <span className="absolute bottom-3 left-3 rounded-lg bg-tinta px-2.5 py-1 font-mono text-xs font-semibold text-papel">
             ESGOTADO
           </span>
         ) : null}

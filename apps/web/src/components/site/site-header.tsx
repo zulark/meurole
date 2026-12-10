@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Wordmark } from '@/components/wordmark';
 import { getCatalogCities, resolveLocation } from '@/lib/city';
 import { LocationPicker } from './location-picker';
@@ -30,6 +31,7 @@ export function SiteHeader() {
           </label>
         </form>
         <nav className="ml-auto flex items-center gap-1 text-sm font-semibold sm:gap-2">
+          <ThemeToggle />
           <Link href="/eventos" className="rounded-lg px-3 py-2 hover:bg-areia">
             Eventos
           </Link>

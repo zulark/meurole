@@ -227,7 +227,7 @@ export function NewEventForm({ organizationId }: { organizationId: string }) {
             </div>
             <BigDate isoDate={previewStartsAt} className="text-xl" />
           </div>
-          <div className="flex items-center justify-between bg-holofote px-4 py-2.5 font-mono text-xs font-semibold">
+          <div className="flex items-center justify-between bg-holofote px-4 py-2.5 font-mono text-xs font-semibold text-tinta">
             <span className="truncate">ACESSO · {(ticketTypeName || 'Pista').toUpperCase()}</span>
             <span>{previewPriceCents !== null ? formatCents(previewPriceCents) : 'R$ --'}</span>
           </div>

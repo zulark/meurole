@@ -95,7 +95,7 @@ async function Credential({ params }: Pick<PageProps<'/ingressos/[ticketId]'>, '
               </div>
             ) : null}
           </dl>
-          <div className="flex items-center justify-between bg-holofote px-6 py-3 font-mono text-xs font-semibold uppercase">
+          <div className="flex items-center justify-between bg-holofote px-6 py-3 font-mono text-xs font-semibold text-tinta uppercase">
             <span>Acesso · {ticket.ticketTypeName}</span>
             <span>{ticket.priceVariant === 'half' ? 'Meia' : 'Inteira'}</span>
           </div>

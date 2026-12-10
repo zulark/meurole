@@ -14,8 +14,13 @@
   --color-holofote-claro: #fff0e9;
   --color-cortina: #1f3d36;
   --color-cortina-clara: #e3ede9;
+  --color-confirmado: #1f3d36;
   --color-alerta: #b42318;
   --color-alerta-claro: #fdecea;
+
+  /* Fixas nos dois temas: texto sobre laranja (tinta) e sobre verde, vermelho ou câmera (papel). */
+  --color-tinta: #141416;
+  --color-papel: #f7f6f3;
 
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
@@ -50,6 +55,27 @@
   }
 }
 
+/* Tema escuro (padrão): só os tons neutros e os textos coloridos mudam; laranja, verde e vermelho de fundo ficam. */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-camarim: #0f0f11;
+    --color-cracha: #18181b;
+    --color-areia: #232327;
+    --color-linha: #2f2f34;
+    --color-grafite: #f3f2ef;
+    --color-grafite-suave: #d4d3d0;
+    --color-nevoa: #9d9ca4;
+    --color-holofote-escuro: #ff8a5b;
+    --color-holofote-claro: #2b1a12;
+    --color-cortina-clara: #15302a;
+    --color-confirmado: #7fd3ae;
+    --color-alerta: #ff6b5e;
+    --color-alerta-claro: #3b1613;
+    --shadow-cordao: 0 12px 32px rgb(0 0 0 / 0.55);
+  }
+}
+
 @layer base {
   html {
     background-color: var(--color-camarim);
@@ -58,7 +84,7 @@
 
   ::selection {
     background-color: var(--color-holofote);
-    color: var(--color-grafite);
+    color: var(--color-tinta);
   }
 
   :focus-visible {
