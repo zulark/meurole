@@ -1,11 +1,14 @@
 import {
   consentPurposeLabels,
   consentSourceLabels,
+  formatCents,
   formatDateTime,
   formatLegalVersion,
+  formatPercentFromBasisPoints,
   legalContact,
   maskPhoneInput,
 } from '@meurole/brand';
+import type { MyMembershipDto } from '@meurole/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -13,10 +16,18 @@ import { signOut } from '@/app/entrar/actions';
 import { buttonClasses } from '@/components/button-classes';
 import { SubmitButton } from '@/components/form-controls';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { StatusBadge } from '@/components/status-badge';
 import { getApi, request } from '@/lib/api';
+import { getMyMembership } from '@/lib/membership';
+import {
+  billingIntervalLabels,
+  formatLongDate,
+  membershipStatusLabel,
+} from '@/lib/membership-labels';
 import { getMyOrganizations } from '@/lib/organization-access';
 import { setMarketingConsent } from './actions';
 import { DeleteAccountForm } from './delete-account-form';
+import { MembershipPortalForm, MembershipWithdrawalForm } from './membership-forms';
 import { ProfileForm } from './profile-form';
 
 export const metadata: Metadata = { title: 'Minha conta' };
@@ -66,9 +77,10 @@ async function PanelLink() {
 async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searchParams'>) {
   const { pendente } = await searchParams;
   const api = await getApi();
-  const [me, consents] = await Promise.all([
+  const [me, consents, membership] = await Promise.all([
     request(api.GET('/v1/me')),
     request(api.GET('/v1/me/consents')),
+    getMyMembership(),
   ]);
 
   return (
@@ -77,6 +89,12 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searc
         <p role="alert" className="rounded-xl bg-holofote-claro px-4 py-3 text-sm">
           Para comprar ingressos, preencha nome, CPF e celular e salve. Depois é só voltar ao
           evento.
+        </p>
+      ) : null}
+      {pendente === 'clube' ? (
+        <p role="alert" className="rounded-xl bg-holofote-claro px-4 py-3 text-sm">
+          Para assinar o Clube Rolezeiro, preencha nome e CPF e salve. Depois é só voltar à página
+          do clube.
         </p>
       ) : null}
       {pendente === 'perfil' ? (
@@ -95,6 +113,8 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searc
           cpfMasked={me.profile?.cpfMasked ?? null}
         />
       </section>
+
+      <MembershipSection membership={membership} />
 
       <section className="flex flex-col gap-5 rounded-cracha border border-linha bg-cracha p-6">
         <h2 className="font-display text-xl font-extrabold tracking-apertado">Privacidade</h2>
@@ -223,5 +243,127 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searc
         </details>
       </section>
     </>
+  );
+}
+
+function MembershipSection({ membership }: { membership: MyMembershipDto | null }) {
+  const inProgress = membership && (membership.current || membership.status === 'incomplete');
+  if (!membership || !inProgress) {
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-cracha border border-linha bg-cracha p-6">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-xl font-extrabold tracking-apertado">Clube Rolezeiro</h2>
+          <p className="text-sm text-nevoa">
+            {membership
+              ? 'Sua assinatura foi encerrada.'
+              : 'Pré-venda com ingressos separados e desconto na taxa de serviço.'}
+          </p>
+        </div>
+        <Link href="/clube" className={buttonClasses('quiet')}>
+          {membership ? 'Assinar de novo' : 'Conhecer o clube'}
+        </Link>
+      </section>
+    );
+  }
+
+  const { plan, feeDiscount } = membership;
+  const withinWithdrawal =
+    membership.withdrawalDeadline !== null && new Date(membership.withdrawalDeadline) > new Date();
+  const discountUsedUp = feeDiscount.ticketsUsed >= feeDiscount.monthlyTickets;
+  const discountProgress =
+    feeDiscount.monthlyTickets > 0
+      ? Math.min(100, Math.round((feeDiscount.ticketsUsed / feeDiscount.monthlyTickets) * 100))
+      : 0;
+
+  return (
+    <section className="flex flex-col gap-5 rounded-cracha border border-linha bg-cracha p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-extrabold tracking-apertado">Clube Rolezeiro</h2>
+        <StatusBadge status={membershipStatusLabel(membership)} />
+      </div>
+
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-semibold text-nevoa uppercase">Plano</dt>
+          <dd className="font-semibold">
+            {plan.name} · {billingIntervalLabels[plan.billingInterval]}
+          </dd>
+          <dd className="font-mono text-sm text-nevoa">
+            {formatCents(plan.priceCents)} por {plan.billingInterval === 'year' ? 'ano' : 'mês'}
+          </dd>
+        </div>
+        {membership.currentPeriodEnd ? (
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs font-semibold text-nevoa uppercase">
+              {membership.cancelAtPeriodEnd ? 'Vale até' : 'Próxima cobrança'}
+            </dt>
+            <dd className="font-semibold">{formatLongDate(membership.currentPeriodEnd)}</dd>
+            {membership.cancelAtPeriodEnd ? (
+              <dd className="text-sm text-nevoa">Depois disso, a assinatura não renova.</dd>
+            ) : null}
+          </div>
+        ) : null}
+      </dl>
+
+      {membership.status === 'incomplete' ? (
+        <p className="rounded-xl bg-holofote-claro px-4 py-3 text-sm">
+          Estamos aguardando a confirmação do pagamento. As vantagens começam assim que ele for
+          aprovado.
+        </p>
+      ) : null}
+      {membership.status === 'past_due' ? (
+        <p role="alert" className="rounded-xl bg-alerta-claro px-4 py-3 text-sm text-alerta">
+          A última cobrança não foi aprovada. Atualize o cartão em Gerenciar assinatura para manter
+          as vantagens.
+        </p>
+      ) : null}
+
+      {membership.current ? (
+        <div className="flex flex-col gap-2 rounded-xl bg-camarim p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold">Desconto na taxa este mês</span>
+            <span className="font-mono text-sm">
+              {Math.min(feeDiscount.ticketsUsed, feeDiscount.monthlyTickets)} de{' '}
+              {feeDiscount.monthlyTickets} ingressos
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-linha" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-holofote"
+              style={{ width: `${discountProgress}%` }}
+            />
+          </div>
+          <span className="text-xs text-nevoa">
+            {discountUsedUp
+              ? plan.feeDiscountOverflowBasisPoints > 0
+                ? `Limite do mês usado. Os próximos ingressos têm ${formatPercentFromBasisPoints(plan.feeDiscountOverflowBasisPoints)} de desconto na taxa.`
+                : 'Limite do mês usado. O desconto volta no mês que vem.'
+              : `${formatPercentFromBasisPoints(plan.feeDiscountBasisPoints)} de desconto na taxa de serviço em cada ingresso, até o limite do mês.`}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-4">
+        <MembershipPortalForm />
+        {withinWithdrawal ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-alerta">Cancelar</summary>
+            <div className="flex flex-col gap-3 pt-4">
+              <p className="text-sm text-grafite-suave">
+                Até {formatLongDate(membership.withdrawalDeadline!)} você pode desistir com o valor
+                integral de volta (direito de arrependimento). O cancelamento vale na hora: as
+                vantagens acabam agora e o valor pago é estornado no cartão.
+              </p>
+              <MembershipWithdrawalForm />
+            </div>
+          </details>
+        ) : (
+          <p className="text-sm text-nevoa">
+            Para cancelar, use Gerenciar assinatura. O clube continua valendo até o fim do período
+            pago e não renova.
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

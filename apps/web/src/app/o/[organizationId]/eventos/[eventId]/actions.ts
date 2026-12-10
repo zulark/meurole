@@ -1,11 +1,19 @@
 'use server';
 
+import { zonedLocalToIso } from '@meurole/brand';
 import { refresh } from 'next/cache';
 import type { ActionResult } from '@/lib/action-result';
 import { failureFrom, getApi, request } from '@/lib/api';
 import { putBinary } from '@/lib/api-upload';
-import { createTicketTypeWithLot } from '@/lib/event-setup';
-import { centsOf, checkboxOf, integerOf, textOf } from '@/lib/form-values';
+import { createTicketTypeAndLot, createTicketTypeWithLot } from '@/lib/event-setup';
+import {
+  basisPointsOf,
+  centsOf,
+  checkboxOf,
+  integerOf,
+  optionalTextOf,
+  textOf,
+} from '@/lib/form-values';
 
 interface EventReference {
   organizationId: string;
@@ -61,6 +69,8 @@ export async function addTicketType(
   if (priceCents === undefined || quantity === undefined) {
     return { ok: false, message: 'Informe o preço e a quantidade.' };
   }
+  const salesWindowId = optionalTextOf(formData, 'salesWindowId');
+  let salesWindowName: string | undefined;
   try {
     const api = await getApi();
     const event = await request(
@@ -70,6 +80,9 @@ export async function addTicketType(
     );
     const session = event.sessions.find((candidate) => candidate.id === reference.sessionId);
     if (!session) return { ok: false, message: 'Sessão não encontrada.' };
+    salesWindowName = session.salesWindows.find(
+      (salesWindow) => salesWindow.id === salesWindowId,
+    )?.name;
     await createTicketTypeWithLot(api, reference.organizationId, session, {
       ticketTypeName: textOf(formData, 'ticketTypeName'),
       maxPerOrder: integerOf(formData, 'maxPerOrder') ?? 6,
@@ -77,12 +90,18 @@ export async function addTicketType(
       lotName: '1º lote',
       priceCents,
       quantity,
+      salesWindowId,
     });
   } catch (error) {
     return failureFrom(error);
   }
   refresh();
-  return { ok: true, message: 'Tipo de ingresso criado e incluído na venda geral.' };
+  return {
+    ok: true,
+    message: salesWindowName
+      ? `Tipo de ingresso criado e incluído só em "${salesWindowName}".`
+      : 'Tipo de ingresso criado e incluído na venda geral.',
+  };
 }
 
 export async function addLot(
@@ -179,4 +198,118 @@ export async function updateHouseRules(
   }
   refresh();
   return { ok: true, message: 'Normas da casa salvas.' };
+}
+
+export async function updateSessionQueue(
+  reference: EventReference & { sessionId: string },
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  const queueMode = textOf(formData, 'queueMode') === 'always' ? 'always' : 'off';
+  const memberShare = basisPointsOf(formData, 'memberSharePercent') ?? 0;
+  const values = { queueMode, memberSharePercent: textOf(formData, 'memberSharePercent') };
+  if (memberShare < 0 || memberShare > 5_000)
+    return { ok: false, message: 'A fatia de membros vai de 0% a 50%.', values };
+  try {
+    const api = await getApi();
+    await request(
+      api.PATCH('/v1/organizations/{organizationId}/sessions/{sessionId}', {
+        params: {
+          path: { organizationId: reference.organizationId, sessionId: reference.sessionId },
+        },
+        body: { queueMode, queueMemberShareBasisPoints: memberShare },
+      }),
+    );
+  } catch (error) {
+    return { ...failureFrom(error), values };
+  }
+  refresh();
+  return { ok: true, message: 'Fila da sessão salva.' };
+}
+
+export async function createSalesWindow(
+  reference: EventReference & { sessionId: string; timezone: string },
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  const kind = textOf(formData, 'kind') === 'members' ? 'members' : 'public';
+  const name = textOf(formData, 'name');
+  const startsAtLocal = textOf(formData, 'startsAt');
+  const endsAtLocal = textOf(formData, 'endsAt');
+  const ticketTypeIds = formData.getAll('ticketTypeIds').map(String);
+  const maxTicketsPerUser = integerOf(formData, 'maxTicketsPerUser');
+  // Ingresso exclusivo da pré-venda: a cota dos membros não sai do estoque da venda geral.
+  const exclusiveName = kind === 'members' ? textOf(formData, 'exclusiveName') : '';
+  const exclusivePriceCents = centsOf(formData, 'exclusivePriceCents');
+  const exclusiveQuantity = integerOf(formData, 'exclusiveQuantity');
+  const values = {
+    kind,
+    name,
+    startsAt: startsAtLocal,
+    endsAt: endsAtLocal,
+    maxTicketsPerUser: textOf(formData, 'maxTicketsPerUser'),
+    exclusiveName,
+    exclusivePriceCents: textOf(formData, 'exclusivePriceCents'),
+    exclusiveQuantity: textOf(formData, 'exclusiveQuantity'),
+  };
+
+  if (!startsAtLocal || !endsAtLocal)
+    return { ok: false, message: 'Informe o início e o fim da janela.', values };
+  const startsAt = zonedLocalToIso(startsAtLocal, reference.timezone);
+  const endsAt = zonedLocalToIso(endsAtLocal, reference.timezone);
+  if (new Date(endsAt) <= new Date(startsAt))
+    return { ok: false, message: 'O fim da janela precisa ser depois do início.', values };
+  if (exclusiveName && (exclusivePriceCents === undefined || exclusiveQuantity === undefined))
+    return {
+      ok: false,
+      message: 'Informe o preço e a quantidade do ingresso exclusivo.',
+      values,
+    };
+  if (ticketTypeIds.length === 0 && !exclusiveName)
+    return { ok: false, message: 'Escolha ao menos um tipo de ingresso.', values };
+
+  try {
+    const api = await getApi();
+    if (exclusiveName) {
+      const exclusiveType = await createTicketTypeAndLot(
+        api,
+        reference.organizationId,
+        reference.sessionId,
+        {
+          ticketTypeName: exclusiveName,
+          maxPerOrder: 4,
+          halfPriceEnabled: checkboxOf(formData, 'exclusiveHalfPriceEnabled'),
+          lotName: '1º lote',
+          priceCents: exclusivePriceCents!,
+          quantity: exclusiveQuantity!,
+        },
+      );
+      ticketTypeIds.push(exclusiveType.id);
+    }
+    await request(
+      api.POST('/v1/organizations/{organizationId}/sessions/{sessionId}/sales-windows', {
+        params: {
+          path: { organizationId: reference.organizationId, sessionId: reference.sessionId },
+        },
+        body: {
+          kind,
+          name,
+          startsAt,
+          endsAt,
+          ticketTypeIds,
+          ...(maxTicketsPerUser ? { maxTicketsPerUser } : {}),
+        },
+      }),
+    );
+  } catch (error) {
+    return { ...failureFrom(error), values };
+  }
+  refresh();
+  return {
+    ok: true,
+    message:
+      kind === 'members'
+        ? 'Pré-venda Rolezeiro criada. Ela aparece na página do evento com data e horário.'
+        : 'Janela de venda criada.',
+  };
 }

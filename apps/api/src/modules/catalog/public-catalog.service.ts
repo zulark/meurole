@@ -309,6 +309,7 @@ export function toPublicEventDetail(
       doorsOpenAt: session.doorsOpenAt?.toISOString() ?? null,
       status: session.status,
       queueMode: session.queueMode,
+      memberQueueShare: session.queueMemberShareBasisPoints,
       ticketTypes: publicTicketTypes
         .filter((ticketType) => ticketType.sessionId === session.id)
         .map((ticketType) => ticketType.ticketType),

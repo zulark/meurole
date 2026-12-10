@@ -60,3 +60,30 @@ export async function deleteAccount(
   await supabase.auth.signOut();
   redirect('/conta-excluida');
 }
+
+export async function openMembershipPortal(): Promise<ActionResult> {
+  let portalUrl: string;
+  try {
+    const api = await getApi();
+    portalUrl = (await request(api.POST('/v1/me/membership/portal'))).url;
+  } catch (error) {
+    return failureFrom(error);
+  }
+  redirect(portalUrl);
+}
+
+// Arrependimento: dentro dos 7 dias, cancela na hora e devolve o valor integral.
+export async function withdrawMembership(): Promise<ActionResult> {
+  try {
+    const api = await getApi();
+    await request(api.POST('/v1/me/membership/cancel'));
+  } catch (error) {
+    return failureFrom(error);
+  }
+  refresh();
+  return {
+    ok: true,
+    message:
+      'Assinatura cancelada. O estorno do valor integral já foi pedido e aparece na fatura do cartão em alguns dias úteis.',
+  };
+}

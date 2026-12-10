@@ -32,6 +32,7 @@ export async function loadOrderViews(
 
   return orderRows.map(({ order, event, session }) => {
     const latestPayment = paymentRows.find((payment) => payment.orderId === order.id);
+    const items = itemRows.filter((item) => item.orderId === order.id);
     return {
       id: order.id,
       status: order.status,
@@ -40,24 +41,24 @@ export async function loadOrderViews(
       salesWindowId: order.salesWindowId,
       subtotalCents: order.subtotalCents,
       feesCents: order.feesCents,
+      feeDiscountCents: items.reduce((total, item) => total + item.feeDiscountCents, 0),
       totalCents: order.totalCents,
       currency: order.currency,
       expiresAt: order.expiresAt.toISOString(),
       paidAt: order.paidAt?.toISOString() ?? null,
       createdAt: order.createdAt.toISOString(),
-      items: itemRows
-        .filter((item) => item.orderId === order.id)
-        .map((item) => ({
-          id: item.id,
-          ticketTypeId: item.ticketTypeId,
-          ticketTypeName: item.ticketTypeName,
-          lotId: item.lotId,
-          lotName: item.lotName,
-          priceVariant: item.priceVariant,
-          unitPriceCents: item.unitPriceCents,
-          feeCents: item.feeCents,
-          holderName: item.holderName,
-        })),
+      items: items.map((item) => ({
+        id: item.id,
+        ticketTypeId: item.ticketTypeId,
+        ticketTypeName: item.ticketTypeName,
+        lotId: item.lotId,
+        lotName: item.lotName,
+        priceVariant: item.priceVariant,
+        unitPriceCents: item.unitPriceCents,
+        feeCents: item.feeCents,
+        feeDiscountCents: item.feeDiscountCents,
+        holderName: item.holderName,
+      })),
       payment: latestPayment
         ? { id: latestPayment.id, method: latestPayment.method, status: latestPayment.status }
         : null,

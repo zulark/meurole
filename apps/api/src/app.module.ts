@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { MembershipHttpModule } from './modules/membership/membership-http.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PaymentProviderModule } from './modules/payments/payments-provider.module.js';
 import { PrivacyModule } from './modules/privacy/privacy.module.js';
@@ -29,6 +30,7 @@ import { SecurityModule } from './platform/security/security.module.js';
     CatalogModule,
     PaymentProviderModule,
     SalesHttpModule,
+    MembershipHttpModule,
     PrivacyModule,
   ],
 })

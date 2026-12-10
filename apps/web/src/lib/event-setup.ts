@@ -11,18 +11,20 @@ export interface TicketTypeWithLotInput {
   lotName: string;
   priceCents: number;
   quantity: number;
+  // Janela que vende o tipo; sem ela, entra na venda geral. Usado para a cota da pré-venda Rolezeiro.
+  salesWindowId?: string;
 }
 
-// Tipo de ingresso + primeiro lote + entrada na venda geral da sessão, como o comprador espera ver.
-export async function createTicketTypeWithLot(
+// Tipo de ingresso + primeiro lote, ainda fora de qualquer janela de venda.
+export async function createTicketTypeAndLot(
   api: Api,
   organizationId: string,
-  session: Pick<SessionDto, 'id' | 'startsAt' | 'salesWindows'>,
-  input: TicketTypeWithLotInput,
+  sessionId: string,
+  input: Omit<TicketTypeWithLotInput, 'salesWindowId'>,
 ) {
   const ticketType = await request(
     api.POST('/v1/organizations/{organizationId}/sessions/{sessionId}/ticket-types', {
-      params: { path: { organizationId, sessionId: session.id } },
+      params: { path: { organizationId, sessionId } },
       body: {
         name: input.ticketTypeName,
         maxPerOrder: input.maxPerOrder,
@@ -42,13 +44,25 @@ export async function createTicketTypeWithLot(
       },
     }),
   );
+  return ticketType;
+}
 
-  const publicWindow = session.salesWindows.find((salesWindow) => salesWindow.kind === 'public');
-  if (publicWindow) {
+// Tipo de ingresso + primeiro lote + entrada na venda geral da sessão, como o comprador espera ver.
+export async function createTicketTypeWithLot(
+  api: Api,
+  organizationId: string,
+  session: Pick<SessionDto, 'id' | 'startsAt' | 'salesWindows'>,
+  input: TicketTypeWithLotInput,
+) {
+  const ticketType = await createTicketTypeAndLot(api, organizationId, session.id, input);
+  const targetWindow = input.salesWindowId
+    ? session.salesWindows.find((salesWindow) => salesWindow.id === input.salesWindowId)
+    : session.salesWindows.find((salesWindow) => salesWindow.kind === 'public');
+  if (targetWindow) {
     await request(
       api.PATCH('/v1/organizations/{organizationId}/sales-windows/{salesWindowId}', {
-        params: { path: { organizationId, salesWindowId: publicWindow.id } },
-        body: { ticketTypeIds: [...publicWindow.ticketTypeIds, ticketType.id] },
+        params: { path: { organizationId, salesWindowId: targetWindow.id } },
+        body: { ticketTypeIds: [...targetWindow.ticketTypeIds, ticketType.id] },
       }),
     );
   } else {

@@ -1,4 +1,4 @@
-import { quoteRefund, type QuoteContext } from './refund-policy.js';
+import { quoteRefund, type QuoteContext, type RefundPolicy } from './refund-policy.js';
 
 const now = new Date('2027-03-10T12:00:00Z');
 const hoursFromNow = (hours: number) => new Date(now.getTime() + hours * 3_600_000);
@@ -7,14 +7,18 @@ const items = [
   { orderItemId: 'b', unitPriceCents: 5_000, feeCents: 500 },
 ];
 
+const BASE_POLICY: RefundPolicy = {
+  deadlineHours: null,
+  retentionBasisPoints: 0,
+  feeRefundable: false,
+  autoApprove: true,
+  memberOrder: false,
+  memberDeadlineHours: null,
+};
+
 function context(overrides: Partial<QuoteContext> = {}): QuoteContext {
   return {
-    policy: {
-      deadlineHours: null,
-      retentionBasisPoints: 0,
-      feeRefundable: false,
-      autoApprove: true,
-    },
+    policy: BASE_POLICY,
     items,
     paidAt: hoursFromNow(-24),
     sessionStartsAt: hoursFromNow(24 * 30),
@@ -42,6 +46,7 @@ describe('quoteRefund', () => {
 
   it('política da empresa: retenção sobre o preço, taxa conforme configurado', () => {
     const policy = {
+      ...BASE_POLICY,
       deadlineHours: 72,
       retentionBasisPoints: 1_000,
       feeRefundable: false,
@@ -62,6 +67,7 @@ describe('quoteRefund', () => {
 
   it('política da empresa respeita o prazo antes da sessão', () => {
     const policy = {
+      ...BASE_POLICY,
       deadlineHours: 72,
       retentionBasisPoints: 0,
       feeRefundable: false,
@@ -77,5 +83,77 @@ describe('quoteRefund', () => {
     expect(quoteRefund(context({ sessionStartsAt: hoursFromNow(-1) })).ineligibleReason).toBe(
       'session_started',
     );
+  });
+
+  describe('pedido de membro do clube', () => {
+    const tenDaysAgo = hoursFromNow(-24 * 10);
+
+    it('a taxa sempre volta, mesmo com política que não devolve taxa', () => {
+      const policy = {
+        ...BASE_POLICY,
+        deadlineHours: 72,
+        retentionBasisPoints: 1_000,
+        memberOrder: true,
+      };
+      const quote = quoteRefund(context({ policy, paidAt: tenDaysAgo }));
+      expect(quote.items).toEqual([
+        { orderItemId: 'a', amountCents: 9_000 + 1_000 },
+        { orderItemId: 'b', amountCents: 4_500 + 500 },
+      ]);
+    });
+
+    it('membro sem prazo da empresa continua sem reembolso fora do arrependimento', () => {
+      const quote = quoteRefund(
+        context({ policy: { ...BASE_POLICY, memberOrder: true }, paidAt: tenDaysAgo }),
+      );
+      expect(quote.ineligibleReason).toBe('refund_window_closed');
+    });
+
+    it('Mais: prazo de membro amplia o prazo normal', () => {
+      const policy = {
+        ...BASE_POLICY,
+        deadlineHours: 24 * 7,
+        memberOrder: true,
+        memberDeadlineHours: 24,
+      };
+      const quote = quoteRefund(
+        context({ policy, paidAt: tenDaysAgo, sessionStartsAt: hoursFromNow(30) }),
+      );
+      expect(quote).toMatchObject({ eligible: true, basis: 'organizer_policy' });
+      expect(quote.totalCents).toBe(16_500);
+
+      const tooLate = quoteRefund(
+        context({ policy, paidAt: tenDaysAgo, sessionStartsAt: hoursFromNow(23) }),
+      );
+      expect(tooLate.ineligibleReason).toBe('refund_window_closed');
+    });
+
+    it('Mais: prazo de membro vale mesmo sem política para o público', () => {
+      const policy = { ...BASE_POLICY, memberOrder: true, memberDeadlineHours: 48 };
+      const quote = quoteRefund(
+        context({ policy, paidAt: tenDaysAgo, sessionStartsAt: hoursFromNow(72) }),
+      );
+      expect(quote).toMatchObject({ eligible: true, basis: 'organizer_policy' });
+    });
+
+    it('prazo de membro mais curto que o normal não piora a regra', () => {
+      const policy = {
+        ...BASE_POLICY,
+        deadlineHours: 24,
+        memberOrder: true,
+        memberDeadlineHours: 24 * 7,
+      };
+      const quote = quoteRefund(
+        context({ policy, paidAt: tenDaysAgo, sessionStartsAt: hoursFromNow(30) }),
+      );
+      expect(quote.eligible).toBe(true);
+    });
+
+    it('arrependimento legal continua avaliado primeiro', () => {
+      const quote = quoteRefund(
+        context({ policy: { ...BASE_POLICY, memberOrder: true, memberDeadlineHours: 24 } }),
+      );
+      expect(quote).toMatchObject({ eligible: true, basis: 'legal_withdrawal' });
+    });
   });
 });

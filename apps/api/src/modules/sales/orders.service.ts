@@ -19,9 +19,23 @@ import { loadEventTree, type EventTree, type LotRow } from '../catalog/event-tre
 import { selectCurrentLot } from '../catalog/lot-selection.js';
 import { normalizeAccessCode } from '../catalog/sales-windows.service.js';
 import { IdentityService } from '../identity/identity.service.js';
+import {
+  findCurrentMembership,
+  membershipMonthOf,
+  type CurrentMembership,
+} from '../membership/membership-lookup.js';
 import { AdmissionTokens } from '../waiting-room/admission-token.js';
 import { loadOrderViews } from './order-views.js';
-import { defaultHalfPriceQuota, serviceFeeOf, unitPriceOf } from './pricing.js';
+import {
+  defaultHalfPriceQuota,
+  feeDiscountOrderOf,
+  fullFeeOf,
+  isBirthdayMonth,
+  memberFeeOf,
+  serviceFeeOf,
+  unitPriceOf,
+  type ChargedFee,
+} from './pricing.js';
 import {
   ALL_SUBJECTS,
   consumeAccessCode,
@@ -141,6 +155,7 @@ export class OrdersService {
       throw unprocessable('profile_incomplete', 'Complete o perfil (nome e CPF) antes de comprar.');
     }
     await this.identity.assertLegalAcceptance(transaction, user.id);
+    const membership = await findCurrentMembership(transaction, user.id);
 
     const [session] = await transaction
       .select()
@@ -170,8 +185,22 @@ export class OrdersService {
     ) {
       throw forbidden('admission_required', 'Entre na fila e aguarde sua vez para comprar.');
     }
+    // A assinatura é verificada aqui, na criação; pedido já criado segue até o pagamento.
+    const membersWindow = salesWindow.kind === 'members';
+    if (membersWindow && !membership) {
+      throw forbidden(
+        'membership_required',
+        'Esta pré-venda é exclusiva para membros do Clube Rolezeiro.',
+      );
+    }
 
-    const quantityByTicketType = this.validateTickets(tree, session.id, salesWindow.id, input);
+    const quantityByTicketType = this.validateTickets(
+      tree,
+      session.id,
+      salesWindow.id,
+      input,
+      tree.event.requiresNominalTickets || membersWindow,
+    );
     const ticketCount = input.tickets.length;
     const halfPriceCount = input.tickets.filter((ticket) => ticket.priceVariant === 'half').length;
 
@@ -208,6 +237,14 @@ export class OrdersService {
         `Limite de ${event.maxTicketsPerCpf} ingressos por CPF neste evento.`,
       );
     }
+    // Na pré-venda de membros vale o menor entre o limite da janela e o do plano.
+    const windowLimit =
+      membersWindow && membership
+        ? Math.min(
+            salesWindow.maxTicketsPerUser ?? UNLIMITED,
+            membership.plan.membersWindowTicketLimit,
+          )
+        : (salesWindow.maxTicketsPerUser ?? UNLIMITED);
     if (
       !(await reserveQuota(
         transaction,
@@ -215,12 +252,12 @@ export class OrdersService {
         salesWindow.id,
         user.id,
         ticketCount,
-        salesWindow.maxTicketsPerUser ?? UNLIMITED,
+        windowLimit,
       ))
     ) {
       throw conflict(
         'window_limit_exceeded',
-        `Limite de ${salesWindow.maxTicketsPerUser} ingressos por pessoa nesta janela.`,
+        `Limite de ${windowLimit} ingressos por pessoa nesta janela.`,
       );
     }
     if (halfPriceCount > 0) {
@@ -265,13 +302,24 @@ export class OrdersService {
       basisPoints: event.serviceFeeBasisPoints,
       fixedCents: event.serviceFeeFixedCents,
     };
+    const unitPricesCents = input.tickets.map((ticket) =>
+      unitPriceOf(lotByTicketType.get(ticket.ticketTypeId)!, ticket.priceVariant),
+    );
+    const chargedFees = await this.memberFeesOf(
+      transaction,
+      membership,
+      buyer.birthDate,
+      unitPricesCents.map((unitPriceCents) => serviceFeeOf(unitPriceCents, fee)),
+      now,
+    );
     const orderId = newId();
-    const itemValues = input.tickets.map((ticket) => {
+    const itemValues = input.tickets.map((ticket, index) => {
       const lot = lotByTicketType.get(ticket.ticketTypeId)!;
       const ticketType = tree.ticketTypes.find(
         (candidate) => candidate.id === ticket.ticketTypeId,
       )!;
-      const unitPriceCents = unitPriceOf(lot, ticket.priceVariant);
+      const unitPriceCents = unitPricesCents[index]!;
+      const chargedFee = chargedFees[index]!;
       return {
         id: newId(),
         orderId,
@@ -283,7 +331,9 @@ export class OrdersService {
         lotName: lot.name,
         priceVariant: ticket.priceVariant,
         unitPriceCents,
-        feeCents: serviceFeeOf(unitPriceCents, fee),
+        feeCents: chargedFee.feeCents,
+        feeDiscountCents: chargedFee.feeDiscountCents,
+        feeDiscountKind: chargedFee.feeDiscountKind,
         holderName: ticket.holder?.name ?? null,
         holderCpfHash: ticket.holder ? this.dataProtection.hash(ticket.holder.cpf) : null,
         holderCpfLastDigits: ticket.holder ? ticket.holder.cpf.slice(-4) : null,
@@ -291,6 +341,10 @@ export class OrdersService {
     });
     const subtotalCents = itemValues.reduce((total, item) => total + item.unitPriceCents, 0);
     const feesCents = itemValues.reduce((total, item) => total + item.feeCents, 0);
+    const usedMembership =
+      membership && (membersWindow || itemValues.some((item) => item.feeDiscountKind !== null))
+        ? membership.membershipId
+        : null;
 
     await transaction.insert(orders).values({
       id: orderId,
@@ -300,11 +354,14 @@ export class OrdersService {
       sessionId: session.id,
       salesWindowId: salesWindow.id,
       accessCodeId,
+      membershipId: usedMembership,
       buyerCpfHash: buyer.cpfHash,
       subtotalCents,
       feesCents,
       totalCents: subtotalCents + feesCents,
       expiresAt: new Date(now.getTime() + this.env.ORDER_RESERVATION_SECONDS * 1000),
+      // O mês do teto de desconto devolvido na expiração sai daqui; precisa ser o mesmo da reserva.
+      createdAt: now,
     });
     await transaction.insert(orderItems).values(itemValues);
     return orderId;
@@ -315,6 +372,7 @@ export class OrdersService {
     sessionId: string,
     salesWindowId: string,
     input: CreateOrderInput,
+    holderRequired: boolean,
   ): Map<string, number> {
     const allowedTicketTypeIds = new Set(tree.ticketTypeIdsBySalesWindow.get(salesWindowId) ?? []);
     const quantityByTicketType = new Map<string, number>();
@@ -337,8 +395,13 @@ export class OrdersService {
       if (ticket.priceVariant === 'half' && !ticketType.halfPriceEnabled) {
         throw unprocessable('half_price_unavailable', `"${ticketType.name}" não tem meia-entrada.`);
       }
-      if (tree.event.requiresNominalTickets && !ticket.holder) {
-        throw unprocessable('holder_required', 'Este evento exige nome e CPF em cada ingresso.');
+      if (holderRequired && !ticket.holder) {
+        throw unprocessable(
+          'holder_required',
+          tree.event.requiresNominalTickets
+            ? 'Este evento exige nome e CPF em cada ingresso.'
+            : 'Na pré-venda de membros, cada ingresso exige nome e CPF do portador.',
+        );
       }
       const quantity = (quantityByTicketType.get(ticketType.id) ?? 0) + 1;
       if (quantity > ticketType.maxPerOrder) {
@@ -350,6 +413,61 @@ export class OrdersService {
       quantityByTicketType.set(ticketType.id, quantity);
     }
     return quantityByTicketType;
+  }
+
+  // Desconto do clube na taxa. No mês do aniversário, o primeiro pedido com taxa sai com taxa zero
+  // e não gasta o teto mensal. Fora disso, cada ingresso com taxa reserva uma unidade do teto do
+  // mês dentro desta transação (dois pedidos simultâneos não estouram o teto); o que não couber
+  // recebe o desconto reduzido do plano.
+  private async memberFeesOf(
+    transaction: DbTransaction,
+    membership: CurrentMembership | null,
+    birthDate: string | null,
+    feesCents: number[],
+    now: Date,
+  ): Promise<ChargedFee[]> {
+    const chargedFees = feesCents.map(fullFeeOf);
+    const discountOrder = feeDiscountOrderOf(feesCents);
+    if (!membership || discountOrder.length === 0) return chargedFees;
+    const { membershipId, plan } = membership;
+    const month = membershipMonthOf(now);
+
+    if (
+      isBirthdayMonth(birthDate, month) &&
+      (await reserveQuota(
+        transaction,
+        QUOTA_SCOPES.memberBirthday,
+        membershipId,
+        month.slice(0, 4),
+        1,
+        1,
+      ))
+    ) {
+      for (const index of discountOrder) {
+        chargedFees[index] = memberFeeOf(feesCents[index]!, 'member_birthday', plan);
+      }
+      return chargedFees;
+    }
+
+    let withinMonthlyCap = true;
+    for (const index of discountOrder) {
+      withinMonthlyCap =
+        withinMonthlyCap &&
+        (await reserveQuota(
+          transaction,
+          QUOTA_SCOPES.memberFeeMonth,
+          membershipId,
+          month,
+          1,
+          plan.feeDiscountMonthlyTickets,
+        ));
+      chargedFees[index] = memberFeeOf(
+        feesCents[index]!,
+        withinMonthlyCap ? 'member_month' : 'member_overflow',
+        plan,
+      );
+    }
+    return chargedFees;
   }
 
   // Tenta o lote vigente; se ele esgotar no meio do caminho (concorrência), vira para o próximo.

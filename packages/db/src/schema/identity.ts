@@ -29,6 +29,8 @@ export const users = app.table(
     cpfLastDigits: text(),
     phone: text(),
     birthDate: date({ mode: 'string' }),
+    // Cliente no provedor de cobrança (cus_…), reaproveitado entre assinaturas do clube.
+    providerCustomerId: text(),
     // Conta excluída a pedido da pessoa: dados pessoais apagados, registros fiscais mantidos.
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAtColumn(),

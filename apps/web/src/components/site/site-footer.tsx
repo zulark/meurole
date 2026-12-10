@@ -20,6 +20,9 @@ export function SiteFooter() {
           <Link href="/favoritos" className="text-nevoa hover:text-grafite">
             Favoritos
           </Link>
+          <Link href="/clube" className="text-nevoa hover:text-grafite">
+            Clube Rolezeiro
+          </Link>
         </nav>
         <nav aria-label="Institucional" className="flex flex-col gap-2 text-sm">
           <span className="font-semibold">Para empresas</span>

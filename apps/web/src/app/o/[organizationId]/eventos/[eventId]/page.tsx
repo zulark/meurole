@@ -8,7 +8,7 @@ import {
   statusLabelOf,
   type StatusLabel,
 } from '@meurole/brand';
-import type { LotDto } from '@meurole/contracts';
+import type { LotDto, SalesWindowDto } from '@meurole/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -19,7 +19,13 @@ import { getApi, request } from '@/lib/api';
 import { canAccess, requirePanelArea } from '@/lib/organization-access';
 import { CoverUploader } from './cover-uploader';
 import { HouseRulesForm } from './house-rules-form';
-import { AddLotForm, AddTicketTypeForm, EventStatusControls } from './event-controls';
+import {
+  AddLotForm,
+  AddSalesWindowForm,
+  AddTicketTypeForm,
+  EventStatusControls,
+  SessionQueueForm,
+} from './event-controls';
 
 export const metadata: Metadata = { title: 'Evento' };
 
@@ -45,6 +51,13 @@ function lotStatuses(lots: LotDto[], eventIsOnSale: boolean): StatusLabel[] {
     return { label: 'Aguardando', tone: 'neutral' };
   });
 }
+
+const salesWindowKindLabels: Record<SalesWindowDto['kind'], string> = {
+  public: 'Venda geral',
+  code: 'Código de acesso',
+  list: 'Lista',
+  members: 'Membros do clube',
+};
 
 function StatTile({
   label,
@@ -198,6 +211,9 @@ async function EventDetail({
                   ? `Portões ${formatSessionDate(session.doorsOpenAt, event.timezone)}`
                   : 'Horário de portões não definido'}
                 {session.status === 'canceled' ? ' · sessão cancelada' : ''}
+                {session.queueMode === 'always'
+                  ? ` · fila virtual${session.queueMemberShareBasisPoints > 0 ? `, ${formatPercentFromBasisPoints(session.queueMemberShareBasisPoints)} das vagas para membros` : ''}`
+                  : ''}
               </span>
             </div>
           </div>
@@ -281,8 +297,71 @@ async function EventDetail({
           })}
 
           {canManage && event.status !== 'canceled' ? (
-            <AddTicketTypeForm reference={reference} sessionId={session.id} />
+            <AddTicketTypeForm
+              reference={reference}
+              sessionId={session.id}
+              memberPresales={session.salesWindows.filter(
+                (salesWindow) => salesWindow.kind === 'members',
+              )}
+            />
           ) : null}
+
+          <div className="flex flex-col gap-3 rounded-cracha border border-linha bg-cracha p-5">
+            <h3 className="font-display text-xl font-extrabold tracking-apertado">
+              Janelas de venda
+            </h3>
+            {session.salesWindows.length > 0 ? (
+              <ul className="flex flex-col divide-y divide-linha text-sm">
+                {session.salesWindows.map((salesWindow) => (
+                  <li
+                    key={salesWindow.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5"
+                  >
+                    <span className="flex flex-col">
+                      <span className="font-semibold">{salesWindow.name}</span>
+                      <span className="text-xs text-nevoa">
+                        {salesWindowKindLabels[salesWindow.kind]} ·{' '}
+                        {salesWindow.ticketTypeIds
+                          .map(
+                            (ticketTypeId) =>
+                              session.ticketTypes.find(
+                                (ticketType) => ticketType.id === ticketTypeId,
+                              )?.name,
+                          )
+                          .filter(Boolean)
+                          .join(', ')}
+                        {salesWindow.maxTicketsPerUser
+                          ? ` · até ${salesWindow.maxTicketsPerUser} por pessoa`
+                          : ''}
+                      </span>
+                    </span>
+                    <span className="font-mono text-xs text-grafite-suave">
+                      {formatSessionDate(salesWindow.startsAt, event.timezone)} até{' '}
+                      {formatSessionDate(salesWindow.endsAt, event.timezone)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-nevoa">Nenhuma janela de venda nesta sessão.</p>
+            )}
+            {canManage && event.status !== 'canceled' ? (
+              <>
+                <AddSalesWindowForm
+                  reference={reference}
+                  sessionId={session.id}
+                  timezone={event.timezone}
+                  ticketTypes={session.ticketTypes}
+                />
+                <SessionQueueForm
+                  reference={reference}
+                  sessionId={session.id}
+                  queueMode={session.queueMode}
+                  memberShareBasisPoints={session.queueMemberShareBasisPoints}
+                />
+              </>
+            ) : null}
+          </div>
         </section>
       ))}
     </div>

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { DomainEvents, DomainEventType } from '../../platform/outbox/domain-events.js';
+import { MembershipService } from '../membership/membership.service.js';
 import { RefundAutomationService } from '../refunds/refund-automation.service.js';
 import { RefundExecutionService } from '../refunds/refund-execution.service.js';
 import { OrderExpirationService } from './order-expiration.service.js';
@@ -13,6 +14,7 @@ export class DomainEventHandlers {
     private readonly orderExpiration: OrderExpirationService,
     private readonly refundAutomation: RefundAutomationService,
     private readonly refundExecution: RefundExecutionService,
+    private readonly membership: MembershipService,
   ) {}
 
   async handle(type: DomainEventType, payload: unknown): Promise<void> {
@@ -41,7 +43,17 @@ export class DomainEventHandlers {
         await this.refundAutomation.refundCanceledEvent(eventId);
         return;
       }
+      case 'MembershipConflicted': {
+        const { providerSubscriptionId } = payload as DomainEvents['MembershipConflicted'];
+        await this.membership.resolveConflict(providerSubscriptionId);
+        return;
+      }
       case 'TicketsIssued':
+      case 'MembershipActivated':
+      case 'MembershipRenewed':
+      case 'MembershipPaymentFailed':
+      case 'MembershipCanceled':
+      case 'MembershipExpired':
         // Notificações (e-mail/push) entram depois.
         return;
     }

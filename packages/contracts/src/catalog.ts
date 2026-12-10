@@ -6,7 +6,8 @@ export const eventStatusSchema = z.enum(['draft', 'published', 'canceled']);
 export const sessionStatusSchema = z.enum(['scheduled', 'canceled']);
 export const queueModeSchema = z.enum(['off', 'always']);
 export const ticketTypeStatusSchema = z.enum(['active', 'hidden']);
-export const salesWindowKindSchema = z.enum(['public', 'code', 'list']);
+// members: pré-venda só para quem tem assinatura vigente do Clube Rolezeiro.
+export const salesWindowKindSchema = z.enum(['public', 'code', 'list', 'members']);
 export const availabilitySchema = z.enum(['available', 'low', 'sold_out', 'not_on_sale']);
 
 export type Availability = z.infer<typeof availabilitySchema>;
@@ -86,6 +87,8 @@ const sessionFields = {
   queueMode: queueModeSchema.default('off'),
   queueAdmitPerMinute: z.number().int().min(1).max(100_000).default(600),
   halfPriceQuota: z.number().int().min(0).optional(),
+  // Fração de cada lote de admissão da fila reservada aos membros do clube (até 50%).
+  queueMemberShareBasisPoints: z.number().int().min(0).max(5_000).default(0),
 };
 
 function endsAfterStart(period: { startsAt?: string; endsAt?: string }) {
@@ -225,6 +228,7 @@ export const sessionSchema = z.object({
   status: sessionStatusSchema,
   queueMode: queueModeSchema,
   queueAdmitPerMinute: z.number().int(),
+  queueMemberShareBasisPoints: z.number().int(),
   halfPriceQuota: z.number().int().nullable(),
   ticketTypes: z.array(ticketTypeSchema),
   salesWindows: z.array(salesWindowSchema),
@@ -332,6 +336,8 @@ export const publicSessionSchema = z.object({
   doorsOpenAt: z.string().nullable(),
   status: sessionStatusSchema,
   queueMode: queueModeSchema,
+  // Em basis points: fração da fila reservada aos membros do clube (0 = sem prioridade).
+  memberQueueShare: z.number().int(),
   ticketTypes: z.array(publicTicketTypeSchema),
   salesWindows: z.array(publicSalesWindowSchema),
 });

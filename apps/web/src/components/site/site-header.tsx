@@ -35,6 +35,9 @@ export function SiteHeader() {
           <Link href="/eventos" className="rounded-lg px-3 py-2 hover:bg-areia">
             Eventos
           </Link>
+          <Link href="/clube" className="hidden rounded-lg px-3 py-2 hover:bg-areia sm:block">
+            Clube
+          </Link>
           <Suspense fallback={<span className="w-20" />}>
             <AccountLinks />
           </Suspense>

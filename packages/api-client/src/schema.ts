@@ -868,6 +868,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/membership/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembershipPlansController_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyMembershipController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/membership/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MyMembershipController_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/membership/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MyMembershipController_portal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/membership/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MyMembershipController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/data-export": {
         parameters: {
             query?: never;
@@ -1845,6 +1925,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -1874,7 +1955,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -1965,6 +2046,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -1994,7 +2076,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2108,6 +2190,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -2137,7 +2220,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2235,6 +2318,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -2264,7 +2348,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2373,6 +2457,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -2402,7 +2487,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2492,6 +2577,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -2521,7 +2607,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2620,6 +2706,7 @@ export interface operations {
                             /** @enum {string} */
                             queueMode: "off" | "always";
                             queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
                             halfPriceQuota: number | null;
                             ticketTypes: {
                                 /** Format: uuid */
@@ -2649,7 +2736,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -2709,6 +2796,8 @@ export interface operations {
                     /** @default 600 */
                     queueAdmitPerMinute?: number;
                     halfPriceQuota?: number;
+                    /** @default 0 */
+                    queueMemberShareBasisPoints?: number;
                 };
             };
         };
@@ -2729,6 +2818,7 @@ export interface operations {
                         /** @enum {string} */
                         queueMode: "off" | "always";
                         queueAdmitPerMinute: number;
+                        queueMemberShareBasisPoints: number;
                         halfPriceQuota: number | null;
                         ticketTypes: {
                             /** Format: uuid */
@@ -2758,7 +2848,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "public" | "code" | "list";
+                            kind: "public" | "code" | "list" | "members";
                             name: string;
                             startsAt: string;
                             endsAt: string;
@@ -2854,6 +2944,7 @@ export interface operations {
                     queueMode?: "off" | "always";
                     queueAdmitPerMinute?: number;
                     halfPriceQuota?: number;
+                    queueMemberShareBasisPoints?: number;
                 };
             };
         };
@@ -2874,6 +2965,7 @@ export interface operations {
                         /** @enum {string} */
                         queueMode: "off" | "always";
                         queueAdmitPerMinute: number;
+                        queueMemberShareBasisPoints: number;
                         halfPriceQuota: number | null;
                         ticketTypes: {
                             /** Format: uuid */
@@ -2903,7 +2995,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "public" | "code" | "list";
+                            kind: "public" | "code" | "list" | "members";
                             name: string;
                             startsAt: string;
                             endsAt: string;
@@ -2963,6 +3055,7 @@ export interface operations {
                         /** @enum {string} */
                         queueMode: "off" | "always";
                         queueAdmitPerMinute: number;
+                        queueMemberShareBasisPoints: number;
                         halfPriceQuota: number | null;
                         ticketTypes: {
                             /** Format: uuid */
@@ -2992,7 +3085,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "public" | "code" | "list";
+                            kind: "public" | "code" | "list" | "members";
                             name: string;
                             startsAt: string;
                             endsAt: string;
@@ -3416,7 +3509,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    kind: "public" | "code" | "list";
+                    kind: "public" | "code" | "list" | "members";
                     name: string;
                     /** Format: date-time */
                     startsAt: string;
@@ -3438,7 +3531,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "public" | "code" | "list";
+                        kind: "public" | "code" | "list" | "members";
                         name: string;
                         startsAt: string;
                         endsAt: string;
@@ -3534,7 +3627,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "public" | "code" | "list";
+                        kind: "public" | "code" | "list" | "members";
                         name: string;
                         startsAt: string;
                         endsAt: string;
@@ -3596,7 +3689,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "public" | "code" | "list";
+                        kind: "public" | "code" | "list" | "members";
                         name: string;
                         startsAt: string;
                         endsAt: string;
@@ -3660,7 +3753,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "public" | "code" | "list";
+                        kind: "public" | "code" | "list" | "members";
                         name: string;
                         startsAt: string;
                         endsAt: string;
@@ -3854,6 +3947,7 @@ export interface operations {
                             status: "scheduled" | "canceled";
                             /** @enum {string} */
                             queueMode: "off" | "always";
+                            memberQueueShare: number;
                             ticketTypes: {
                                 /** Format: uuid */
                                 id: string;
@@ -3875,7 +3969,7 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "public" | "code" | "list";
+                                kind: "public" | "code" | "list" | "members";
                                 name: string;
                                 startsAt: string;
                                 endsAt: string;
@@ -4125,6 +4219,7 @@ export interface operations {
                         salesWindowId: string;
                         subtotalCents: number;
                         feesCents: number;
+                        feeDiscountCents: number;
                         totalCents: number;
                         currency: string;
                         expiresAt: string;
@@ -4143,6 +4238,7 @@ export interface operations {
                             priceVariant: "full" | "half";
                             unitPriceCents: number;
                             feeCents: number;
+                            feeDiscountCents: number;
                             holderName: string | null;
                         }[];
                         payment: {
@@ -4221,6 +4317,7 @@ export interface operations {
                         salesWindowId: string;
                         subtotalCents: number;
                         feesCents: number;
+                        feeDiscountCents: number;
                         totalCents: number;
                         currency: string;
                         expiresAt: string;
@@ -4239,6 +4336,7 @@ export interface operations {
                             priceVariant: "full" | "half";
                             unitPriceCents: number;
                             feeCents: number;
+                            feeDiscountCents: number;
                             holderName: string | null;
                         }[];
                         payment: {
@@ -4291,6 +4389,7 @@ export interface operations {
                         salesWindowId: string;
                         subtotalCents: number;
                         feesCents: number;
+                        feeDiscountCents: number;
                         totalCents: number;
                         currency: string;
                         expiresAt: string;
@@ -4309,6 +4408,7 @@ export interface operations {
                             priceVariant: "full" | "half";
                             unitPriceCents: number;
                             feeCents: number;
+                            feeDiscountCents: number;
                             holderName: string | null;
                         }[];
                         payment: {
@@ -4362,6 +4462,7 @@ export interface operations {
                         salesWindowId: string;
                         subtotalCents: number;
                         feesCents: number;
+                        feeDiscountCents: number;
                         totalCents: number;
                         currency: string;
                         expiresAt: string;
@@ -4380,6 +4481,7 @@ export interface operations {
                             priceVariant: "full" | "half";
                             unitPriceCents: number;
                             feeCents: number;
+                            feeDiscountCents: number;
                             holderName: string | null;
                         }[];
                         payment: {
@@ -5164,6 +5266,242 @@ export interface operations {
             };
         };
     };
+    MembershipPlansController_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Planos do Clube Rolezeiro à venda. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        plans: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            code: "rolezeiro" | "rolezeiro_mais";
+                            name: string;
+                            /** @enum {string} */
+                            billingInterval: "month" | "year";
+                            priceCents: number;
+                            feeDiscountBasisPoints: number;
+                            feeDiscountMonthlyTickets: number;
+                            feeDiscountOverflowBasisPoints: number;
+                            membersWindowTicketLimit: number;
+                            extendedRefund: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MyMembershipController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assinatura mais recente (null se nunca assinou). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        membership: {
+                            /** Format: uuid */
+                            id: string;
+                            plan: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                code: "rolezeiro" | "rolezeiro_mais";
+                                name: string;
+                                /** @enum {string} */
+                                billingInterval: "month" | "year";
+                                priceCents: number;
+                                feeDiscountBasisPoints: number;
+                                feeDiscountMonthlyTickets: number;
+                                feeDiscountOverflowBasisPoints: number;
+                                membersWindowTicketLimit: number;
+                                extendedRefund: boolean;
+                            };
+                            /** @enum {string} */
+                            status: "incomplete" | "active" | "past_due" | "canceled" | "expired";
+                            current: boolean;
+                            currentPeriodEnd: string | null;
+                            cancelAtPeriodEnd: boolean;
+                            withdrawalDeadline: string | null;
+                            feeDiscount: {
+                                month: string;
+                                ticketsUsed: number;
+                                monthlyTickets: number;
+                            };
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    MyMembershipController_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    planId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description URL do Checkout hospedado do Stripe. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            /** @description Já assina, ou o CPF já tem assinatura em outra conta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Perfil sem nome e CPF (profile_incomplete). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    MyMembershipController_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL do portal de assinatura do Stripe. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            /** @description Nunca assinou (membership_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    MyMembershipController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Arrependimento: cancela na hora e devolve o valor integral, dentro de 7 dias da primeira assinatura. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        membership: {
+                            /** Format: uuid */
+                            id: string;
+                            plan: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                code: "rolezeiro" | "rolezeiro_mais";
+                                name: string;
+                                /** @enum {string} */
+                                billingInterval: "month" | "year";
+                                priceCents: number;
+                                feeDiscountBasisPoints: number;
+                                feeDiscountMonthlyTickets: number;
+                                feeDiscountOverflowBasisPoints: number;
+                                membersWindowTicketLimit: number;
+                                extendedRefund: boolean;
+                            };
+                            /** @enum {string} */
+                            status: "incomplete" | "active" | "past_due" | "canceled" | "expired";
+                            current: boolean;
+                            currentPeriodEnd: string | null;
+                            cancelAtPeriodEnd: boolean;
+                            withdrawalDeadline: string | null;
+                            feeDiscount: {
+                                month: string;
+                                ticketsUsed: number;
+                                monthlyTickets: number;
+                            };
+                        } | null;
+                    };
+                };
+            };
+            /** @description Sem assinatura em andamento (membership_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Prazo de arrependimento encerrado (withdrawal_period_over). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     PrivacyController_exportData: {
         parameters: {
             query?: never;
@@ -5235,6 +5573,7 @@ export interface operations {
                             salesWindowId: string;
                             subtotalCents: number;
                             feesCents: number;
+                            feeDiscountCents: number;
                             totalCents: number;
                             currency: string;
                             expiresAt: string;
@@ -5253,6 +5592,7 @@ export interface operations {
                                 priceVariant: "full" | "half";
                                 unitPriceCents: number;
                                 feeCents: number;
+                                feeDiscountCents: number;
                                 holderName: string | null;
                             }[];
                             payment: {

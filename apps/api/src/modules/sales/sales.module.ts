@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module.js';
+import { MembershipModule } from '../membership/membership.module.js';
 import { ENV } from '../../platform/config/config.module.js';
 import type { Env } from '../../platform/config/env.js';
 import { BullMqEventPublisher } from '../../platform/outbox/bullmq-event-publisher.js';
@@ -22,7 +23,7 @@ import { TicketsService } from './tickets.service.js';
 
 // Serviços da venda e do pós-venda (reembolsos), usados pela API HTTP e pelo worker.
 @Module({
-  imports: [WaitingRoomModule, IdentityModule],
+  imports: [WaitingRoomModule, IdentityModule, MembershipModule],
   providers: [
     StockGate,
     OrdersService,
@@ -61,6 +62,7 @@ import { TicketsService } from './tickets.service.js';
     PaymentReconciliationService,
     SalesMaintenance,
     WaitingRoomModule,
+    MembershipModule,
   ],
 })
 export class SalesModule {}

@@ -10,4 +10,5 @@ export const JOBS = {
   relayOutbox: 'outbox.relay',
   admitWaitingRoom: 'waiting-room.admit',
   reconcilePayments: 'payments.reconcile',
+  expireMemberships: 'memberships.expire',
 } as const;
