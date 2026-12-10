@@ -839,3 +839,92 @@ export const demoEvents: DemoEvent[] = [
     ],
   },
 ];
+
+// Normas da casa da demonstração: base por categoria, mais o que cada evento tem de próprio.
+const houseRulesByCategory: Record<DemoCategory, string[]> = {
+  show: [
+    'Revista na entrada. Não entram garrafas, latas, guarda-chuva nem objetos cortantes.',
+    'Câmeras profissionais e equipamentos de filmagem não são permitidos; celular liberado.',
+    'Sem reentrada: ao sair, o ingresso é encerrado.',
+  ],
+  festa: [
+    'Traje casual. Não é permitido entrar de chinelo ou sem camisa.',
+    'Entrada permitida até as 2h; depois disso a portaria fecha.',
+    'Sem reentrada: ao sair, o ingresso é encerrado.',
+    'Proibido fumar na pista; há área externa para fumantes.',
+    'Bebida alcoólica só é vendida para maiores de 18 anos, com documento.',
+  ],
+  festival: [
+    'A pulseira é trocada na entrada e precisa ficar no pulso até o fim do festival.',
+    'Pode levar garrafa de água vazia e sem tampa para encher nos bebedouros.',
+    'Cadeiras, guarda-sóis e caixas térmicas não entram.',
+    'Reentrada permitida até as 18h, com a pulseira intacta.',
+  ],
+  teatro: [
+    'Chegue com 30 minutos de antecedência. Depois do início, a entrada só acontece no intervalo, se houver.',
+    'Proibido fotografar ou filmar durante o espetáculo.',
+    'Celulares no silencioso e com a tela apagada.',
+    'Não é permitido entrar com alimentos ou bebidas na sala.',
+  ],
+  stand_up: [
+    'A casa abre 1 hora antes; a entrada fecha 10 minutos antes do início.',
+    'Proibido filmar os números. Quem filmar é convidado a sair.',
+    'Lugares por ordem de chegada.',
+  ],
+  esporte: [
+    'Retirada do kit na véspera, com documento oficial com foto e o ingresso.',
+    'Uso obrigatório do número de peito durante toda a prova.',
+    'Largada pontual: chegue com pelo menos 1 hora de antecedência.',
+    'Menores de 18 anos só participam com autorização assinada pelo responsável.',
+  ],
+  gastronomia: [
+    'Avise alergias e restrições alimentares na chegada.',
+    'Não é permitido entrar com alimentos e bebidas de fora.',
+    'Bebida alcoólica só é servida para maiores de 18 anos, com documento.',
+  ],
+  infantil: [
+    'Crianças de até 2 anos não pagam, desde que fiquem no colo do responsável.',
+    'Menores de 12 anos só entram acompanhados de um adulto.',
+    'Carrinhos de bebê ficam no guarda-volumes da entrada.',
+  ],
+  congresso: [
+    'Credenciamento a partir das 8h, com documento oficial com foto.',
+    'O crachá é pessoal e precisa ficar visível durante todo o evento.',
+    'O certificado de participação é enviado por e-mail a quem fizer o credenciamento.',
+  ],
+  outros: ['Apresente documento oficial com foto na entrada.'],
+};
+
+const houseRulesByEvent: Record<string, string[]> = {
+  'jantar-as-cegas': [
+    'Traje esporte fino.',
+    'O jantar começa pontualmente; atrasos de mais de 20 minutos perdem os primeiros pratos.',
+  ],
+  'orquestra-de-bolso': ['Traje livre, mas pedimos silêncio absoluto durante as peças.'],
+  'neblina-techno': [
+    'Proibido fotografar a pista: as câmeras dos celulares recebem um adesivo na entrada.',
+  ],
+  'baile-anos-2000': ['Fantasia dos anos 2000 é bem-vinda, mas não obrigatória.'],
+  'luau-lagoa': ['Evento na areia: venha de roupa leve e calçado que possa molhar.'],
+  'hamlet-60': ['Espetáculo sem intervalo, com 1h50 de duração.'],
+  'volei-de-areia': ['Protetor solar e água são por sua conta; a arena não tem cobertura.'],
+};
+
+function doorsTime(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const opening = (hours + 23) % 24;
+  return minutes ? `${opening}h${String(minutes).padStart(2, '0')}` : `${opening}h`;
+}
+
+export function houseRulesFor(event: DemoEvent): string {
+  const firstSession = event.sessions[0];
+  const rules = [
+    ...(firstSession ? [`Abertura da casa às ${doorsTime(firstSession.time)}.`] : []),
+    event.minimumAge
+      ? `Menores de ${event.minimumAge} anos não entram, mesmo acompanhados. Documento original com foto obrigatório.`
+      : 'Apresente um documento oficial com foto na portaria.',
+    ...houseRulesByCategory[event.category],
+    ...(houseRulesByEvent[event.key] ?? []),
+  ];
+  return rules.join('\n');
+}

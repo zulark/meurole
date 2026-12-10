@@ -13,7 +13,7 @@ import {
   ticketTypes,
   users,
 } from '../schema/index.js';
-import { demoEvents, demoOrganizations, type DemoEvent } from './demo-data.js';
+import { demoEvents, demoOrganizations, type DemoEvent, houseRulesFor } from './demo-data.js';
 
 // Carga de demonstração no banco de desenvolvimento: empresas e eventos fictícios com flier.
 //   pnpm --filter @meurole/db seed:demo                      carrega (se ainda não houver)
@@ -117,6 +117,7 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
     title: event.title,
     slug: slugify(event.title),
     description: event.description,
+    houseRules: houseRulesFor(event),
     category: event.category,
     coverImageUrl: coverUrl,
     venueName: event.venue.name,
@@ -274,6 +275,7 @@ try {
           id: organizationIds.get(org.key)!,
           name: org.name,
           slug: slugify(org.name),
+          instagramHandle: `${slugify(org.name).replace(/-/g, '.')}.demo`,
           createdBy: owner.id,
         })),
       );
