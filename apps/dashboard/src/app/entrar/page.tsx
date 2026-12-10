@@ -44,7 +44,7 @@ export default function SignInPage() {
       </section>
 
       <section className="flex flex-col items-center justify-center gap-10 p-8">
-        <div className="flex w-full max-w-sm flex-col gap-2">
+        <div className="flex w-full max-w-md flex-col gap-2">
           <span className="lg:hidden">
             <Wordmark />
           </span>

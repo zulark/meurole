@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/entrar', '/auth/'];
+const PUBLIC_PATHS = ['/entrar', '/auth/', '/termos', '/privacidade'];
 
 // Renova o token do Supabase a cada navegação e manda quem não entrou para /entrar.
 // A autorização de verdade é da API; aqui é só um atalho otimista.

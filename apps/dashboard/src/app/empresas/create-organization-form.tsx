@@ -1,7 +1,8 @@
 'use client';
 
+import { maskCnpjInput } from '@meurole/brand';
 import { useActionState } from 'react';
-import { Field, FormMessage, SubmitButton } from '@/components/form-controls';
+import { CheckboxField, Field, FormMessage, SubmitButton } from '@/components/form-controls';
 import { idleResult } from '@/lib/action-result';
 import { createOrganization } from './actions';
 
@@ -14,13 +15,26 @@ export function CreateOrganizationForm() {
         name="name"
         placeholder="Ex.: Galpão 9 Produções"
         minLength={2}
+        defaultValue={state.values?.name}
         required
       />
       <Field
         label="CNPJ"
         name="document"
-        inputMode="numeric"
-        hint="Opcional. Só números ou com pontuação."
+        placeholder="00.000.000/0000-00"
+        autoCapitalize="characters"
+        onChange={(event) => {
+          event.target.value = maskCnpjInput(event.target.value);
+        }}
+        defaultValue={state.values?.document}
+        hint="Aceita também o formato novo, com letras."
+        required
+      />
+      <CheckboxField
+        label="Declaro que posso representar esta empresa."
+        hint="Exigido pelos Termos de Uso para vender eventos."
+        name="representative"
+        required
       />
       <FormMessage message={state.message} />
       <SubmitButton pendingLabel="Criando empresa…">Criar empresa</SubmitButton>

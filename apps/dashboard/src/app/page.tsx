@@ -16,6 +16,8 @@ export default function HomePage() {
 
 async function RedirectToOrganization(): Promise<never> {
   const api = await getApi();
+  const me = await request(api.GET('/v1/me'));
+  if (me.legal.acceptanceRequired) redirect('/aceite');
   const organizations = await request(api.GET('/v1/organizations'));
   const [firstOrganization] = organizations;
   redirect(firstOrganization ? `/o/${firstOrganization.id}/eventos` : '/empresas');

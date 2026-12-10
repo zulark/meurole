@@ -1,6 +1,8 @@
 import { roleLabels } from '@meurole/brand';
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { signOut } from '@/app/entrar/actions';
+import { TermsGate } from '@/components/terms-gate';
 import { Wordmark } from '@/components/wordmark';
 import { getApi, request } from '@/lib/api';
 import { NavigationLinks } from './navigation-links';
@@ -19,11 +21,19 @@ export default function OrganizationLayout({
         <Suspense>
           <NavigationFromParams params={params} />
         </Suspense>
-        <form action={signOut} className="mt-auto hidden sm:block">
-          <button type="submit" className="text-sm font-semibold text-nevoa hover:text-grafite">
-            Sair
-          </button>
-        </form>
+        <div className="mt-auto hidden flex-col items-start gap-3 sm:flex">
+          <Link href="/conta" className="text-sm font-semibold text-nevoa hover:text-grafite">
+            Minha conta
+          </Link>
+          <form action={signOut}>
+            <button type="submit" className="text-sm font-semibold text-nevoa hover:text-grafite">
+              Sair
+            </button>
+          </form>
+        </div>
+        <Suspense>
+          <TermsGate />
+        </Suspense>
       </aside>
       <main className="min-w-0 flex-1 basis-96">{children}</main>
     </div>

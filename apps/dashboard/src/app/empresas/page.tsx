@@ -1,4 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { signOut } from '@/app/entrar/actions';
+import { TermsGate } from '@/components/terms-gate';
 import { Wordmark } from '@/components/wordmark';
 import { CreateOrganizationForm } from './create-organization-form';
 
@@ -18,7 +22,20 @@ export default function NewOrganizationPage() {
           </p>
         </div>
         <CreateOrganizationForm />
+        <div className="flex gap-4 border-t border-linha pt-4 text-sm font-semibold text-nevoa">
+          <Link href="/conta" className="hover:text-grafite">
+            Minha conta
+          </Link>
+          <form action={signOut}>
+            <button type="submit" className="hover:text-grafite">
+              Sair
+            </button>
+          </form>
+        </div>
       </div>
+      <Suspense>
+        <TermsGate />
+      </Suspense>
     </main>
   );
 }
