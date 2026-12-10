@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
+import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationRefundsController } from '../refunds/organization-refunds.controller.js';
 import { RefundsController } from '../refunds/refunds.controller.js';
 import { WaitingRoomController } from '../waiting-room/waiting-room.controller.js';
+import { CheckInController } from './check-in.controller.js';
+import { CheckInService } from './check-in.service.js';
 import { OrdersController } from './orders.controller.js';
 import { SalesModule } from './sales.module.js';
 import { TicketsController } from './tickets.controller.js';
 import { WebhooksController } from './webhooks.controller.js';
 
 @Module({
-  imports: [SalesModule],
+  imports: [SalesModule, IdentityModule],
+  providers: [CheckInService],
   controllers: [
     OrdersController,
     TicketsController,
@@ -16,6 +20,7 @@ import { WebhooksController } from './webhooks.controller.js';
     WaitingRoomController,
     RefundsController,
     OrganizationRefundsController,
+    CheckInController,
   ],
 })
 export class SalesHttpModule {}

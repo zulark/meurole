@@ -1,6 +1,17 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import {
+  coverImageTypes,
   createEventSchema,
   eventDetailSchema,
   eventSummarySchema,
@@ -78,6 +89,38 @@ export class EventsController {
     @Body(new ZodValidationPipe(updateEventSchema)) input: UpdateEventInput,
   ): Promise<EventDetailDto> {
     return this.events.update(user, access, eventId, input);
+  }
+
+  @Put(':eventId/cover')
+  @OrganizationRoute(...MANAGER_ROLES)
+  @ApiConsumes(...coverImageTypes)
+  @ApiBody({ schema: { type: 'string', format: 'binary' }, description: 'A imagem, até 5 MB.' })
+  @ApiZodResponse(200, eventDetailSchema, 'Flier trocado.')
+  @ApiErrorResponse(422, 'Não é JPG, PNG nem WebP (invalid_image).')
+  @ApiErrorResponse(503, 'Storage não configurado na API (storage_not_configured).')
+  setCover(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body() image: unknown,
+  ): Promise<EventDetailDto> {
+    return this.events.setCover(
+      user,
+      access,
+      eventId,
+      Buffer.isBuffer(image) ? image : Buffer.alloc(0),
+    );
+  }
+
+  @Delete(':eventId/cover')
+  @OrganizationRoute(...MANAGER_ROLES)
+  @ApiZodResponse(200, eventDetailSchema, 'Flier removido.')
+  removeCover(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+  ): Promise<EventDetailDto> {
+    return this.events.removeCover(user, access, eventId);
   }
 
   @Post(':eventId/publish')

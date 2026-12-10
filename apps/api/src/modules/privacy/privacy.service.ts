@@ -5,7 +5,9 @@ import type {
   RequestAccountDeletionInput,
 } from '@meurole/contracts';
 import {
+  eventFavorites,
   eventSessions,
+  events,
   organizationMembers,
   organizations,
   orders,
@@ -61,6 +63,16 @@ export class PrivacyService {
           transaction,
           orderRows.map((row) => row.id),
         );
+        const favoriteRows = await transaction
+          .select({
+            eventId: eventFavorites.eventId,
+            title: events.title,
+            savedAt: eventFavorites.createdAt,
+          })
+          .from(eventFavorites)
+          .innerJoin(events, eq(events.id, eventFavorites.eventId))
+          .where(eq(eventFavorites.userId, user.id))
+          .orderBy(desc(eventFavorites.createdAt));
         const refundRows = await transaction
           .select()
           .from(refunds)
@@ -69,6 +81,7 @@ export class PrivacyService {
         return {
           account,
           memberships,
+          favoriteRows,
           orderViews,
           refundViews: await toRefundDtos(transaction, refundRows),
         };
@@ -93,6 +106,10 @@ export class PrivacyService {
       organizations: snapshot.memberships.map((membership) => ({
         ...membership,
         joinedAt: membership.joinedAt.toISOString(),
+      })),
+      favorites: snapshot.favoriteRows.map((favorite) => ({
+        ...favorite,
+        savedAt: favorite.savedAt.toISOString(),
       })),
       orders: snapshot.orderViews,
       tickets: ticketList,

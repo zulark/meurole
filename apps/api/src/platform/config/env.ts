@@ -31,7 +31,8 @@ export const envSchema = z.object({
 
   SUPABASE_URL: z.url(),
   SUPABASE_JWT_AUDIENCE: z.string().default('authenticated'),
-  // Só a API usa, para remover o login de quem exclui a conta. Nunca vai para os apps.
+  // Só a API usa: remove o login de quem exclui a conta e grava os fliers no Storage.
+  // Nunca vai para o navegador.
   SUPABASE_SECRET_KEY: z.string().startsWith('sb_secret_').optional(),
 
   SWAGGER_ENABLED: booleanFromString.optional(),

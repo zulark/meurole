@@ -244,6 +244,22 @@ export interface paths {
         patch: operations["EventsController_update"];
         trace?: never;
     };
+    "/v1/organizations/{organizationId}/events/{eventId}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EventsController_setCover"];
+        post?: never;
+        delete: operations["EventsController_removeCover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/organizations/{organizationId}/events/{eventId}/publish": {
         parameters: {
             query?: never;
@@ -468,6 +484,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicCatalogController_listCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicCatalogController_listDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/events/{eventId}": {
         parameters: {
             query?: never;
@@ -476,6 +524,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicCatalogController_eventDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FavoritesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/favorites/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FavoritesController_add"];
+        post?: never;
+        delete: operations["FavoritesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FavoritesController_suggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -740,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/organizations/{organizationId}/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CheckInController_checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/data-export": {
         parameters: {
             query?: never;
@@ -967,7 +1079,7 @@ export interface operations {
                         version: string;
                         granted: boolean;
                         /** @enum {string} */
-                        source: "dashboard" | "mobile";
+                        source: "web" | "dashboard" | "mobile";
                         createdAt: string;
                     }[];
                 };
@@ -985,7 +1097,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    source: "dashboard" | "mobile";
+                    source: "web" | "dashboard" | "mobile";
                     items: {
                         /** @enum {string} */
                         purpose: "terms_of_use" | "privacy_policy" | "marketing";
@@ -1636,9 +1748,8 @@ export interface operations {
                 "application/json": {
                     title: string;
                     description?: string;
-                    category?: string;
-                    /** Format: uri */
-                    coverImageUrl?: string;
+                    /** @enum {string} */
+                    category?: "show" | "festa" | "festival" | "teatro" | "stand_up" | "esporte" | "gastronomia" | "infantil" | "congresso" | "outros";
                     venueName: string;
                     venueAddress?: string;
                     city: string;
@@ -1906,9 +2017,8 @@ export interface operations {
                 "application/json": {
                     title?: string;
                     description?: string;
-                    category?: string;
-                    /** Format: uri */
-                    coverImageUrl?: string;
+                    /** @enum {string} */
+                    category?: "show" | "festa" | "festival" | "teatro" | "stand_up" | "esporte" | "gastronomia" | "infantil" | "congresso" | "outros";
                     venueName?: string;
                     venueAddress?: string;
                     city?: string;
@@ -1935,6 +2045,269 @@ export interface operations {
             };
         };
         responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "canceled";
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        nextSessionStartsAt: string | null;
+                        createdAt: string;
+                        description: string | null;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        venueAddress: string | null;
+                        timezone: string;
+                        minimumAge: number | null;
+                        requiresNominalTickets: boolean;
+                        maxTicketsPerCpf: number | null;
+                        serviceFeeBasisPoints: number;
+                        serviceFeeFixedCents: number;
+                        refundDeadlineHours: number | null;
+                        refundRetentionBasisPoints: number;
+                        refundFeeRefundable: boolean;
+                        refundAutoApprove: boolean;
+                        publishedAt: string | null;
+                        canceledAt: string | null;
+                        sessions: {
+                            /** Format: uuid */
+                            id: string;
+                            startsAt: string;
+                            endsAt: string | null;
+                            doorsOpenAt: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "canceled";
+                            /** @enum {string} */
+                            queueMode: "off" | "always";
+                            queueAdmitPerMinute: number;
+                            halfPriceQuota: number | null;
+                            ticketTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                maxPerOrder: number;
+                                halfPriceEnabled: boolean;
+                                sortOrder: number;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                lots: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sequence: number;
+                                    name: string;
+                                    priceCents: number;
+                                    halfPriceCents: number | null;
+                                    quantity: number;
+                                    held: number;
+                                    sold: number;
+                                    startsAt: string | null;
+                                    endsAt: string | null;
+                                }[];
+                            }[];
+                            salesWindows: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "public" | "code" | "list";
+                                name: string;
+                                startsAt: string;
+                                endsAt: string;
+                                maxTicketsPerUser: number | null;
+                                ticketTypeIds: string[];
+                                accessCodeCount: number;
+                                accessListCount: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Papel insuficiente (insufficient_role). Permitidos: owner, admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Empresa não encontrada ou usuário não é membro (organization_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    EventsController_setCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        /** @description A imagem, até 5 MB. */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Flier trocado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "canceled";
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        nextSessionStartsAt: string | null;
+                        createdAt: string;
+                        description: string | null;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        venueAddress: string | null;
+                        timezone: string;
+                        minimumAge: number | null;
+                        requiresNominalTickets: boolean;
+                        maxTicketsPerCpf: number | null;
+                        serviceFeeBasisPoints: number;
+                        serviceFeeFixedCents: number;
+                        refundDeadlineHours: number | null;
+                        refundRetentionBasisPoints: number;
+                        refundFeeRefundable: boolean;
+                        refundAutoApprove: boolean;
+                        publishedAt: string | null;
+                        canceledAt: string | null;
+                        sessions: {
+                            /** Format: uuid */
+                            id: string;
+                            startsAt: string;
+                            endsAt: string | null;
+                            doorsOpenAt: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "canceled";
+                            /** @enum {string} */
+                            queueMode: "off" | "always";
+                            queueAdmitPerMinute: number;
+                            halfPriceQuota: number | null;
+                            ticketTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                maxPerOrder: number;
+                                halfPriceEnabled: boolean;
+                                sortOrder: number;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                lots: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sequence: number;
+                                    name: string;
+                                    priceCents: number;
+                                    halfPriceCents: number | null;
+                                    quantity: number;
+                                    held: number;
+                                    sold: number;
+                                    startsAt: string | null;
+                                    endsAt: string | null;
+                                }[];
+                            }[];
+                            salesWindows: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "public" | "code" | "list";
+                                name: string;
+                                startsAt: string;
+                                endsAt: string;
+                                maxTicketsPerUser: number | null;
+                                ticketTypeIds: string[];
+                                accessCodeCount: number;
+                                accessListCount: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Papel insuficiente (insufficient_role). Permitidos: owner, admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Empresa não encontrada ou usuário não é membro (organization_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Não é JPG, PNG nem WebP (invalid_image). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage não configurado na API (storage_not_configured). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    EventsController_removeCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Flier removido. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3314,8 +3687,11 @@ export interface operations {
                 to?: unknown;
                 /** @description ISO 8601; padrão: agora. */
                 from?: unknown;
+                sort?: "date" | "popular";
                 /** @description Busca no título. */
                 search?: unknown;
+                /** @description UF, para desempatar cidades. */
+                state?: unknown;
                 category?: unknown;
                 city?: unknown;
             };
@@ -3345,11 +3721,67 @@ export interface operations {
                             organizationName: string;
                             nextSessionStartsAt: string | null;
                             minPriceCents: number | null;
+                            soldOut: boolean;
                         }[];
                         page: number;
                         pageSize: number;
                         total: number;
                     };
+                };
+            };
+        };
+    };
+    PublicCatalogController_listCities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cidades com eventos à venda. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        city: string;
+                        state: string;
+                        eventCount: number;
+                    }[];
+                };
+            };
+        };
+    };
+    PublicCatalogController_listDays: {
+        parameters: {
+            query?: {
+                /** @description ISO 8601; padrão: 60 dias depois. */
+                to?: unknown;
+                /** @description ISO 8601; padrão: agora. */
+                from?: unknown;
+                category?: unknown;
+                state?: unknown;
+                city?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dias com eventos (linha do tempo), no fuso de cada evento. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        date: string;
+                        eventCount: number;
+                    }[];
                 };
             };
         };
@@ -3383,11 +3815,18 @@ export interface operations {
                         organizationName: string;
                         nextSessionStartsAt: string | null;
                         minPriceCents: number | null;
+                        soldOut: boolean;
                         description: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
                         requiresNominalTickets: boolean;
+                        maxTicketsPerCpf: number | null;
+                        serviceFeeBasisPoints: number;
+                        serviceFeeFixedCents: number;
+                        refundDeadlineHours: number | null;
+                        refundRetentionBasisPoints: number;
+                        refundFeeRefundable: boolean;
                         sessions: {
                             /** Format: uuid */
                             id: string;
@@ -3434,6 +3873,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    FavoritesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eventos salvos, os próximos primeiro. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        organizationName: string;
+                        nextSessionStartsAt: string | null;
+                        minPriceCents: number | null;
+                        soldOut: boolean;
+                    }[];
+                };
+            };
+        };
+    };
+    FavoritesController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evento inexistente ou não publicado (event_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    FavoritesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FavoritesController_suggestions: {
+        parameters: {
+            query?: {
+                state?: unknown;
+                city?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugestões pelas categorias que a pessoa salvou ou comprou; sem histórico, os mais vendidos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        organizationName: string;
+                        nextSessionStartsAt: string | null;
+                        minPriceCents: number | null;
+                        soldOut: boolean;
+                    }[];
                 };
             };
         };
@@ -4452,6 +5003,95 @@ export interface operations {
             };
         };
     };
+    CheckInController_checkIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** Format: uuid */
+                    sessionId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Entrada liberada; o ingresso passa a constar como usado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        ticketId: string;
+                        ticketTypeName: string;
+                        /** @enum {string} */
+                        priceVariant: "full" | "half";
+                        holderName: string | null;
+                        holderCpfMasked: string | null;
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                        };
+                        session: {
+                            /** Format: uuid */
+                            id: string;
+                            startsAt: string;
+                        };
+                        usedAt: string;
+                    };
+                };
+            };
+            /** @description Papel insuficiente (insufficient_role). Permitidos: owner, admin, operator. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description Ingresso inexistente ou de outra empresa (ticket_not_found).
+             *
+             *     Empresa não encontrada ou usuário não é membro (organization_not_found).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Ingresso já usado (ticket_already_used, com details.usedAt) ou cancelado (ticket_canceled). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description QR inválido (invalid_ticket_code), expirado (ticket_code_expired) ou de outra sessão (ticket_wrong_session). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     PrivacyController_exportData: {
         parameters: {
             query?: never;
@@ -4485,7 +5125,7 @@ export interface operations {
                             version: string;
                             granted: boolean;
                             /** @enum {string} */
-                            source: "dashboard" | "mobile";
+                            source: "web" | "dashboard" | "mobile";
                             createdAt: string;
                         }[];
                         organizations: {
@@ -4495,6 +5135,12 @@ export interface operations {
                             /** @enum {string} */
                             role: "owner" | "admin" | "finance" | "operator";
                             joinedAt: string;
+                        }[];
+                        favorites: {
+                            /** Format: uuid */
+                            eventId: string;
+                            title: string;
+                            savedAt: string;
                         }[];
                         orders: {
                             /** Format: uuid */

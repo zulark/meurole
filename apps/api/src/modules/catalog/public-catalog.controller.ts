@@ -1,13 +1,20 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
+  catalogCitySchema,
+  catalogDaySchema,
+  catalogDaysQuerySchema,
   paginatedSchema,
   publicEventDetailSchema,
   publicEventsQuerySchema,
   publicEventSummarySchema,
+  type CatalogCityDto,
+  type CatalogDayDto,
+  type CatalogDaysQuery,
   type PublicEventDetailDto,
   type PublicEventsQuery,
 } from '@meurole/contracts';
+import { z } from 'zod';
 import { Public } from '../../platform/auth/decorators.js';
 import { ApiErrorResponse, ApiZodResponse, ZodValidationPipe } from '../../platform/http/zod.js';
 import { PublicCatalogService } from './public-catalog.service.js';
@@ -21,7 +28,13 @@ export class PublicCatalogController {
   @Get('events')
   @ApiQuery({ name: 'city', required: false })
   @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'state', required: false, description: 'UF, para desempatar cidades.' })
   @ApiQuery({ name: 'search', required: false, description: 'Busca no título.' })
+  @ApiQuery({
+    name: 'sort',
+    required: false,
+    schema: { type: 'string', enum: ['date', 'popular'], default: 'date' },
+  })
   @ApiQuery({ name: 'from', required: false, description: 'ISO 8601; padrão: agora.' })
   @ApiQuery({ name: 'to', required: false, description: 'ISO 8601.' })
   @ApiQuery({ name: 'page', required: false, schema: { type: 'integer', default: 1 } })
@@ -37,6 +50,29 @@ export class PublicCatalogController {
   )
   listEvents(@Query(new ZodValidationPipe(publicEventsQuerySchema)) query: PublicEventsQuery) {
     return this.catalog.listEvents(query);
+  }
+
+  @Get('cities')
+  @ApiZodResponse(200, z.array(catalogCitySchema), 'Cidades com eventos à venda.')
+  listCities(): Promise<CatalogCityDto[]> {
+    return this.catalog.listCities();
+  }
+
+  @Get('days')
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'state', required: false })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'from', required: false, description: 'ISO 8601; padrão: agora.' })
+  @ApiQuery({ name: 'to', required: false, description: 'ISO 8601; padrão: 60 dias depois.' })
+  @ApiZodResponse(
+    200,
+    z.array(catalogDaySchema),
+    'Dias com eventos (linha do tempo), no fuso de cada evento.',
+  )
+  listDays(
+    @Query(new ZodValidationPipe(catalogDaysQuerySchema)) query: CatalogDaysQuery,
+  ): Promise<CatalogDayDto[]> {
+    return this.catalog.listDays(query);
   }
 
   @Get('events/:eventId')

@@ -13,6 +13,8 @@ import { JWT_KEY_SOURCE } from '../../src/platform/auth/jwt-verifier.js';
 import { DOMAIN_EVENT_PUBLISHER } from '../../src/platform/outbox/event-publisher.js';
 import type { DomainEventType } from '../../src/platform/outbox/domain-events.js';
 import { OutboxRelay } from '../../src/platform/outbox/outbox-relay.js';
+import { IMAGE_STORAGE } from '../../src/platform/storage/image-storage.js';
+import { FakeImageStorage } from './fake-image-storage.js';
 import { FakePaymentProvider } from './fake-payment-provider.js';
 import { InlineEventPublisher } from './inline-event-publisher.js';
 
@@ -37,6 +39,7 @@ export interface TestApp {
     options?: { subject?: string; issuer?: string },
   ) => Promise<string>;
   paymentProvider: FakePaymentProvider;
+  imageStorage: FakeImageStorage;
   // Roda o relay do outbox e despacha os eventos para os consumidores, como o worker faria.
   drainDomainEvents: () => Promise<DomainEventType[]>;
   close: () => Promise<void>;
@@ -62,12 +65,15 @@ export async function createTestApp(): Promise<TestApp> {
   };
 
   const paymentProvider = new FakePaymentProvider();
+  const imageStorage = new FakeImageStorage();
   const eventPublisher = new InlineEventPublisher();
   const testingModule = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(JWT_KEY_SOURCE)
     .useValue(createLocalJWKSet({ keys: [publicJwk] }))
     .overrideProvider(PAYMENT_PROVIDER)
     .useValue(paymentProvider)
+    .overrideProvider(IMAGE_STORAGE)
+    .useValue(imageStorage)
     .overrideProvider(DOMAIN_EVENT_PUBLISHER)
     .useValue(eventPublisher)
     .compile();
@@ -136,6 +142,7 @@ export async function createTestApp(): Promise<TestApp> {
     createUser,
     signToken,
     paymentProvider,
+    imageStorage,
     drainDomainEvents,
     close: async () => {
       await app.close();

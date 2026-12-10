@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   CreateEventInput,
   EventDetailDto,
@@ -11,6 +11,8 @@ import type { AuthUser } from '../../platform/auth/jwt-verifier.js';
 import { organizationContext } from '../../platform/auth/request-context.js';
 import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { notFound, unprocessable } from '../../platform/errors/domain-error.js';
+import { detectImageFormat } from '../../platform/storage/image-format.js';
+import { IMAGE_STORAGE, type ImageStorage } from '../../platform/storage/image-storage.js';
 import { recordDomainEvent } from '../../platform/outbox/outbox.js';
 import { uniqueSlug } from '../../platform/text/slug.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -25,7 +27,67 @@ import {
 
 @Injectable()
 export class EventsService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    @Inject(IMAGE_STORAGE) private readonly imageStorage: ImageStorage,
+  ) {}
+
+  // Flier do evento: o tipo é conferido pelos bytes, e o nome do arquivo é sempre novo
+  // (cache longo sem servir imagem velha). O arquivo anterior é apagado depois de trocar.
+  async setCover(
+    user: AuthUser,
+    access: OrganizationAccess,
+    eventId: string,
+    bytes: Buffer,
+  ): Promise<EventDetailDto> {
+    const format = detectImageFormat(bytes);
+    if (!format)
+      throw unprocessable('invalid_image', 'Envie uma imagem JPG, PNG ou WebP de até 5 MB.');
+    const context = organizationContext(user, access.organizationId);
+    const folder = `${access.organizationId}/${eventId}/`;
+    await this.db.transaction(context, (transaction) =>
+      findEditableEvent(transaction, access.organizationId, eventId),
+    );
+    const url = await this.imageStorage.upload(
+      `${folder}${newId()}.${format.extension}`,
+      bytes,
+      format.contentType,
+    );
+    const { previousUrl, detail } = await this.replaceCover(context, access, eventId, url);
+    if (previousUrl) await this.imageStorage.removeByUrl(previousUrl, folder);
+    return detail;
+  }
+
+  async removeCover(
+    user: AuthUser,
+    access: OrganizationAccess,
+    eventId: string,
+  ): Promise<EventDetailDto> {
+    const context = organizationContext(user, access.organizationId);
+    const { previousUrl, detail } = await this.replaceCover(context, access, eventId, null);
+    if (previousUrl)
+      await this.imageStorage.removeByUrl(previousUrl, `${access.organizationId}/${eventId}/`);
+    return detail;
+  }
+
+  private replaceCover(
+    context: ReturnType<typeof organizationContext>,
+    access: OrganizationAccess,
+    eventId: string,
+    url: string | null,
+  ): Promise<{ previousUrl: string | null; detail: EventDetailDto }> {
+    return this.db.transaction(context, async (transaction) => {
+      const event = await findEditableEvent(transaction, access.organizationId, eventId);
+      await transaction
+        .update(events)
+        .set({ coverImageUrl: url })
+        .where(and(eq(events.id, eventId), eq(events.organizationId, access.organizationId)));
+      return {
+        previousUrl: event.coverImageUrl,
+        detail: await this.detailWithin(transaction, eventId),
+      };
+    });
+  }
 
   async create(
     user: AuthUser,

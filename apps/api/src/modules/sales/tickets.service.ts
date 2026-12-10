@@ -11,8 +11,8 @@ import { recordDomainEvent } from '../../platform/outbox/outbox.js';
 import { DataProtectionService } from '../../platform/security/data-protection.service.js';
 import { maskCpf } from '../../platform/text/cpf-mask.js';
 
-const CODE_STEP_MS = 30_000;
-const CODE_VERSION = 'MR1';
+export const CODE_STEP_MS = 30_000;
+export const CODE_VERSION = 'MR1';
 
 @Injectable()
 export class TicketsService {

@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  CatalogCityDto,
+  CatalogDayDto,
+  CatalogDaysQuery,
   PublicEventDetailDto,
   PublicEventsQuery,
   PublicEventSummaryDto,
@@ -7,13 +10,116 @@ import type {
 } from '@meurole/contracts';
 import { eventSessions, events, lots, organizations, ticketTypes } from '@meurole/db';
 import { and, desc, eq, gte, ilike, lte, sql, type SQL } from 'drizzle-orm';
-import { DbService } from '../../platform/db/db.service.js';
+import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { notFound } from '../../platform/errors/domain-error.js';
 import { loadEventTree, nextSessionStartsAt, type EventTree } from './event-tree.js';
 import { availabilityOf, selectCurrentLot } from './lot-selection.js';
 
 // Sem usuário no contexto: o RLS só devolve eventos publicados e o que pertence a eles.
 const ANONYMOUS = {};
+
+export interface EventListingOptions {
+  from?: Date;
+  to?: Date;
+  // Falso inclui eventos sem sessão futura (ex.: favoritos de eventos que já passaram).
+  requireUpcoming?: boolean;
+  filters?: (SQL | undefined)[];
+  // Ordenações extras aplicadas antes da data (ex.: preferência nas sugestões).
+  orderFirst?: SQL[];
+  sort?: 'date' | 'popular';
+  limit: number;
+  offset?: number;
+}
+
+// Listagem de eventos publicados usada pelo catálogo, pelos favoritos e pelas sugestões.
+export async function selectEventSummaries(
+  transaction: DbTransaction,
+  options: EventListingOptions,
+): Promise<{ items: PublicEventSummaryDto[]; total: number }> {
+  const from = options.from ?? new Date();
+  const upcomingSessionCondition = and(
+    eq(eventSessions.eventId, events.id),
+    eq(eventSessions.status, 'scheduled'),
+    gte(eventSessions.startsAt, from),
+    options.to ? lte(eventSessions.startsAt, options.to) : undefined,
+  );
+  const nextSessionStartsAt = sql<Date | null>`(
+    select min(${eventSessions.startsAt}) from ${eventSessions} where ${upcomingSessionCondition}
+  )`;
+  const activeLotOfEvent = sql`${lots.eventId} = ${events.id} and exists (
+    select 1 from ${ticketTypes}
+    where ${ticketTypes.id} = ${lots.ticketTypeId} and ${ticketTypes.status} = 'active'
+  )`;
+  const minPriceCents = sql<number | null>`(
+    select min(${lots.priceCents}) from ${lots} where ${activeLotOfEvent}
+  )`;
+  const soldOut = sql<boolean>`not exists (
+    select 1 from ${lots} where ${activeLotOfEvent} and ${lots.held} + ${lots.sold} < ${lots.quantity}
+  )`;
+  const ticketsSold = sql<number>`coalesce((
+    select sum(${lots.sold}) from ${lots} where ${lots.eventId} = ${events.id}
+  ), 0)`;
+
+  const where = and(
+    eq(events.status, 'published'),
+    options.requireUpcoming === false
+      ? undefined
+      : sql`exists (select 1 from ${eventSessions} where ${upcomingSessionCondition})`,
+    ...(options.filters ?? []),
+  );
+  const ordering = [
+    ...(options.orderFirst ?? []),
+    ...(options.sort === 'popular' ? [sql`${ticketsSold} desc`] : []),
+    sql`${nextSessionStartsAt} asc nulls last`,
+    desc(events.publishedAt),
+  ];
+
+  const [rows, [totalRow]] = await Promise.all([
+    transaction
+      .select({
+        event: events,
+        organizationName: organizations.name,
+        nextSessionStartsAt,
+        minPriceCents,
+        soldOut,
+      })
+      .from(events)
+      .innerJoin(organizations, eq(organizations.id, events.organizationId))
+      .where(where)
+      .orderBy(...ordering)
+      .limit(options.limit)
+      .offset(options.offset ?? 0),
+    transaction
+      .select({ total: sql<number>`count(*)::int` })
+      .from(events)
+      .where(where),
+  ]);
+
+  return {
+    items: rows.map((row) => ({
+      id: row.event.id,
+      title: row.event.title,
+      slug: row.event.slug,
+      category: row.event.category,
+      coverImageUrl: row.event.coverImageUrl,
+      venueName: row.event.venueName,
+      city: row.event.city,
+      state: row.event.state,
+      organizationName: row.organizationName,
+      nextSessionStartsAt: toIsoString(row.nextSessionStartsAt),
+      minPriceCents: row.minPriceCents === null ? null : Number(row.minPriceCents),
+      soldOut: Boolean(row.soldOut),
+    })),
+    total: totalRow?.total ?? 0,
+  };
+}
+
+export function locationFilters(query: { city?: string; state?: string }): (SQL | undefined)[] {
+  return [
+    query.city ? ilike(events.city, escapeLikePattern(query.city)) : undefined,
+    query.state ? ilike(events.state, query.state) : undefined,
+  ];
+}
 
 @Injectable()
 export class PublicCatalogService {
@@ -25,72 +131,75 @@ export class PublicCatalogService {
     pageSize: number;
     total: number;
   }> {
-    const from = query.from ? new Date(query.from) : new Date();
-    const to = query.to ? new Date(query.to) : undefined;
-
-    const upcomingSessionCondition = and(
-      eq(eventSessions.eventId, events.id),
-      eq(eventSessions.status, 'scheduled'),
-      gte(eventSessions.startsAt, from),
-      to ? lte(eventSessions.startsAt, to) : undefined,
-    );
-    const nextSessionStartsAt = sql<Date | null>`(
-      select min(${eventSessions.startsAt}) from ${eventSessions} where ${upcomingSessionCondition}
-    )`;
-    const minPriceCents = sql<number | null>`(
-      select min(${lots.priceCents}) from ${lots}
-      inner join ${ticketTypes} on ${ticketTypes.id} = ${lots.ticketTypeId}
-      where ${lots.eventId} = ${events.id} and ${ticketTypes.status} = 'active'
-    )`;
-
-    const filters: (SQL | undefined)[] = [
-      eq(events.status, 'published'),
-      sql`exists (select 1 from ${eventSessions} where ${upcomingSessionCondition})`,
-      query.city ? ilike(events.city, query.city) : undefined,
-      query.category ? ilike(events.category, query.category) : undefined,
-      query.search ? ilike(events.title, `%${escapeLikePattern(query.search)}%`) : undefined,
-    ];
-    const where = and(...filters);
-
     return this.db.transaction(ANONYMOUS, async (transaction) => {
-      const [rows, [totalRow]] = await Promise.all([
-        transaction
-          .select({
-            event: events,
-            organizationName: organizations.name,
-            nextSessionStartsAt,
-            minPriceCents,
-          })
-          .from(events)
-          .innerJoin(organizations, eq(organizations.id, events.organizationId))
-          .where(where)
-          .orderBy(sql`${nextSessionStartsAt} asc nulls last`, desc(events.publishedAt))
-          .limit(query.pageSize)
-          .offset((query.page - 1) * query.pageSize),
-        transaction
-          .select({ total: sql<number>`count(*)::int` })
-          .from(events)
-          .where(where),
-      ]);
+      const { items, total } = await selectEventSummaries(transaction, {
+        from: query.from ? new Date(query.from) : undefined,
+        to: query.to ? new Date(query.to) : undefined,
+        filters: [
+          ...locationFilters(query),
+          query.category ? eq(events.category, query.category) : undefined,
+          query.search ? ilike(events.title, `%${escapeLikePattern(query.search)}%`) : undefined,
+        ],
+        sort: query.sort,
+        limit: query.pageSize,
+        offset: (query.page - 1) * query.pageSize,
+      });
+      return { items, page: query.page, pageSize: query.pageSize, total };
+    });
+  }
 
-      return {
-        items: rows.map((row) => ({
-          id: row.event.id,
-          title: row.event.title,
-          slug: row.event.slug,
-          category: row.event.category,
-          coverImageUrl: row.event.coverImageUrl,
-          venueName: row.event.venueName,
-          city: row.event.city,
-          state: row.event.state,
-          organizationName: row.organizationName,
-          nextSessionStartsAt: toIsoString(row.nextSessionStartsAt),
-          minPriceCents: row.minPriceCents === null ? null : Number(row.minPriceCents),
-        })),
-        page: query.page,
-        pageSize: query.pageSize,
-        total: totalRow?.total ?? 0,
-      };
+  // Cidades com eventos publicados e sessão futura, das que têm mais eventos para as que têm menos.
+  async listCities(): Promise<CatalogCityDto[]> {
+    return this.db.transaction(ANONYMOUS, async (transaction) => {
+      const rows = await transaction
+        .select({
+          city: sql<string>`min(${events.city})`,
+          state: events.state,
+          eventCount: sql<number>`count(*)::int`,
+        })
+        .from(events)
+        .where(
+          and(
+            eq(events.status, 'published'),
+            sql`exists (
+              select 1 from ${eventSessions}
+              where ${eventSessions.eventId} = ${events.id}
+                and ${eventSessions.status} = 'scheduled' and ${eventSessions.startsAt} >= now()
+            )`,
+          ),
+        )
+        .groupBy(sql`lower(${events.city})`, events.state)
+        .orderBy(sql`count(*) desc`, sql`min(${events.city})`);
+      return rows;
+    });
+  }
+
+  // Linha do tempo: quantos eventos têm sessão em cada dia, no fuso do próprio evento.
+  async listDays(query: CatalogDaysQuery): Promise<CatalogDayDto[]> {
+    const from = query.from ? new Date(query.from) : new Date();
+    const to = query.to ? new Date(query.to) : new Date(from.getTime() + 60 * 24 * 3_600_000);
+    const localDate = sql<string>`to_char(${eventSessions.startsAt} at time zone ${events.timezone}, 'YYYY-MM-DD')`;
+    return this.db.transaction(ANONYMOUS, async (transaction) => {
+      const rows = await transaction
+        .select({
+          date: localDate,
+          eventCount: sql<number>`count(distinct ${events.id})::int`,
+        })
+        .from(eventSessions)
+        .innerJoin(events, eq(events.id, eventSessions.eventId))
+        .where(
+          and(
+            eq(events.status, 'published'),
+            eq(eventSessions.status, 'scheduled'),
+            gte(eventSessions.startsAt, from),
+            lte(eventSessions.startsAt, to),
+            ...locationFilters(query),
+            query.category ? eq(events.category, query.category) : undefined,
+          ),
+        )
+        .groupBy(localDate)
+        .orderBy(localDate);
+      return rows;
     });
   }
 
@@ -135,11 +244,20 @@ export function toPublicEventDetail(
     organizationName,
     nextSessionStartsAt: nextSessionStartsAt(tree.sessions, now),
     minPriceCents: currentPrices.length > 0 ? Math.min(...currentPrices) : null,
+    soldOut:
+      publicTicketTypes.length > 0 &&
+      publicTicketTypes.every((ticketType) => ticketType.ticketType.availability === 'sold_out'),
     description: event.description,
     venueAddress: event.venueAddress,
     timezone: event.timezone,
     minimumAge: event.minimumAge,
     requiresNominalTickets: event.requiresNominalTickets,
+    maxTicketsPerCpf: event.maxTicketsPerCpf,
+    serviceFeeBasisPoints: event.serviceFeeBasisPoints,
+    serviceFeeFixedCents: event.serviceFeeFixedCents,
+    refundDeadlineHours: event.refundDeadlineHours,
+    refundRetentionBasisPoints: event.refundRetentionBasisPoints,
+    refundFeeRefundable: event.refundFeeRefundable,
     sessions: tree.sessions.map((session) => ({
       id: session.id,
       startsAt: session.startsAt.toISOString(),
