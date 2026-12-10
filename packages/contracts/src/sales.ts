@@ -131,3 +131,22 @@ export const queueStatusSchema = z.object({
   admissionExpiresAt: z.string().nullable(),
 });
 export type QueueStatusDto = z.infer<typeof queueStatusSchema>;
+
+export const checkInSchema = z.object({
+  code: z.string().trim().min(10).max(200),
+  // Opcional: recusa ingresso de outra sessão (portaria de um dia específico).
+  sessionId: z.uuid().optional(),
+});
+export type CheckInInput = z.infer<typeof checkInSchema>;
+
+export const checkInResultSchema = z.object({
+  ticketId: z.uuid(),
+  ticketTypeName: z.string(),
+  priceVariant: priceVariantSchema,
+  holderName: z.string().nullable(),
+  holderCpfMasked: z.string().nullable(),
+  event: z.object({ id: z.uuid(), title: z.string() }),
+  session: z.object({ id: z.uuid(), startsAt: z.string() }),
+  usedAt: z.string(),
+});
+export type CheckInResultDto = z.infer<typeof checkInResultSchema>;

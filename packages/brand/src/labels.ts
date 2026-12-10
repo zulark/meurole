@@ -77,6 +77,25 @@ export const consentPurposeLabels: Record<string, string> = {
 };
 
 export const consentSourceLabels: Record<string, string> = {
+  web: 'Site',
   dashboard: 'Painel',
   mobile: 'App',
 };
+
+export const eventCategoryLabels: Record<string, string> = {
+  show: 'Show',
+  festa: 'Festa',
+  festival: 'Festival',
+  teatro: 'Teatro',
+  stand_up: 'Stand-up',
+  esporte: 'Esporte',
+  gastronomia: 'Gastronomia',
+  infantil: 'Infantil',
+  congresso: 'Congresso',
+  outros: 'Outros',
+};
+
+export function categoryLabel(category: string | null): string | null {
+  if (!category) return null;
+  return eventCategoryLabels[category] ?? category;
+}

@@ -20,6 +20,7 @@ export const dataExportSchema = z.object({
   organizations: z
     .object({ id: z.uuid(), name: z.string(), role: organizationRoleSchema, joinedAt: z.string() })
     .array(),
+  favorites: z.array(z.object({ eventId: z.uuid(), title: z.string(), savedAt: z.string() })),
   orders: orderSchema.array(),
   tickets: ticketSchema.array(),
   refunds: refundSchema.array(),

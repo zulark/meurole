@@ -10,7 +10,8 @@ export const consentPurposes = ['terms_of_use', 'privacy_policy', 'marketing'] a
 export const consentPurposeSchema = z.enum(consentPurposes);
 export type ConsentPurpose = z.infer<typeof consentPurposeSchema>;
 
-export const consentSources = ['dashboard', 'mobile'] as const;
+// web é o site; dashboard e mobile aparecem em registros antigos.
+export const consentSources = ['web', 'dashboard', 'mobile'] as const;
 export const consentSourceSchema = z.enum(consentSources);
 
 export const recordConsentsSchema = z.object({
