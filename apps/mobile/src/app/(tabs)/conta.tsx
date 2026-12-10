@@ -1,16 +1,23 @@
 import {
+  brazilianDateToIso,
   colors,
   formatCents,
+  formatLegalVersion,
   formatSessionDate,
+  legalContact,
+  maskCpfInput,
+  maskDateInput,
+  maskPhoneInput,
   orderStatusLabels,
+  phoneToE164,
   radii,
   spacing,
   statusLabelOf,
 } from '@meurole/brand';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { MessageBox } from '@/components/message-box';
@@ -20,6 +27,7 @@ import { StatusPill } from '@/components/status-pill';
 import { TextField } from '@/components/text-field';
 import { api, errorMessageOf, unwrap } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { recordMarketingConsent } from '@/lib/legal-consents';
 import { supabase } from '@/lib/supabase';
 
 export default function AccountScreen() {
@@ -47,20 +55,41 @@ function SignedInAccount() {
     queryFn: () => unwrap(api.GET('/v1/me/orders')),
   });
   const [editedFullName, setFullName] = useState<string | null>(null);
+  const [editedPhone, setPhone] = useState<string | null>(null);
+  const [editedBirthDate, setBirthDate] = useState<string | null>(null);
   const [cpf, setCpf] = useState('');
-  const fullName = editedFullName ?? me.data?.profile?.fullName ?? '';
+  const profileData = me.data?.profile;
+  const fullName = editedFullName ?? profileData?.fullName ?? '';
+  const phone = editedPhone ?? maskPhoneInput((profileData?.phone ?? '').replace(/^\+55/, ''));
+  const birthDate =
+    editedBirthDate ?? (profileData?.birthDate ? isoToBrazilianDate(profileData.birthDate) : '');
 
   const saveProfile = useMutation({
-    mutationFn: () =>
-      unwrap(
+    mutationFn: () => {
+      const phoneInE164 = phoneToE164(phone);
+      const birthDateIso = brazilianDateToIso(birthDate);
+      if (phone && !phoneInE164) throw new Error('Informe o celular com DDD.');
+      if (birthDate && !birthDateIso) throw new Error('Data de nascimento inválida (DD/MM/AAAA).');
+      return unwrap(
         api.PUT('/v1/me/profile', {
-          body: { fullName: fullName.trim(), ...(cpf.trim() ? { cpf: cpf.trim() } : {}) },
+          body: {
+            fullName: fullName.trim(),
+            ...(cpf.trim() ? { cpf: cpf.trim() } : {}),
+            ...(phoneInE164 ? { phone: phoneInE164 } : {}),
+            ...(birthDateIso ? { birthDate: birthDateIso } : {}),
+          },
         }),
-      ),
-    onSuccess: () => {
-      setCpf('');
-      queryClient.invalidateQueries({ queryKey: ['me'] });
+      );
     },
+    onSuccess: (updatedMe) => {
+      setCpf('');
+      queryClient.setQueryData(['me'], updatedMe);
+    },
+  });
+
+  const toggleMarketing = useMutation({
+    mutationFn: (granted: boolean) => recordMarketingConsent(granted),
+    onSuccess: (updatedMe) => queryClient.setQueryData(['me'], updatedMe),
   });
 
   if (me.isPending) return <ActivityIndicator color={colors.holofote} />;
@@ -90,7 +119,7 @@ function SignedInAccount() {
         <TextField
           label="CPF"
           value={cpf}
-          onChangeText={setCpf}
+          onChangeText={(value) => setCpf(maskCpfInput(value))}
           keyboardType="number-pad"
           placeholder={profile?.cpfMasked ?? '000.000.000-00'}
           hint={
@@ -98,6 +127,20 @@ function SignedInAccount() {
               ? `Cadastrado: ${profile.cpfMasked}. Preencha só para trocar.`
               : undefined
           }
+        />
+        <TextField
+          label="Data de nascimento"
+          value={birthDate}
+          onChangeText={(value) => setBirthDate(maskDateInput(value))}
+          keyboardType="number-pad"
+          placeholder="DD/MM/AAAA"
+        />
+        <TextField
+          label="Celular"
+          value={phone}
+          onChangeText={(value) => setPhone(maskPhoneInput(value))}
+          keyboardType="phone-pad"
+          placeholder="(11) 99999-8888"
         />
         <MessageBox message={saveProfile.error ? errorMessageOf(saveProfile.error) : null} />
         <MessageBox tone="positive" message={saveProfile.isSuccess ? 'Perfil salvo.' : null} />
@@ -136,12 +179,74 @@ function SignedInAccount() {
         ))}
       </View>
 
+      <View style={styles.card}>
+        <AppText variant="heading">Privacidade</AppText>
+        <View style={styles.switchRow}>
+          <View style={styles.flexOne}>
+            <AppText variant="bodyStrong">Novidades e ofertas</AppText>
+            <AppText variant="caption" color={colors.nevoa}>
+              E-mails sobre eventos. Opcional; dá para desligar quando quiser.
+            </AppText>
+          </View>
+          <Switch
+            accessibilityLabel="Receber novidades e ofertas"
+            value={me.data.legal.marketing}
+            disabled={toggleMarketing.isPending}
+            onValueChange={(granted) => toggleMarketing.mutate(granted)}
+            trackColor={{ true: colors.holofote, false: colors.linha }}
+            thumbColor={colors.cracha}
+          />
+        </View>
+        <MessageBox
+          message={toggleMarketing.error ? errorMessageOf(toggleMarketing.error) : null}
+        />
+        <Pressable accessibilityRole="link" onPress={() => router.push('/termos')} hitSlop={8}>
+          <AppText variant="bodyStrong">
+            Termos de Uso{' '}
+            <AppText variant="caption" color={colors.nevoa}>
+              {me.data.legal.termsOfUseVersion
+                ? `aceitos em ${formatLegalVersion(me.data.legal.termsOfUseVersion)}`
+                : 'não aceitos'}
+            </AppText>
+          </AppText>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacidade')} hitSlop={8}>
+          <AppText variant="bodyStrong">
+            Política de Privacidade{' '}
+            <AppText variant="caption" color={colors.nevoa}>
+              {me.data.legal.privacyPolicyVersion
+                ? `aceita em ${formatLegalVersion(me.data.legal.privacyPolicyVersion)}`
+                : 'não aceita'}
+            </AppText>
+          </AppText>
+        </Pressable>
+        <AppText variant="caption" color={colors.grafiteSuave}>
+          Pela LGPD, você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados.
+          Escreva para{' '}
+          <AppText
+            variant="caption"
+            color={colors.holofoteEscuro}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(`mailto:${legalContact.privacyEmail}`)}
+          >
+            {legalContact.privacyEmail}
+          </AppText>
+          . Respondemos em até 15 dias.
+        </AppText>
+      </View>
+
       <Button label="Sair da conta" variant="quiet" onPress={() => supabase.auth.signOut()} />
     </>
   );
 }
 
+function isoToBrazilianDate(isoDate: string) {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
+
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.three },
   card: {
     gap: spacing.four,
     padding: spacing.four,
