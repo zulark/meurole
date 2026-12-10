@@ -127,6 +127,13 @@
       "when": 1796867322310,
       "tag": "0017_check_in_security",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796872284698,
+      "tag": "0018_events_slug_unique",
+      "breakpoints": true
     }
   ]
 }

@@ -63,7 +63,8 @@ export const events = app.table(
     updatedAt: updatedAtColumn(),
   },
   (table) => [
-    uniqueIndex('events_organization_slug_unique').on(table.organizationId, table.slug),
+    // Slug único no catálogo inteiro: é ele que aparece na URL pública do evento.
+    uniqueIndex('events_slug_unique').on(table.slug),
     index('events_status_city_idx').on(table.status, table.city),
     check(
       'events_service_fee_non_negative',
