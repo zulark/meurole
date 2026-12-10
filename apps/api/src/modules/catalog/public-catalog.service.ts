@@ -6,6 +6,7 @@ import type {
   PublicEventDetailDto,
   PublicEventsQuery,
   PublicEventSummaryDto,
+  PublicOrganizerDto,
   PublicTicketTypeDto,
 } from '@meurole/contracts';
 import { eventSessions, events, lots, organizations, ticketTypes } from '@meurole/db';
@@ -17,6 +18,7 @@ import { availabilityOf, selectCurrentLot } from './lot-selection.js';
 
 // Sem usuário no contexto: o RLS só devolve eventos publicados e o que pertence a eles.
 const ANONYMOUS = {};
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface EventListingOptions {
   from?: Date;
@@ -79,6 +81,7 @@ export async function selectEventSummaries(
       .select({
         event: events,
         organizationName: organizations.name,
+        organizationSlug: organizations.slug,
         nextSessionStartsAt,
         minPriceCents,
         soldOut,
@@ -106,6 +109,7 @@ export async function selectEventSummaries(
       city: row.event.city,
       state: row.event.state,
       organizationName: row.organizationName,
+      organizationSlug: row.organizationSlug,
       nextSessionStartsAt: toIsoString(row.nextSessionStartsAt),
       minPriceCents: row.minPriceCents === null ? null : Number(row.minPriceCents),
       soldOut: Boolean(row.soldOut),
@@ -203,24 +207,56 @@ export class PublicCatalogService {
     });
   }
 
-  async eventDetail(eventId: string): Promise<PublicEventDetailDto> {
+  // Aceita o UUID (links antigos, pedidos, ingressos) ou o slug da URL pública.
+  async eventDetail(reference: string): Promise<PublicEventDetailDto> {
     return this.db.transaction(ANONYMOUS, async (transaction) => {
-      const tree = await loadEventTree(transaction, eventId, { includeAccessCounts: false });
+      const eventId = UUID_PATTERN.test(reference)
+        ? reference
+        : (
+            await transaction
+              .select({ id: events.id })
+              .from(events)
+              .where(and(eq(events.slug, reference), eq(events.status, 'published')))
+          )[0]?.id;
+      const tree = eventId
+        ? await loadEventTree(transaction, eventId, { includeAccessCounts: false })
+        : undefined;
       if (!tree || tree.event.status !== 'published') {
         throw notFound('event_not_found', 'Evento não encontrado.');
       }
       const [organization] = await transaction
-        .select({ name: organizations.name })
+        .select({ name: organizations.name, slug: organizations.slug })
         .from(organizations)
         .where(eq(organizations.id, tree.event.organizationId));
-      return toPublicEventDetail(tree, organization?.name ?? '', new Date());
+      return toPublicEventDetail(tree, organization ?? { name: '', slug: '' }, new Date());
+    });
+  }
+
+  // Perfil público da produtora com os eventos que ainda vão acontecer.
+  async organizer(slug: string): Promise<PublicOrganizerDto> {
+    return this.db.transaction(ANONYMOUS, async (transaction) => {
+      const [organization] = await transaction
+        .select({ id: organizations.id, name: organizations.name, slug: organizations.slug })
+        .from(organizations)
+        .where(and(eq(organizations.slug, slug), eq(organizations.status, 'active')));
+      if (!organization) throw notFound('organizer_not_found', 'Produtora não encontrada.');
+      const { items, total } = await selectEventSummaries(transaction, {
+        filters: [eq(events.organizationId, organization.id)],
+        limit: 50,
+      });
+      return {
+        name: organization.name,
+        slug: organization.slug,
+        upcomingEventCount: total,
+        events: items,
+      };
     });
   }
 }
 
 export function toPublicEventDetail(
   tree: EventTree,
-  organizationName: string,
+  organization: { name: string; slug: string },
   now: Date,
 ): PublicEventDetailDto {
   const { event } = tree;
@@ -241,7 +277,8 @@ export function toPublicEventDetail(
     venueName: event.venueName,
     city: event.city,
     state: event.state,
-    organizationName,
+    organizationName: organization.name,
+    organizationSlug: organization.slug,
     nextSessionStartsAt: nextSessionStartsAt(tree.sessions, now),
     minPriceCents: currentPrices.length > 0 ? Math.min(...currentPrices) : null,
     soldOut:
@@ -264,6 +301,7 @@ export function toPublicEventDetail(
       endsAt: session.endsAt?.toISOString() ?? null,
       doorsOpenAt: session.doorsOpenAt?.toISOString() ?? null,
       status: session.status,
+      queueMode: session.queueMode,
       ticketTypes: publicTicketTypes
         .filter((ticketType) => ticketType.sessionId === session.id)
         .map((ticketType) => ticketType.ticketType),

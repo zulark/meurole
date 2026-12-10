@@ -516,7 +516,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalog/events/{eventId}": {
+    "/v1/catalog/events/{eventReference}": {
         parameters: {
             query?: never;
             header?: never;
@@ -524,6 +524,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicCatalogController_eventDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/organizers/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicCatalogController_organizer"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3719,6 +3735,7 @@ export interface operations {
                             city: string;
                             state: string;
                             organizationName: string;
+                            organizationSlug: string;
                             nextSessionStartsAt: string | null;
                             minPriceCents: number | null;
                             soldOut: boolean;
@@ -3791,7 +3808,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                eventId: string;
+                /** @description Slug do evento (ou o UUID, para links antigos). */
+                eventReference: string;
             };
             cookie?: never;
         };
@@ -3813,6 +3831,7 @@ export interface operations {
                         city: string;
                         state: string;
                         organizationName: string;
+                        organizationSlug: string;
                         nextSessionStartsAt: string | null;
                         minPriceCents: number | null;
                         soldOut: boolean;
@@ -3835,6 +3854,8 @@ export interface operations {
                             doorsOpenAt: string | null;
                             /** @enum {string} */
                             status: "scheduled" | "canceled";
+                            /** @enum {string} */
+                            queueMode: "off" | "always";
                             ticketTypes: {
                                 /** Format: uuid */
                                 id: string;
@@ -3877,6 +3898,56 @@ export interface operations {
             };
         };
     };
+    PublicCatalogController_organizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        slug: string;
+                        upcomingEventCount: number;
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            slug: string;
+                            category: string | null;
+                            coverImageUrl: string | null;
+                            venueName: string;
+                            city: string;
+                            state: string;
+                            organizationName: string;
+                            organizationSlug: string;
+                            nextSessionStartsAt: string | null;
+                            minPriceCents: number | null;
+                            soldOut: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Produtora inexistente ou suspensa (organizer_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     FavoritesController_list: {
         parameters: {
             query?: never;
@@ -3903,6 +3974,7 @@ export interface operations {
                         city: string;
                         state: string;
                         organizationName: string;
+                        organizationSlug: string;
                         nextSessionStartsAt: string | null;
                         minPriceCents: number | null;
                         soldOut: boolean;
@@ -3981,6 +4053,7 @@ export interface operations {
                         city: string;
                         state: string;
                         organizationName: string;
+                        organizationSlug: string;
                         nextSessionStartsAt: string | null;
                         minPriceCents: number | null;
                         soldOut: boolean;

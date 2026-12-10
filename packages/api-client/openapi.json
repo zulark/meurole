@@ -7980,6 +7980,9 @@
                           "organizationName": {
                             "type": "string"
                           },
+                          "organizationSlug": {
+                            "type": "string"
+                          },
                           "nextSessionStartsAt": {
                             "nullable": true,
                             "type": "string"
@@ -8004,6 +8007,7 @@
                           "city",
                           "state",
                           "organizationName",
+                          "organizationSlug",
                           "nextSessionStartsAt",
                           "minPriceCents",
                           "soldOut"
@@ -8160,14 +8164,15 @@
         ]
       }
     },
-    "/v1/catalog/events/{eventId}": {
+    "/v1/catalog/events/{eventReference}": {
       "get": {
         "operationId": "PublicCatalogController_eventDetail",
         "parameters": [
           {
-            "name": "eventId",
+            "name": "eventReference",
             "required": true,
             "in": "path",
+            "description": "Slug do evento (ou o UUID, para links antigos).",
             "schema": {
               "type": "string"
             }
@@ -8210,6 +8215,9 @@
                       "type": "string"
                     },
                     "organizationName": {
+                      "type": "string"
+                    },
+                    "organizationSlug": {
                       "type": "string"
                     },
                     "nextSessionStartsAt": {
@@ -8301,6 +8309,13 @@
                             "enum": [
                               "scheduled",
                               "canceled"
+                            ]
+                          },
+                          "queueMode": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "always"
                             ]
                           },
                           "ticketTypes": {
@@ -8436,6 +8451,7 @@
                           "endsAt",
                           "doorsOpenAt",
                           "status",
+                          "queueMode",
                           "ticketTypes",
                           "salesWindows"
                         ],
@@ -8453,6 +8469,7 @@
                     "city",
                     "state",
                     "organizationName",
+                    "organizationSlug",
                     "nextSessionStartsAt",
                     "minPriceCents",
                     "soldOut",
@@ -8476,6 +8493,137 @@
           },
           "404": {
             "description": "Evento inexistente ou não publicado (event_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/catalog/organizers/{slug}": {
+      "get": {
+        "operationId": "PublicCatalogController_organizer",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "upcomingEventCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "coverImageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "venueName": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "organizationName": {
+                            "type": "string"
+                          },
+                          "organizationSlug": {
+                            "type": "string"
+                          },
+                          "nextSessionStartsAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "minPriceCents": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "soldOut": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "slug",
+                          "category",
+                          "coverImageUrl",
+                          "venueName",
+                          "city",
+                          "state",
+                          "organizationName",
+                          "organizationSlug",
+                          "nextSessionStartsAt",
+                          "minPriceCents",
+                          "soldOut"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "slug",
+                    "upcomingEventCount",
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produtora inexistente ou suspensa (organizer_not_found).",
             "content": {
               "application/json": {
                 "schema": {
@@ -8535,6 +8683,9 @@
                       "organizationName": {
                         "type": "string"
                       },
+                      "organizationSlug": {
+                        "type": "string"
+                      },
                       "nextSessionStartsAt": {
                         "nullable": true,
                         "type": "string"
@@ -8559,6 +8710,7 @@
                       "city",
                       "state",
                       "organizationName",
+                      "organizationSlug",
                       "nextSessionStartsAt",
                       "minPriceCents",
                       "soldOut"
@@ -8699,6 +8851,9 @@
                       "organizationName": {
                         "type": "string"
                       },
+                      "organizationSlug": {
+                        "type": "string"
+                      },
                       "nextSessionStartsAt": {
                         "nullable": true,
                         "type": "string"
@@ -8723,6 +8878,7 @@
                       "city",
                       "state",
                       "organizationName",
+                      "organizationSlug",
                       "nextSessionStartsAt",
                       "minPriceCents",
                       "soldOut"

@@ -275,6 +275,7 @@ export const publicEventSummarySchema = z.object({
   city: z.string(),
   state: z.string(),
   organizationName: z.string(),
+  organizationSlug: z.string(),
   nextSessionStartsAt: z.string().nullable(),
   minPriceCents: z.number().int().nullable(),
   soldOut: z.boolean(),
@@ -312,6 +313,7 @@ export const publicSessionSchema = z.object({
   endsAt: z.string().nullable(),
   doorsOpenAt: z.string().nullable(),
   status: sessionStatusSchema,
+  queueMode: queueModeSchema,
   ticketTypes: z.array(publicTicketTypeSchema),
   salesWindows: z.array(publicSalesWindowSchema),
 });
@@ -330,6 +332,17 @@ export const publicEventDetailSchema = publicEventSummarySchema.extend({
   refundFeeRefundable: z.boolean(),
   sessions: z.array(publicSessionSchema),
 });
+
+// Endereço público do evento: UUID (links antigos) ou slug.
+export const eventReferenceSchema = z.union([z.uuid(), z.string().regex(/^[a-z0-9-]{1,80}$/)]);
+
+export const publicOrganizerSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+  upcomingEventCount: z.number().int(),
+  events: z.array(publicEventSummarySchema),
+});
+export type PublicOrganizerDto = z.infer<typeof publicOrganizerSchema>;
 
 export type PublicEventSummaryDto = z.infer<typeof publicEventSummarySchema>;
 export type PublicEventDetailDto = z.infer<typeof publicEventDetailSchema>;

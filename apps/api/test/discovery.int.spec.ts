@@ -42,6 +42,37 @@ describe('descoberta de eventos', () => {
     expect(page.items.map((event: { id: string }) => event.id)).toEqual([show.eventId]);
   });
 
+  it('abre o evento pelo slug e mostra o perfil da produtora', async () => {
+    const city = uniqueCity();
+    const { published } = await organizer({ event: { city } });
+    const byId = await api.expectStatus(
+      api.request(undefined, 'GET', `/v1/catalog/events/${published.eventId}`),
+      200,
+    );
+    expect(byId.slug).toMatch(/^[a-z0-9-]+$/);
+    expect(byId.sessions[0].queueMode).toBe('off');
+
+    const bySlug = await api.expectStatus(
+      api.request(undefined, 'GET', `/v1/catalog/events/${byId.slug}`),
+      200,
+    );
+    expect(bySlug.id).toBe(published.eventId);
+
+    const profile = await api.expectStatus(
+      api.request(undefined, 'GET', `/v1/catalog/organizers/${byId.organizationSlug}`),
+      200,
+    );
+    expect(profile).toMatchObject({ name: byId.organizationName, upcomingEventCount: 1 });
+    expect(profile.events.map((event: { id: string }) => event.id)).toEqual([published.eventId]);
+
+    await api.expectStatus(api.request(undefined, 'GET', '/v1/catalog/events/nao-existe-123'), 404);
+    await api.expectStatus(
+      api.request(undefined, 'GET', '/v1/catalog/events/Slug%20Invalido'),
+      400,
+    );
+    await api.expectStatus(api.request(undefined, 'GET', '/v1/catalog/organizers/nao-existe'), 404);
+  });
+
   it('linha do tempo conta eventos por dia no fuso do evento', async () => {
     const city = uniqueCity();
     const startsAt = new Date(Date.now() + 10 * 86_400_000);

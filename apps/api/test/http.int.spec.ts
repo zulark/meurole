@@ -73,7 +73,8 @@ describe('HTTP', () => {
         '/v1/organizations',
         '/v1/organizations/{organizationId}/events',
         '/v1/catalog/events',
-        '/v1/catalog/events/{eventId}',
+        '/v1/catalog/events/{eventReference}',
+        '/v1/catalog/organizers/{slug}',
       ]),
     );
     expect(openApiDocument.components.securitySchemes.bearer).toBeDefined();
