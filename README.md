@@ -1,11 +1,11 @@
 # MeuRolê
 
-Plataforma de venda de ingressos **multi-empresa** e **mobile-first**, feita para aguentar picos de venda (abertura de vendas, pré-vendas, shows esgotando em minutos) **sem vender o mesmo ingresso duas vezes**.
+Plataforma de venda de ingressos **multi-empresa**, toda na web, feita para aguentar picos de venda (abertura de vendas, pré-vendas, shows esgotando em minutos) **sem vender o mesmo ingresso duas vezes**.
 
-- **Comprador** (app Expo): descobre eventos, entra na fila, compra com Pix ou cartão, recebe a credencial com QR rotativo e pede reembolso.
-- **Empresa** (painel Next.js): cria eventos, sessões, tipos de ingresso, lotes e pré-vendas, acompanha vendas, gerencia reembolsos e equipe.
+- **Comprador** (site): descobre eventos por cidade, categoria e data, salva favoritos, recebe sugestões, entra na fila, compra com Pix ou cartão, recebe a credencial com QR rotativo e pede reembolso.
+- **Empresa** (painel, no mesmo site): cria eventos com flier, sessões, tipos de ingresso, lotes e pré-vendas, acompanha vendas, gerencia reembolsos e libera a entrada lendo o QR com a câmera.
 
-> **Status:** Fase 4 (apps) em andamento. A API está completa: domínio base, venda e pós-venda.
+> **Status:** Fase 4 (site) em andamento. A API está completa: domínio base, venda, pós-venda e portaria.
 
 ![Arquitetura do MeuRolê](./diagrams/architecture.svg)
 
@@ -23,8 +23,8 @@ Casos de uso, DER, sequências e máquinas de estado estão em [`diagrams/`](./d
 | Auth       | Supabase Auth; a API valida o JWT localmente via JWKS                             |
 | Redis      | Fila virtual, rate limit, cache, jobs                                             |
 | Pagamentos | Stripe (Pix + cartão), webhooks idempotentes, reconciliação                       |
-| App        | Expo SDK 58, Expo Router, TanStack Query                                          |
-| Painel     | Next.js 16 (App Router), Tailwind                                                 |
+| Site       | Next.js 16 (App Router, Cache Components), Tailwind, Stripe Elements              |
+| Imagens    | Supabase Storage (bucket público `event-covers`, escrito só pela API)             |
 | Testes     | Vitest, Testcontainers (Postgres 17 + Redis reais), k6                            |
 | Observação | OpenTelemetry, Pino, Grafana/Tempo/Loki/Prometheus                                |
 
@@ -68,22 +68,23 @@ Usamos só o **Auth** e o **Postgres**. Toda regra de negócio fica na API.
 
 ## Como rodar
 
-**Pré-requisitos:** Node.js ≥ 22.22, pnpm, Docker Desktop, um projeto Supabase, uma conta Stripe em modo teste, Stripe CLI e Expo Go (ou emulador).
+**Pré-requisitos:** Node.js ≥ 22.22, pnpm, Docker Desktop, um projeto Supabase, uma conta Stripe em modo teste, Stripe CLI.
 
 ```bash
 pnpm install
 cp .env.example .env        # chaves do Supabase e do Stripe; cada variável está explicada no arquivo
 pnpm infra:up               # Redis local
 pnpm db:migrate             # aplica as migrations no banco de DATABASE_DIRECT_URL
-pnpm dev                    # API (http + worker), painel e Expo
+pnpm db:seed:demo           # opcional: empresas e eventos fictícios com flier (precisa de uma conta criada no site)
+pnpm dev                    # API (http + worker) e site
 ```
 
-| O quê   | Endereço                   |
-| ------- | -------------------------- |
-| API     | http://localhost:3333      |
-| Swagger | http://localhost:3333/docs |
-| Painel  | http://localhost:3000      |
-| Expo    | http://localhost:8081      |
+| O quê   | Endereço                             |
+| ------- | ------------------------------------ |
+| API     | http://localhost:3333                |
+| Swagger | http://localhost:3333/docs           |
+| Site    | http://localhost:3000                |
+| Painel  | http://localhost:3000/entrar/empresa |
 
 Todos os endpoints estão documentados e testáveis no Swagger (botão **Authorize** com um access token do Supabase).
 
@@ -93,35 +94,37 @@ Todos os endpoints estão documentados e testáveis no Swagger (botão **Authori
 stripe listen --forward-to localhost:3333/v1/webhooks/stripe
 ```
 
-Depois, crie e publique um evento no painel, complete o perfil no app e pague com o cartão `4242 4242 4242 4242` (qualquer data futura e CVC) ou Pix.
+Depois, crie e publique um evento no painel (ou use a carga de demonstração), complete o perfil em **Conta** e pague com o cartão `4242 4242 4242 4242` (qualquer data futura e CVC) ou Pix.
 
-| Comando                                        | O que faz                                               |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| `pnpm dev` / `pnpm dev:api`                    | Tudo em modo watch / só a API                           |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format` | Qualidade de código                                     |
-| `pnpm test` / `pnpm test:integration`          | Testes unitários / integração (sobe Postgres e Redis)   |
-| `pnpm db:generate` / `pnpm db:migrate`         | Gera migration a partir do schema / aplica as pendentes |
-| `pnpm infra:up:obs`                            | Redis + stack Grafana (OTLP em 4317/4318)               |
+| Comando                                         | O que faz                                                 |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `pnpm dev` / `pnpm dev:api`                     | Tudo em modo watch / só a API                             |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format`  | Qualidade de código                                       |
+| `pnpm test` / `pnpm test:integration`           | Testes unitários / integração (sobe Postgres e Redis)     |
+| `pnpm db:generate` / `pnpm db:migrate`          | Gera migration a partir do schema / aplica as pendentes   |
+| `pnpm db:seed:demo` (`-- --reset` para recriar) | 6 empresas e 32 eventos fictícios em 5 cidades, com flier |
+| `pnpm infra:up:obs`                             | Redis + stack Grafana (OTLP em 4317/4318)                 |
 
 **Observações**
 
-- Há um único `.env`, na raiz; app e painel carregam esse arquivo.
-- A **confirmação de e-mail está desligada** no Supabase por falta de SMTP próprio. As linhas estão comentadas em `apps/dashboard/src/app/entrar/actions.ts` e `apps/mobile/src/app/entrar.tsx` (busque "confirmação de e-mail"). O plano é trocar o link por código OTP.
-- No celular físico, a API precisa estar na mesma rede; o app usa o IP da máquina do Metro (ou `EXPO_PUBLIC_API_URL`).
-- O cartão usa o PaymentSheet do Stripe, que funciona no Expo Go; a versão web do app (`localhost:8081`) serve só para pré-visualização e precisa de `CORS_ORIGINS=http://localhost:8081` no `.env`.
+- Há um único `.env`, na raiz; API e site carregam esse arquivo.
+- Fliers vão para o Supabase Storage pela API: defina `SUPABASE_SECRET_KEY` (sb_secret_…) no `.env`. Ela nunca vai para o navegador.
+- A **confirmação de e-mail está desligada** no Supabase por falta de SMTP próprio. As linhas estão comentadas em `apps/web/src/app/entrar/actions.ts` (busque "confirmação de e-mail"). O plano é trocar o link por código OTP.
+- A portaria usa a câmera do navegador, que só abre em `localhost` ou HTTPS. Para testar no celular pela rede local, rode o site com `next dev --experimental-https`.
+- Login do comprador em `/entrar`; login da empresa em `/entrar/empresa`. É a mesma conta: o painel só aparece para quem participa de uma empresa, e cada área segue o papel (dono, admin, financeiro, operador), igual à API e ao RLS.
 
 ## Convenções
 
 - Conventional Commits; migrations nunca são editadas depois de aplicadas.
 - Código e banco em **inglês**; documentação e interface em **português**.
 - Toda tabela, coluna e tipo novo ganha uma descrição em português (`COMMENT ON`) na mesma migration; um teste de integração falha se faltar.
-- Identidade visual "Credencial" (cores, fontes e formatação) em `packages/brand`; o painel repete os tokens no `@theme` do Tailwind.
+- Identidade visual "Credencial" (cores, fontes e formatação) em `packages/brand`; o site repete os tokens no `@theme` do Tailwind.
 
 ## Roadmap
 
 | Fase          | Entregas                                                                                       |
 | ------------- | ---------------------------------------------------------------------------------------------- |
 | 0–3 ✅        | Fundação, domínio base, venda (fila, reservas, cotas, Stripe, emissão), pós-venda (reembolsos) |
-| 4 — Apps 🚧   | App do comprador e painel da empresa com o fluxo completo do MVP, LGPD                         |
+| 4 — Site 🚧   | Site do comprador e painel da empresa com o fluxo completo do MVP, portaria por QR, LGPD       |
 | 5 — Hardening | Cenários k6, verificador de invariantes, testes de falha (Redis fora, webhook atrasado)        |
-| 6+ — Evolução | Lugares marcados, app de portaria offline, financeiro/repasses, PDV, relatórios                |
+| 6+ — Evolução | Lugares marcados, portaria offline, financeiro/repasses, PDV, relatórios                       |
