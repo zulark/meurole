@@ -136,11 +136,20 @@ async function EventDetail({
       </header>
 
       {canManage ? (
-        <CoverUploader
-          reference={reference}
-          title={event.title}
-          coverImageUrl={event.coverImageUrl}
-        />
+        <div className="flex flex-col gap-4">
+          <CoverUploader
+            kind="cover"
+            reference={reference}
+            title={event.title}
+            imageUrl={event.coverImageUrl}
+          />
+          <CoverUploader
+            kind="banner"
+            reference={reference}
+            title={event.title}
+            imageUrl={event.bannerImageUrl}
+          />
+        </div>
       ) : null}
 
       {canManage && event.status !== 'canceled' ? (

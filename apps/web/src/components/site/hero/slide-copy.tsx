@@ -3,17 +3,19 @@
 export function SlideCopy({
   children,
   stub,
+  desktopOnly = false,
   className = '',
 }: {
   children: React.ReactNode;
   stub: React.ReactNode;
+  desktopOnly?: boolean;
   className?: string;
 }) {
   return (
     <div
-      className={`absolute inset-x-0 bottom-0 z-40 flex flex-col md:inset-y-0 md:right-auto md:w-[56%] md:justify-center md:pr-4 md:pl-10 lg:w-[54%] lg:pl-14 2xl:pl-16 ${className}`}
+      className={`absolute inset-x-0 bottom-0 z-40 flex-col md:inset-y-0 md:right-auto md:w-[56%] md:justify-center md:pr-4 md:pl-[4.5cqw] lg:w-[54%] ${desktopOnly ? 'hidden md:flex' : 'flex'} ${className}`}
     >
-      <div className="flex flex-col items-start gap-3 px-5 pb-4 md:gap-4 md:px-0 md:pb-0">
+      <div className="flex flex-col items-start gap-3 px-5 pb-4 md:gap-[clamp(0.625rem,1.4cqw,1.25rem)] md:px-0 md:pb-0">
         {children}
       </div>
       {stub}
@@ -30,7 +32,7 @@ export function SlideStub({
 }) {
   return (
     <div
-      className={`hero-entra mx-5 flex h-[4.5rem] shrink-0 flex-row-reverse items-center justify-between gap-3 border-t-2 border-dashed [--ordem:4] md:mx-0 md:mt-6 md:h-auto md:flex-row md:justify-start md:gap-5 md:border-t-0 ${lineClassName}`}
+      className={`hero-entra mx-5 flex h-[4.5rem] shrink-0 flex-row-reverse items-center justify-between gap-3 border-t-2 border-dashed [--ordem:4] md:mx-0 md:mt-[clamp(1rem,2cqw,1.75rem)] md:h-auto md:flex-row md:justify-start md:gap-5 md:border-t-0 ${lineClassName}`}
     >
       {children}
     </div>
@@ -45,6 +47,7 @@ export function SlideKicker({ children }: { children: React.ReactNode }) {
   );
 }
 
+// No desktop o título acompanha a largura do slide (cqw), para caber igual em qualquer tela.
 export function SlideTitle({
   children,
   className = '',

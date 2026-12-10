@@ -254,7 +254,12 @@
   opacity: 0.4;
 }
 
-/* No celular o texto termina num canhoto: recortes laterais na altura do picote. */
+/* No celular o texto termina num canhoto: recortes laterais na altura do picote. Nos eventos o canhoto
+   é a faixa de compra embaixo do flier, um pouco mais alta. */
+:root {
+  --altura-canhoto-evento: 6.25rem;
+}
+
 @media (max-width: 767.98px) {
   .hero-picote {
     --altura-canhoto: 4.5rem;
@@ -263,6 +268,10 @@
         51% 100% no-repeat,
       radial-gradient(circle 9px at 100% calc(100% - var(--altura-canhoto)), #0000 98%, #000)
         right / 51% 100% no-repeat;
+  }
+
+  .hero-picote-evento {
+    --altura-canhoto: var(--altura-canhoto-evento);
   }
 }
 

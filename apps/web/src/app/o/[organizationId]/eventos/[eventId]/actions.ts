@@ -122,47 +122,76 @@ export async function addLot(
   return { ok: true, message: 'Lote criado. Ele entra à venda quando o anterior esgotar.' };
 }
 
-const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const COVER_MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-export async function uploadCover(
+type EventArt = 'cover' | 'banner';
+
+const artNames: Record<EventArt, string> = { cover: 'Flier', banner: 'Banner' };
+
+async function uploadEventArt(
+  art: EventArt,
   { organizationId, eventId }: EventReference,
-  _previous: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
-  const file = formData.get('cover');
+  const file = formData.get('image');
   if (!(file instanceof File) || file.size === 0)
     return { ok: false, message: 'Escolha uma imagem.' };
-  if (!COVER_TYPES.includes(file.type))
+  if (!IMAGE_TYPES.includes(file.type))
     return { ok: false, message: 'Use uma imagem JPG, PNG ou WebP.' };
-  if (file.size > COVER_MAX_BYTES) return { ok: false, message: 'A imagem passa de 5 MB.' };
+  if (file.size > IMAGE_MAX_BYTES) return { ok: false, message: 'A imagem passa de 5 MB.' };
   try {
-    await putBinary(`/v1/organizations/${organizationId}/events/${eventId}/cover`, file);
+    await putBinary(`/v1/organizations/${organizationId}/events/${eventId}/${art}`, file);
   } catch (error) {
     return failureFrom(error);
   }
   updateTag(CATALOG_CACHE_TAG);
   refresh();
-  return { ok: true, message: 'Flier atualizado.' };
+  return { ok: true, message: `${artNames[art]} atualizado.` };
 }
 
-export async function removeCover({
-  organizationId,
-  eventId,
-}: EventReference): Promise<ActionResult> {
+async function removeEventArt(
+  art: EventArt,
+  { organizationId, eventId }: EventReference,
+): Promise<ActionResult> {
   try {
     const api = await getApi();
+    const params = { params: { path: { organizationId, eventId } } };
     await request(
-      api.DELETE('/v1/organizations/{organizationId}/events/{eventId}/cover', {
-        params: { path: { organizationId, eventId } },
-      }),
+      art === 'cover'
+        ? api.DELETE('/v1/organizations/{organizationId}/events/{eventId}/cover', params)
+        : api.DELETE('/v1/organizations/{organizationId}/events/{eventId}/banner', params),
     );
   } catch (error) {
     return failureFrom(error);
   }
   updateTag(CATALOG_CACHE_TAG);
   refresh();
-  return { ok: true, message: 'Flier removido.' };
+  return { ok: true, message: `${artNames[art]} removido.` };
+}
+
+export async function uploadCover(
+  reference: EventReference,
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  return uploadEventArt('cover', reference, formData);
+}
+
+export async function removeCover(reference: EventReference): Promise<ActionResult> {
+  return removeEventArt('cover', reference);
+}
+
+export async function uploadBanner(
+  reference: EventReference,
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  return uploadEventArt('banner', reference, formData);
+}
+
+export async function removeBanner(reference: EventReference): Promise<ActionResult> {
+  return removeEventArt('banner', reference);
 }
 
 export async function updateHouseRules(

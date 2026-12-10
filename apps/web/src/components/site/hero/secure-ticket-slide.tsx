@@ -18,7 +18,7 @@ export function SecureTicketSlide() {
         reach={0.6}
       />
 
-      <div className="absolute top-4 left-1/2 w-[8rem] -translate-x-1/2 sm:w-[9.5rem] md:top-1/2 md:left-[73%] md:w-[14rem] md:-translate-y-1/2 lg:w-[15.5rem] 2xl:w-[17.5rem]">
+      <div className="absolute top-4 left-1/2 w-[7.5rem] -translate-x-1/2 sm:w-[8.5rem] md:top-1/2 md:left-[73%] md:w-[16.5cqw] md:-translate-y-1/2">
         <div className="hero-balanca -rotate-[4deg]">
           <PhoneTicket />
         </div>
@@ -26,13 +26,13 @@ export function SecureTicketSlide() {
           label="Pix"
           detail="na hora"
           icon="instant"
-          className="absolute top-[14%] -left-[70%] -rotate-[8deg] bg-holofote text-tinta md:-left-[48%] lg:-left-[52%]"
+          className="absolute top-[14%] -left-[70%] -rotate-[8deg] bg-holofote text-tinta md:-left-[52%]"
         />
         <PaymentChip
           label="Cartão"
           detail="crédito"
           icon="card"
-          className="absolute top-[46%] -right-[72%] rotate-[6deg] bg-papel text-tinta md:-right-[30%] lg:-right-[56%]"
+          className="absolute top-[46%] -right-[72%] rotate-[6deg] bg-papel text-tinta md:-right-[56%]"
         />
       </div>
 
@@ -56,10 +56,10 @@ export function SecureTicketSlide() {
         <SlideKicker>
           <span className="rounded-md bg-holofote px-2 py-0.5 text-tinta">Ingresso seguro</span>
         </SlideKicker>
-        <SlideTitle className="max-w-[32rem] text-[1.75rem] md:text-5xl lg:text-6xl 2xl:text-7xl">
+        <SlideTitle className="max-w-[32rem] text-[1.75rem] md:max-w-[42cqw] md:text-[clamp(1.875rem,4.6cqw,4.5rem)]">
           O QR do ingresso muda a cada 30 segundos.
         </SlideTitle>
-        <p className="hero-entra max-w-md text-sm text-papel/75 [--ordem:2] md:text-base lg:text-lg">
+        <p className="hero-entra max-w-md text-sm text-papel/75 [--ordem:2] lg:text-base xl:text-lg">
           Pague com Pix ou cartão. Na entrada, só vale o código ao vivo no seu celular.
         </p>
       </SlideCopy>
@@ -69,25 +69,29 @@ export function SecureTicketSlide() {
 
 function PhoneTicket() {
   return (
-    <div className="rounded-[1.75rem] bg-[#1d1d21] p-1.5 shadow-[0_30px_60px_-10px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.1)] md:rounded-[2.4rem] md:p-2.5">
-      <div className="relative flex aspect-[9/16] flex-col overflow-hidden rounded-[1.4rem] bg-papel text-tinta md:rounded-[1.9rem]">
-        <span className="absolute top-1.5 left-1/2 h-2.5 w-10 -translate-x-1/2 rounded-full bg-[#1d1d21] md:top-2.5 md:h-4 md:w-16" />
-        <div className="bg-cortina px-3 pt-6 pb-2.5 text-papel md:px-4 md:pt-10 md:pb-4">
-          <span className="block font-mono text-[0.4375rem] tracking-[0.2em] text-papel/70 md:text-[0.625rem]">
+    <div className="rounded-[1.75rem] bg-[#1d1d21] p-1.5 shadow-[0_30px_60px_-10px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.1)] md:rounded-[3cqw] md:p-[0.9cqw]">
+      <div className="relative flex aspect-[9/16] flex-col overflow-hidden rounded-[1.4rem] bg-papel text-tinta md:rounded-[2.3cqw]">
+        <span className="absolute top-1.5 left-1/2 h-2.5 w-10 -translate-x-1/2 rounded-full bg-[#1d1d21] md:top-[0.9cqw] md:h-[1.4cqw] md:w-[5.5cqw]" />
+        <div className="bg-cortina px-3 pt-6 pb-2.5 text-papel md:px-[1.4cqw] md:pt-[3.4cqw] md:pb-[1.4cqw]">
+          <span className="block font-mono text-[0.4375rem] tracking-[0.2em] text-papel/70 md:text-[0.9cqw]">
             MEU INGRESSO
           </span>
-          <span className="block font-display text-sm leading-none font-extrabold tracking-apertado md:text-xl">
+          <span className="block font-display text-sm leading-none font-extrabold tracking-apertado md:text-[1.8cqw]">
             Pista · 2º lote
           </span>
         </div>
 
-        <div className="relative mx-auto mt-3 aspect-square w-[72%] md:mt-5">
+        <div className="relative mx-auto mt-3 aspect-square w-[72%] md:mt-[1.2cqw] md:w-[66%]">
           <QrPattern seed={3} className="hero-qr-antigo absolute inset-0 text-tinta" />
           <QrPattern seed={11} className="hero-qr-novo absolute inset-0 text-tinta opacity-0" />
         </div>
 
-        <div className="mt-auto flex items-center justify-center gap-2 pb-2 md:gap-3 md:pb-4">
-          <svg viewBox="0 0 36 36" className="size-5 -rotate-90 md:size-8" aria-hidden="true">
+        <div className="mt-auto flex items-center justify-center gap-2 pb-2 md:gap-[1cqw] md:pb-[1.4cqw]">
+          <svg
+            viewBox="0 0 36 36"
+            className="size-5 -rotate-90 md:size-[2.8cqw]"
+            aria-hidden="true"
+          >
             <circle
               cx="18"
               cy="18"
@@ -110,13 +114,13 @@ function PhoneTicket() {
               style={{ strokeDashoffset: 20 }}
             />
           </svg>
-          <span className="flex flex-col font-mono text-[0.4375rem] leading-tight md:text-[0.625rem]">
+          <span className="flex flex-col font-mono text-[0.4375rem] leading-tight md:text-[0.9cqw]">
             <span className="opacity-60">NOVO CÓDIGO</span>
             <span className="font-semibold">a cada 30 s</span>
           </span>
         </div>
 
-        <div className="relative border-t-2 border-dashed border-tinta/20 px-3 py-2 font-mono text-[0.4375rem] text-tinta/60 md:px-4 md:py-3 md:text-[0.625rem]">
+        <div className="relative border-t-2 border-dashed border-tinta/20 px-3 py-2 font-mono text-[0.4375rem] text-tinta/60 md:px-[1.4cqw] md:py-[1cqw] md:text-[0.9cqw]">
           <span className="absolute -top-2 -left-2 size-3.5 rounded-full bg-[#1d1d21]" />
           <span className="absolute -top-2 -right-2 size-3.5 rounded-full bg-[#1d1d21]" />
           Nº 4821 · NOMINAL
@@ -139,16 +143,20 @@ function PaymentChip({
 }) {
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 shadow-[0_16px_30px_-8px_rgb(0_0_0/0.65)] md:gap-3 md:px-4 md:py-2.5 ${className}`}
+      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 shadow-[0_16px_30px_-8px_rgb(0_0_0/0.65)] md:gap-[1cqw] md:px-[1.4cqw] md:py-[0.9cqw] ${className}`}
       aria-hidden="true"
     >
       {icon === 'instant' ? (
-        <svg viewBox="0 0 20 20" className="size-3.5 shrink-0 md:size-5" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-3.5 shrink-0 md:size-[1.8cqw]" aria-hidden="true">
           <circle cx="10" cy="10" r="8.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M11 3.5L6 11h3.6L9 16.5 14 9h-3.6z" fill="currentColor" />
         </svg>
       ) : (
-        <svg viewBox="0 0 20 14" className="h-3 w-4 shrink-0 md:h-4 md:w-6" aria-hidden="true">
+        <svg
+          viewBox="0 0 20 14"
+          className="h-3 w-4 shrink-0 md:h-[1.4cqw] md:w-[2.2cqw]"
+          aria-hidden="true"
+        >
           <rect
             x="0.75"
             y="0.75"
@@ -164,8 +172,8 @@ function PaymentChip({
         </svg>
       )}
       <span className="flex flex-col leading-tight">
-        <span className="text-xs font-bold md:text-base">{label}</span>
-        <span className="font-mono text-[0.5rem] opacity-70 md:text-[0.625rem]">{detail}</span>
+        <span className="text-xs font-bold md:text-[1.45cqw]">{label}</span>
+        <span className="font-mono text-[0.5rem] opacity-70 md:text-[0.9cqw]">{detail}</span>
       </span>
     </div>
   );

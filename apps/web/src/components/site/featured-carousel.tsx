@@ -123,7 +123,7 @@ export function FeaturedCarousel({ events }: { events: PublicEventSummaryDto[] }
       }}
     >
       <div
-        className="relative aspect-[3/4] max-h-[36rem] w-full touch-pan-y overflow-hidden rounded-cracha select-none md:aspect-auto md:h-[27rem] md:max-h-none lg:h-[32rem] 2xl:h-[36rem]"
+        className="relative w-full touch-pan-y overflow-hidden rounded-cracha select-none md:aspect-[8/3]"
         aria-live={stopped || focused ? 'polite' : 'off'}
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -165,9 +165,14 @@ export function FeaturedCarousel({ events }: { events: PublicEventSummaryDto[] }
         }}
         onDragStart={(event) => event.preventDefault()}
       >
+        {/* No celular a altura vem da arte: o flier 4:5 inteiro e o canhoto embaixo dele. */}
+        <div className="invisible md:hidden" aria-hidden="true">
+          <div className="aspect-[4/5]" />
+          <div className="h-[var(--altura-canhoto-evento)]" />
+        </div>
         <div
           ref={trackRef}
-          className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute inset-0 flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ transform: `translateX(-${active * 100}%)` }}
         >
           {slides.map((slide, index) => {
@@ -180,7 +185,9 @@ export function FeaturedCarousel({ events }: { events: PublicEventSummaryDto[] }
                 aria-label={`${index + 1} de ${total}: ${tabText(slide).title}`}
                 inert={!isActive}
                 data-active={isActive}
-                className="hero-slide hero-picote relative h-full w-full shrink-0 overflow-hidden text-papel"
+                className={`hero-slide hero-picote @container relative h-full w-full shrink-0 overflow-hidden text-papel ${
+                  slide.kind === 'event' ? 'hero-picote-evento' : ''
+                }`}
               >
                 {slide.kind === 'event' ? (
                   <EventSlide
@@ -244,7 +251,7 @@ export function FeaturedCarousel({ events }: { events: PublicEventSummaryDto[] }
                     >
                       {slide.kind === 'event' ? (
                         <EventThumbnail
-                          coverImageUrl={slide.event.coverImageUrl}
+                          coverImageUrl={slide.event.coverImageUrl ?? slide.event.bannerImageUrl}
                           rank={slide.rank}
                         />
                       ) : slide.kind === 'club' ? (
