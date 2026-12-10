@@ -19,6 +19,7 @@ export const organizations = app.table(
     name: text().notNull(),
     slug: text().notNull(),
     document: text(),
+    instagramHandle: text(),
     status: organizationStatusEnum().notNull().default('active'),
     stripeAccountId: text(),
     createdBy: uuid()
