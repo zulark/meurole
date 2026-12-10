@@ -1190,6 +1190,7 @@ export interface operations {
                         name: string;
                         slug: string;
                         document: string | null;
+                        instagramHandle: string | null;
                         /** @enum {string} */
                         status: "active" | "suspended";
                         createdAt: string;
@@ -1212,6 +1213,7 @@ export interface operations {
                 "application/json": {
                     name: string;
                     document: string;
+                    instagramHandle?: string | null;
                 };
             };
         };
@@ -1228,6 +1230,7 @@ export interface operations {
                         name: string;
                         slug: string;
                         document: string | null;
+                        instagramHandle: string | null;
                         /** @enum {string} */
                         status: "active" | "suspended";
                         createdAt: string;
@@ -1260,6 +1263,7 @@ export interface operations {
                         name: string;
                         slug: string;
                         document: string | null;
+                        instagramHandle: string | null;
                         /** @enum {string} */
                         status: "active" | "suspended";
                         createdAt: string;
@@ -1300,6 +1304,7 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     document?: string;
+                    instagramHandle?: string | null;
                 };
             };
         };
@@ -1315,6 +1320,7 @@ export interface operations {
                         name: string;
                         slug: string;
                         document: string | null;
+                        instagramHandle: string | null;
                         /** @enum {string} */
                         status: "active" | "suspended";
                         createdAt: string;
@@ -1764,6 +1770,7 @@ export interface operations {
                 "application/json": {
                     title: string;
                     description?: string;
+                    houseRules?: string;
                     /** @enum {string} */
                     category?: "show" | "festa" | "festival" | "teatro" | "stand_up" | "esporte" | "gastronomia" | "infantil" | "congresso" | "outros";
                     venueName: string;
@@ -1811,6 +1818,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -1930,6 +1938,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2033,29 +2042,22 @@ export interface operations {
                 "application/json": {
                     title?: string;
                     description?: string;
+                    houseRules?: string;
                     /** @enum {string} */
                     category?: "show" | "festa" | "festival" | "teatro" | "stand_up" | "esporte" | "gastronomia" | "infantil" | "congresso" | "outros";
                     venueName?: string;
                     venueAddress?: string;
                     city?: string;
                     state?: string;
-                    /** @default America/Sao_Paulo */
                     timezone?: string;
                     minimumAge?: number;
-                    /** @default false */
                     requiresNominalTickets?: boolean;
                     maxTicketsPerCpf?: number;
-                    /** @default 0 */
                     serviceFeeBasisPoints?: number;
-                    /** @default 0 */
                     serviceFeeFixedCents?: number;
-                    /** @default null */
                     refundDeadlineHours?: number | null;
-                    /** @default 0 */
                     refundRetentionBasisPoints?: number;
-                    /** @default false */
                     refundFeeRefundable?: boolean;
-                    /** @default true */
                     refundAutoApprove?: boolean;
                 };
             };
@@ -2079,6 +2081,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2205,6 +2208,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2342,6 +2346,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2460,6 +2465,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2587,6 +2593,7 @@ export interface operations {
                         nextSessionStartsAt: string | null;
                         createdAt: string;
                         description: string | null;
+                        houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
                         venueAddress: string | null;
@@ -2843,12 +2850,8 @@ export interface operations {
                     endsAt?: string;
                     /** Format: date-time */
                     doorsOpenAt?: string;
-                    /**
-                     * @default off
-                     * @enum {string}
-                     */
+                    /** @enum {string} */
                     queueMode?: "off" | "always";
-                    /** @default 600 */
                     queueAdmitPerMinute?: number;
                     halfPriceQuota?: number;
                 };
@@ -3158,16 +3161,10 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     description?: string;
-                    /** @default 6 */
                     maxPerOrder?: number;
-                    /** @default true */
                     halfPriceEnabled?: boolean;
-                    /** @default 0 */
                     sortOrder?: number;
-                    /**
-                     * @default active
-                     * @enum {string}
-                     */
+                    /** @enum {string} */
                     status?: "active" | "hidden";
                 };
             };
@@ -3836,6 +3833,7 @@ export interface operations {
                         minPriceCents: number | null;
                         soldOut: boolean;
                         description: string | null;
+                        houseRules: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -3917,6 +3915,7 @@ export interface operations {
                     "application/json": {
                         name: string;
                         slug: string;
+                        instagramHandle: string | null;
                         upcomingEventCount: number;
                         events: {
                             /** Format: uuid */

@@ -5,9 +5,22 @@ export const organizationRoles = ['owner', 'admin', 'finance', 'operator'] as co
 export const organizationRoleSchema = z.enum(organizationRoles);
 export type OrganizationRole = z.infer<typeof organizationRoleSchema>;
 
+// Aceita "@perfil", "perfil" ou o link do perfil; guarda só o nome de usuário.
+export const instagramHandleSchema = z
+  .string()
+  .trim()
+  .transform((value) =>
+    value
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .replace(/^@/, '')
+      .replace(/[/?#].*$/, ''),
+  )
+  .pipe(z.string().regex(/^[A-Za-z0-9._]{1,30}$/, 'Perfil do Instagram inválido'));
+
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   document: z.string().transform(normalizeCnpj).refine(isValidCnpj, 'CNPJ inválido'),
+  instagramHandle: instagramHandleSchema.nullable().optional(),
 });
 
 export const updateOrganizationSchema = createOrganizationSchema.partial();
@@ -20,6 +33,7 @@ export const organizationSchema = z.object({
   name: z.string(),
   slug: z.string(),
   document: z.string().nullable(),
+  instagramHandle: z.string().nullable(),
   status: z.enum(['active', 'suspended']),
   createdAt: z.string(),
 });

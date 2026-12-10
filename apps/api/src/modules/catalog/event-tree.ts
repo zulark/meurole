@@ -214,6 +214,7 @@ export function toEventDetailDto(tree: EventTree, now = new Date()): EventDetail
   return {
     ...toEventSummaryDto(event, nextSessionStartsAt(tree.sessions, now)),
     description: event.description,
+    houseRules: event.houseRules,
     category: event.category,
     coverImageUrl: event.coverImageUrl,
     venueAddress: event.venueAddress,

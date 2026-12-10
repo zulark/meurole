@@ -37,6 +37,7 @@ export class OrganizationsService {
             name: input.name,
             slug: uniqueSlug(input.name),
             document: input.document,
+            instagramHandle: input.instagramHandle ?? null,
             createdBy: user.id,
           })
           .returning();
@@ -103,6 +104,7 @@ export function toOrganizationDto(organization: OrganizationRow): OrganizationDt
     name: organization.name,
     slug: organization.slug,
     document: organization.document,
+    instagramHandle: organization.instagramHandle,
     status: organization.status,
     createdAt: organization.createdAt.toISOString(),
   };

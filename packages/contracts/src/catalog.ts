@@ -11,6 +11,21 @@ export const availabilitySchema = z.enum(['available', 'low', 'sold_out', 'not_o
 
 export type Availability = z.infer<typeof availabilitySchema>;
 
+type WithoutDefaults<Shape extends z.ZodRawShape> = {
+  [Key in keyof Shape]: Shape[Key] extends z.ZodDefault<infer Inner> ? Inner : Shape[Key];
+};
+
+// Para os PATCH: o Zod 4 aplica .default() mesmo em campo opcional, e um PATCH parcial
+// sobrescreveria com o padrão tudo o que não foi enviado.
+function withoutDefaults<Shape extends z.ZodRawShape>(shape: Shape): WithoutDefaults<Shape> {
+  return Object.fromEntries(
+    Object.entries(shape).map(([key, field]) => [
+      key,
+      field instanceof z.ZodDefault ? field.unwrap() : field,
+    ]),
+  ) as WithoutDefaults<Shape>;
+}
+
 export const eventCategories = [
   'show',
   'festa',
@@ -29,6 +44,8 @@ export type EventCategory = z.infer<typeof eventCategorySchema>;
 const eventFields = {
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().max(10_000).optional(),
+  // Uma norma por linha: vestimenta, horário de entrada, documentos, itens proibidos.
+  houseRules: z.string().trim().max(3_000).optional(),
   category: eventCategorySchema.optional(),
   venueName: z.string().trim().min(2).max(160),
   venueAddress: z.string().trim().max(300).optional(),
@@ -58,7 +75,7 @@ const eventFields = {
 };
 
 export const createEventSchema = z.object(eventFields);
-export const updateEventSchema = z.object(eventFields).partial();
+export const updateEventSchema = z.object(withoutDefaults(eventFields)).partial();
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
@@ -79,7 +96,7 @@ export const createSessionSchema = z
   .object(sessionFields)
   .refine(endsAfterStart, { message: 'endsAt deve ser depois de startsAt', path: ['endsAt'] });
 export const updateSessionSchema = z
-  .object(sessionFields)
+  .object(withoutDefaults(sessionFields))
   .partial()
   .refine(endsAfterStart, { message: 'endsAt deve ser depois de startsAt', path: ['endsAt'] });
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
@@ -95,7 +112,7 @@ const ticketTypeFields = {
 };
 
 export const createTicketTypeSchema = z.object(ticketTypeFields);
-export const updateTicketTypeSchema = z.object(ticketTypeFields).partial();
+export const updateTicketTypeSchema = z.object(withoutDefaults(ticketTypeFields)).partial();
 export type CreateTicketTypeInput = z.infer<typeof createTicketTypeSchema>;
 export type UpdateTicketTypeInput = z.infer<typeof updateTicketTypeSchema>;
 
@@ -227,6 +244,7 @@ export const eventSummarySchema = z.object({
 
 export const eventDetailSchema = eventSummarySchema.extend({
   description: z.string().nullable(),
+  houseRules: z.string().nullable(),
   category: z.string().nullable(),
   coverImageUrl: z.string().nullable(),
   venueAddress: z.string().nullable(),
@@ -320,6 +338,7 @@ export const publicSessionSchema = z.object({
 
 export const publicEventDetailSchema = publicEventSummarySchema.extend({
   description: z.string().nullable(),
+  houseRules: z.string().nullable(),
   venueAddress: z.string().nullable(),
   timezone: z.string(),
   minimumAge: z.number().int().nullable(),
@@ -339,6 +358,7 @@ export const eventReferenceSchema = z.union([z.uuid(), z.string().regex(/^[a-z0-
 export const publicOrganizerSchema = z.object({
   name: z.string(),
   slug: z.string(),
+  instagramHandle: z.string().nullable(),
   upcomingEventCount: z.number().int(),
   events: z.array(publicEventSummarySchema),
 });

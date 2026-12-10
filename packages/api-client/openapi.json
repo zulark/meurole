@@ -613,6 +613,10 @@
                   },
                   "document": {
                     "type": "string"
+                  },
+                  "instagramHandle": {
+                    "nullable": true,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -646,6 +650,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instagramHandle": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -671,6 +679,7 @@
                     "name",
                     "slug",
                     "document",
+                    "instagramHandle",
                     "status",
                     "createdAt",
                     "role"
@@ -718,6 +727,10 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "instagramHandle": {
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "status": {
                         "type": "string",
                         "enum": [
@@ -743,6 +756,7 @@
                       "name",
                       "slug",
                       "document",
+                      "instagramHandle",
                       "status",
                       "createdAt",
                       "role"
@@ -801,6 +815,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instagramHandle": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -817,6 +835,7 @@
                     "name",
                     "slug",
                     "document",
+                    "instagramHandle",
                     "status",
                     "createdAt"
                   ],
@@ -882,6 +901,10 @@
                   },
                   "document": {
                     "type": "string"
+                  },
+                  "instagramHandle": {
+                    "nullable": true,
+                    "type": "string"
                   }
                 }
               }
@@ -911,6 +934,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instagramHandle": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -927,6 +954,7 @@
                     "name",
                     "slug",
                     "document",
+                    "instagramHandle",
                     "status",
                     "createdAt"
                   ],
@@ -1675,6 +1703,10 @@
                     "type": "string",
                     "maxLength": 10000
                   },
+                  "houseRules": {
+                    "type": "string",
+                    "maxLength": 3000
+                  },
                   "category": {
                     "type": "string",
                     "enum": [
@@ -1815,6 +1847,10 @@
                       "type": "string"
                     },
                     "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "houseRules": {
                       "nullable": true,
                       "type": "string"
                     },
@@ -2142,6 +2178,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -2370,6 +2407,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "category": {
                       "nullable": true,
                       "type": "string"
@@ -2694,6 +2735,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -2783,6 +2825,10 @@
                     "type": "string",
                     "maxLength": 10000
                   },
+                  "houseRules": {
+                    "type": "string",
+                    "maxLength": 3000
+                  },
                   "category": {
                     "type": "string",
                     "enum": [
@@ -2818,7 +2864,6 @@
                     "maxLength": 2
                   },
                   "timezone": {
-                    "default": "America/Sao_Paulo",
                     "type": "string"
                   },
                   "minimumAge": {
@@ -2827,7 +2872,6 @@
                     "maximum": 21
                   },
                   "requiresNominalTickets": {
-                    "default": false,
                     "type": "boolean"
                   },
                   "maxTicketsPerCpf": {
@@ -2836,36 +2880,30 @@
                     "maximum": 100
                   },
                   "serviceFeeBasisPoints": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 3000
                   },
                   "serviceFeeFixedCents": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000
                   },
                   "refundDeadlineHours": {
-                    "default": null,
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 8760
                   },
                   "refundRetentionBasisPoints": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000
                   },
                   "refundFeeRefundable": {
-                    "default": false,
                     "type": "boolean"
                   },
                   "refundAutoApprove": {
-                    "default": true,
                     "type": "boolean"
                   }
                 }
@@ -2917,6 +2955,10 @@
                       "type": "string"
                     },
                     "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "houseRules": {
                       "nullable": true,
                       "type": "string"
                     },
@@ -3244,6 +3286,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -3390,6 +3433,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "category": {
                       "nullable": true,
                       "type": "string"
@@ -3714,6 +3761,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -3854,6 +3902,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "category": {
                       "nullable": true,
                       "type": "string"
@@ -4178,6 +4230,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -4300,6 +4353,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "category": {
                       "nullable": true,
                       "type": "string"
@@ -4624,6 +4681,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -4756,6 +4814,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "category": {
                       "nullable": true,
                       "type": "string"
@@ -5080,6 +5142,7 @@
                     "nextSessionStartsAt",
                     "createdAt",
                     "description",
+                    "houseRules",
                     "category",
                     "coverImageUrl",
                     "venueAddress",
@@ -5532,7 +5595,6 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                   },
                   "queueMode": {
-                    "default": "off",
                     "type": "string",
                     "enum": [
                       "off",
@@ -5540,7 +5602,6 @@
                     ]
                   },
                   "queueAdmitPerMinute": {
-                    "default": 600,
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100000
@@ -6469,23 +6530,19 @@
                     "maxLength": 1000
                   },
                   "maxPerOrder": {
-                    "default": 6,
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 20
                   },
                   "halfPriceEnabled": {
-                    "default": true,
                     "type": "boolean"
                   },
                   "sortOrder": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
                   },
                   "status": {
-                    "default": "active",
                     "type": "string",
                     "enum": [
                       "active",
@@ -8237,6 +8294,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -8474,6 +8535,7 @@
                     "minPriceCents",
                     "soldOut",
                     "description",
+                    "houseRules",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -8532,6 +8594,10 @@
                       "type": "string"
                     },
                     "slug": {
+                      "type": "string"
+                    },
+                    "instagramHandle": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "upcomingEventCount": {
@@ -8614,6 +8680,7 @@
                   "required": [
                     "name",
                     "slug",
+                    "instagramHandle",
                     "upcomingEventCount",
                     "events"
                   ],

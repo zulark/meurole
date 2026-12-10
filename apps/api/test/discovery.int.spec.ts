@@ -44,13 +44,33 @@ describe('descoberta de eventos', () => {
 
   it('abre o evento pelo slug e mostra o perfil da produtora', async () => {
     const city = uniqueCity();
-    const { published } = await organizer({ event: { city } });
+    const { owner, published } = await organizer({
+      event: { city, serviceFeeBasisPoints: 1000, houseRules: 'Entrada até 23h.' },
+    });
+    // PATCH parcial: muda só as normas e mantém a taxa que não foi enviada.
+    await api.expectStatus(
+      api.request(
+        owner,
+        'PATCH',
+        `/v1/organizations/${published.organizationId}/events/${published.eventId}`,
+        { houseRules: 'Entrada até 23h.\nProibido entrar de chinelo.' },
+      ),
+      200,
+    );
+    await api.expectStatus(
+      api.request(owner, 'PATCH', `/v1/organizations/${published.organizationId}`, {
+        instagramHandle: 'https://www.instagram.com/casa.de_shows/',
+      }),
+      200,
+    );
     const byId = await api.expectStatus(
       api.request(undefined, 'GET', `/v1/catalog/events/${published.eventId}`),
       200,
     );
     expect(byId.slug).toMatch(/^[a-z0-9-]+$/);
     expect(byId.sessions[0].queueMode).toBe('off');
+    expect(byId.houseRules).toBe('Entrada até 23h.\nProibido entrar de chinelo.');
+    expect(byId.serviceFeeBasisPoints).toBe(1000);
 
     const bySlug = await api.expectStatus(
       api.request(undefined, 'GET', `/v1/catalog/events/${byId.slug}`),
@@ -62,7 +82,11 @@ describe('descoberta de eventos', () => {
       api.request(undefined, 'GET', `/v1/catalog/organizers/${byId.organizationSlug}`),
       200,
     );
-    expect(profile).toMatchObject({ name: byId.organizationName, upcomingEventCount: 1 });
+    expect(profile).toMatchObject({
+      name: byId.organizationName,
+      instagramHandle: 'casa.de_shows',
+      upcomingEventCount: 1,
+    });
     expect(profile.events.map((event: { id: string }) => event.id)).toEqual([published.eventId]);
 
     await api.expectStatus(api.request(undefined, 'GET', '/v1/catalog/events/nao-existe-123'), 404);

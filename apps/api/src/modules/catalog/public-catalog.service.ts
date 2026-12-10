@@ -236,7 +236,12 @@ export class PublicCatalogService {
   async organizer(slug: string): Promise<PublicOrganizerDto> {
     return this.db.transaction(ANONYMOUS, async (transaction) => {
       const [organization] = await transaction
-        .select({ id: organizations.id, name: organizations.name, slug: organizations.slug })
+        .select({
+          id: organizations.id,
+          name: organizations.name,
+          slug: organizations.slug,
+          instagramHandle: organizations.instagramHandle,
+        })
         .from(organizations)
         .where(and(eq(organizations.slug, slug), eq(organizations.status, 'active')));
       if (!organization) throw notFound('organizer_not_found', 'Produtora não encontrada.');
@@ -247,6 +252,7 @@ export class PublicCatalogService {
       return {
         name: organization.name,
         slug: organization.slug,
+        instagramHandle: organization.instagramHandle,
         upcomingEventCount: total,
         events: items,
       };
@@ -285,6 +291,7 @@ export function toPublicEventDetail(
       publicTicketTypes.length > 0 &&
       publicTicketTypes.every((ticketType) => ticketType.ticketType.availability === 'sold_out'),
     description: event.description,
+    houseRules: event.houseRules,
     venueAddress: event.venueAddress,
     timezone: event.timezone,
     minimumAge: event.minimumAge,
