@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, pgSchema, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  date,
+  index,
+  pgSchema,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { app } from './app-schema.js';
 import { createdAtColumn, updatedAtColumn } from './columns.js';
 
@@ -20,6 +29,8 @@ export const users = app.table(
     cpfLastDigits: text(),
     phone: text(),
     birthDate: date({ mode: 'string' }),
+    // Conta excluída a pedido da pessoa: dados pessoais apagados, registros fiscais mantidos.
+    deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
