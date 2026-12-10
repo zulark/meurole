@@ -243,3 +243,204 @@
     display: none;
   }
 }
+
+/* ---------- Hero ---------- */
+
+/* Grão de papel impresso por cima da arte do destaque. */
+.hero-grao {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+
+/* No celular o texto termina num canhoto: recortes laterais na altura do picote. */
+@media (max-width: 767.98px) {
+  .hero-picote {
+    --altura-canhoto: 4.5rem;
+    mask:
+      radial-gradient(circle 9px at 0 calc(100% - var(--altura-canhoto)), #0000 98%, #000) left /
+        51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% calc(100% - var(--altura-canhoto)), #0000 98%, #000)
+        right / 51% 100% no-repeat;
+  }
+}
+
+/* Ingressos desenhados na arte: picote vertical com meia-lua em cima e embaixo. */
+.hero-ingresso {
+  mask:
+    radial-gradient(circle var(--raio-corte, 8px) at var(--corte-x, 72%) 0, #0000 98%, #000) top /
+      100% 51% no-repeat,
+    radial-gradient(circle var(--raio-corte, 8px) at var(--corte-x, 72%) 100%, #0000 98%, #000)
+      bottom / 100% 51% no-repeat;
+}
+
+/* Entrada do slide: o texto sobe em sequência, o cenário respira e a credencial balança no cordão. */
+.hero-slide[data-active='true'] .hero-entra {
+  animation: hero-entra 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(160ms + var(--ordem, 0) * 80ms);
+}
+
+@keyframes hero-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Fora do slide ativo o texto some aos poucos; ao arrastar, o próximo chega só com a arte. */
+.hero-slide[data-active='false'] :is(.hero-entra, .hero-escada > *) {
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+
+.hero-slide[data-active='true'] .hero-fundo {
+  animation: hero-respira 9s ease-out both;
+}
+
+@keyframes hero-respira {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+.hero-slide[data-active='true'] .hero-balanca {
+  transform-origin: 50% -6rem;
+  animation: hero-balanco 1.5s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+@media (min-width: 768px) {
+  .hero-slide[data-active='true'] .hero-pendurado {
+    transform-origin: 50% -6rem;
+    animation: hero-balanco 1.5s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+}
+
+@keyframes hero-balanco {
+  0% {
+    transform: rotate(-5deg);
+  }
+  25% {
+    transform: rotate(2.5deg);
+  }
+  50% {
+    transform: rotate(-1.2deg);
+  }
+  75% {
+    transform: rotate(0.4deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+/* Lotes entram um a um, do mais barato para o mais caro. */
+.hero-slide[data-active='true'] .hero-escada > * {
+  animation: hero-lote 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-slide[data-active='true'] .hero-escada > :nth-child(1) {
+  animation-delay: 250ms;
+}
+
+.hero-slide[data-active='true'] .hero-escada > :nth-child(2) {
+  animation-delay: 380ms;
+}
+
+.hero-slide[data-active='true'] .hero-escada > :nth-child(3) {
+  animation-delay: 510ms;
+}
+
+@keyframes hero-lote {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+/* Leitor da portaria passando pelo QR. */
+.hero-slide[data-active='true'] .hero-varredura {
+  animation: hero-varredura 1.8s ease-in-out 2 both;
+}
+
+@keyframes hero-varredura {
+  0%,
+  100% {
+    top: 50%;
+  }
+  25% {
+    top: 8%;
+  }
+  75% {
+    top: 92%;
+  }
+}
+
+/* O anel do QR termina a contagem e o código se renova enquanto o slide está na tela. */
+.hero-slide[data-active='true'] .hero-contagem {
+  animation: hero-contagem 7s linear forwards;
+}
+
+@keyframes hero-contagem {
+  0% {
+    stroke-dashoffset: 70;
+  }
+  80% {
+    stroke-dashoffset: 100;
+  }
+  80.01% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 5;
+  }
+}
+
+.hero-slide[data-active='true'] .hero-qr-antigo {
+  animation: hero-qr-sai 7s linear forwards;
+}
+
+.hero-slide[data-active='true'] .hero-qr-novo {
+  animation: hero-qr-entra 7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes hero-qr-sai {
+  0%,
+  79% {
+    opacity: 1;
+  }
+  82%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-qr-entra {
+  0%,
+  80% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  86%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide .hero-entra,
+  .hero-slide .hero-fundo,
+  .hero-slide .hero-balanca,
+  .hero-slide .hero-pendurado,
+  .hero-slide .hero-escada > *,
+  .hero-slide .hero-varredura,
+  .hero-slide .hero-contagem,
+  .hero-slide .hero-qr-antigo,
+  .hero-slide .hero-qr-novo {
+    animation: none !important;
+  }
+}
