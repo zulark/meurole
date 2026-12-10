@@ -17,7 +17,16 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  Share,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { MessageBox } from '@/components/message-box';
@@ -84,6 +93,32 @@ function SignedInAccount() {
     onSuccess: (updatedMe) => {
       setCpf('');
       queryClient.setQueryData(['me'], updatedMe);
+    },
+  });
+
+  const exportData = useMutation({
+    mutationFn: async () => {
+      const data = await unwrap(api.GET('/v1/me/data-export'));
+      await Share.share({
+        title: 'Meus dados no MeuRolê',
+        message: JSON.stringify(data, null, 2),
+      });
+    },
+  });
+
+  const [deletionOpen, setDeletionOpen] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState('');
+  const deleteAccount = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/me/deletion', { body: { confirmEmail: confirmEmail.trim().toLowerCase() } }),
+      ),
+    onSuccess: async () => {
+      await supabase.auth.signOut();
+      Alert.alert(
+        'Conta excluída',
+        'Apagamos seus dados pessoais. Pedidos e pagamentos ficam guardados sem identificar você, pelo prazo que a lei exige.',
+      );
     },
   });
 
@@ -233,6 +268,53 @@ function SignedInAccount() {
           </AppText>
           . Respondemos em até 15 dias.
         </AppText>
+      </View>
+
+      <View style={styles.card}>
+        <AppText variant="heading">Seus dados</AppText>
+        <AppText variant="caption" color={colors.grafiteSuave}>
+          Conta, consentimentos, pedidos, ingressos e reembolsos em formato JSON, para guardar ou
+          levar para outro serviço.
+        </AppText>
+        <MessageBox message={exportData.error ? errorMessageOf(exportData.error) : null} />
+        <Button
+          label="Exportar meus dados"
+          variant="secondary"
+          loading={exportData.isPending}
+          onPress={() => exportData.mutate()}
+        />
+        {deletionOpen ? (
+          <>
+            <AppText variant="bodyStrong" color={colors.alerta}>
+              Excluir conta
+            </AppText>
+            <AppText variant="caption" color={colors.grafiteSuave}>
+              Apagamos nome, CPF, celular, data de nascimento e e-mail. Pedidos e pagamentos ficam
+              guardados sem identificar você. Não dá para desfazer. Antes, resolva ingressos para
+              eventos futuros, pedidos aguardando pagamento e reembolsos em andamento.
+            </AppText>
+            <TextField
+              label="Digite seu e-mail para confirmar"
+              value={confirmEmail}
+              onChangeText={setConfirmEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholder={me.data.email}
+            />
+            <MessageBox
+              message={deleteAccount.error ? errorMessageOf(deleteAccount.error) : null}
+            />
+            <Button
+              label="Excluir minha conta"
+              variant="danger"
+              disabled={!confirmEmail.trim()}
+              loading={deleteAccount.isPending}
+              onPress={() => deleteAccount.mutate()}
+            />
+          </>
+        ) : (
+          <Button label="Excluir conta" variant="quiet" onPress={() => setDeletionOpen(true)} />
+        )}
       </View>
 
       <Button label="Sair da conta" variant="quiet" onPress={() => supabase.auth.signOut()} />
