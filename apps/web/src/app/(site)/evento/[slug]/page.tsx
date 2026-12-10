@@ -7,31 +7,37 @@ import {
 } from '@meurole/brand';
 import type { PublicEventDetailDto } from '@meurole/contracts';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { BigDate } from '@/components/big-date';
 import { EventGrid } from '@/components/site/event-card';
 import { EventCover } from '@/components/site/event-cover';
 import { FavoriteButton } from '@/components/site/favorite-button';
+import { BadgeSlot, Lanyard } from '@/components/site/lanyard';
 import { SectionHeading } from '@/components/site/section-heading';
 import { getPublicApi, request, requestOrNull } from '@/lib/api';
 import { getFavoriteIds } from '@/lib/favorites';
 import { getSessionUser } from '@/lib/session';
+import { OrganizerCard } from './organizer-card';
 import { ShareButton } from './share-button';
 import { TicketSelector } from './ticket-selector';
+import { VenueMap } from './venue-map';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REFERENCE_PATTERN = /^[a-z0-9-]{1,80}$/;
 
-async function loadEvent(eventId: string) {
-  if (!UUID_PATTERN.test(eventId)) return null;
+async function loadEvent(reference: string) {
+  if (!UUID_PATTERN.test(reference) && !REFERENCE_PATTERN.test(reference)) return null;
   const api = await getPublicApi();
-  return requestOrNull(api.GET('/v1/catalog/events/{eventId}', { params: { path: { eventId } } }));
+  return requestOrNull(
+    api.GET('/v1/catalog/events/{eventReference}', {
+      params: { path: { eventReference: reference } },
+    }),
+  );
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<'/evento/[eventId]'>): Promise<Metadata> {
-  const event = await loadEvent((await params).eventId);
+export async function generateMetadata({ params }: PageProps<'/evento/[slug]'>): Promise<Metadata> {
+  const event = await loadEvent((await params).slug);
   if (!event) return { title: 'Evento não encontrado' };
   const when = event.nextSessionStartsAt
     ? ` · ${formatSessionDate(event.nextSessionStartsAt, event.timezone)}`
@@ -39,11 +45,12 @@ export async function generateMetadata({
   return {
     title: event.title,
     description: `${event.venueName}, ${event.city}/${event.state}${when}`,
+    alternates: { canonical: `/evento/${event.slug}` },
     openGraph: event.coverImageUrl ? { images: [event.coverImageUrl] } : undefined,
   };
 }
 
-export default function EventPage({ params }: PageProps<'/evento/[eventId]'>) {
+export default function EventPage({ params }: PageProps<'/evento/[slug]'>) {
   return (
     <Suspense fallback={<EventSkeleton />}>
       <EventDetail params={params} />
@@ -51,12 +58,15 @@ export default function EventPage({ params }: PageProps<'/evento/[eventId]'>) {
   );
 }
 
-async function EventDetail({ params }: Pick<PageProps<'/evento/[eventId]'>, 'params'>) {
-  const event = await loadEvent((await params).eventId);
+async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params'>) {
+  const { slug } = await params;
+  const event = await loadEvent(slug);
   if (!event) notFound();
+  // Links antigos (pedidos, ingressos) usam o UUID; a URL pública é a do slug.
+  if (slug !== event.slug) permanentRedirect(`/evento/${event.slug}`);
 
   const publicApi = await getPublicApi();
-  const [user, favoriteIds, related] = await Promise.all([
+  const [user, favoriteIds, related, organizer] = await Promise.all([
     getSessionUser(),
     getFavoriteIds(),
     request(
@@ -64,54 +74,36 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[eventId]'>, 'par
         params: { query: { city: event.city, state: event.state, sort: 'popular', pageSize: 5 } },
       }),
     ),
+    requestOrNull(
+      publicApi.GET('/v1/catalog/organizers/{slug}', {
+        params: { path: { slug: event.organizationSlug } },
+      }),
+    ),
   ]);
   const signedIn = Boolean(user);
   const category = categoryLabel(event.category);
   const relatedEvents = related.items.filter((item) => item.id !== event.id).slice(0, 4);
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    [event.venueName, event.venueAddress, `${event.city} ${event.state}`]
-      .filter(Boolean)
-      .join(', '),
-  )}`;
+  const hasQueue = event.sessions.some((session) => session.queueMode === 'always');
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-8 sm:px-8 sm:py-12">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-12">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-cracha bg-areia shadow-cordao lg:sticky lg:top-24 lg:self-start">
-          <EventCover
-            title={event.title}
-            coverImageUrl={event.coverImageUrl}
-            sizes="(min-width: 1024px) 416px, 100vw"
-            priority
-          />
-        </div>
-
-        <div className="flex flex-col gap-8">
-          <header className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <AvailabilityTag event={event} />
-              {category ? (
-                <span className="font-mono text-xs font-semibold text-holofote-escuro uppercase">
-                  {category}
-                </span>
-              ) : null}
-            </div>
-            <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
-              {event.title}
-            </h1>
-            <p className="text-nevoa">Produzido por {event.organizationName}</p>
-            <div className="flex flex-wrap gap-2">
-              <FavoriteButton
-                eventId={event.id}
-                saved={favoriteIds.has(event.id)}
-                signedIn={signedIn}
-                variant="inline"
+    <main className="largura-site flex  flex-col gap-14 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8">
+      {/* No celular as colunas somem (contents) e a ordem (order-*) intercala: flier, nome, data, ingressos. */}
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <div className="order-1 flex flex-col items-center">
+            <Lanyard className="h-10" />
+            <div className="pendurado-entrada relative -mt-1 aspect-[4/5] w-full overflow-hidden rounded-cracha bg-areia shadow-cordao">
+              <EventCover
+                title={event.title}
+                coverImageUrl={event.coverImageUrl}
+                sizes="(min-width: 1024px) 416px, 100vw"
+                priority
               />
-              <ShareButton title={event.title} />
+              <BadgeSlot />
             </div>
-          </header>
+          </div>
 
-          <dl className="grid gap-4 rounded-cracha border border-linha bg-cracha p-5 sm:grid-cols-2">
+          <dl className="order-3 flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-5">
             <div className="flex items-center gap-4">
               <BigDate isoDate={event.nextSessionStartsAt} className="text-numero" />
               <div>
@@ -126,60 +118,104 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[eventId]'>, 'par
                 ) : null}
               </div>
             </div>
-            <div>
+            <div className="border-t border-linha pt-4">
               <dt className="text-xs font-semibold text-nevoa uppercase">Onde</dt>
               <dd className="font-semibold">{event.venueName}</dd>
               <dd className="text-sm text-nevoa">
                 {[event.venueAddress, `${event.city}/${event.state}`].filter(Boolean).join(' · ')}
               </dd>
-              <dd>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-bold text-holofote-escuro hover:underline"
-                >
-                  Abrir no mapa
-                </a>
-              </dd>
             </div>
           </dl>
 
-          <section className="flex flex-col gap-4" aria-labelledby="ingressos">
-            <h2 id="ingressos" className="font-display text-3xl font-extrabold tracking-apertado">
-              Ingressos
-            </h2>
+          {organizer ? (
+            <OrganizerCard className="order-6" organizer={organizer} currentEventId={event.id} />
+          ) : null}
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-8">
+          <header className="order-2 flex flex-col gap-4 lg:-mb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <AvailabilityTag event={event} />
+              {category ? (
+                <span className="font-mono text-xs font-semibold text-holofote-escuro uppercase">
+                  {category}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado text-balance sm:text-5xl">
+              {event.title}
+            </h1>
+            <div className="flex flex-wrap gap-2">
+              <FavoriteButton
+                eventId={event.id}
+                saved={favoriteIds.has(event.id)}
+                signedIn={signedIn}
+                variant="inline"
+              />
+              <ShareButton title={event.title} />
+            </div>
+          </header>
+          <section className="order-4 flex flex-col gap-5" aria-labelledby="ingressos">
+            <div className="flex flex-col gap-2">
+              <h2 id="ingressos" className="font-display text-3xl font-extrabold tracking-apertado">
+                Ingressos
+              </h2>
+              {hasQueue ? (
+                <div className="flex items-start gap-3 rounded-2xl border border-holofote/40 bg-holofote-claro p-4">
+                  <span
+                    className="mt-1.5 size-2.5 shrink-0 animate-pulse rounded-full bg-holofote"
+                    aria-hidden="true"
+                  />
+                  <p className="text-sm">
+                    <strong>Venda com fila virtual.</strong> Quando você tentar comprar, entra numa
+                    fila e compra na sua vez, sem precisar atualizar a página. A fila protege contra
+                    robôs e garante a ordem de chegada.
+                  </p>
+                </div>
+              ) : null}
+            </div>
             <TicketSelector event={event} signedIn={signedIn} />
           </section>
 
           {event.description ? (
-            <section className="flex flex-col gap-3" aria-labelledby="sobre">
+            <section className="order-5 flex flex-col gap-3" aria-labelledby="sobre">
               <h2 id="sobre" className="font-display text-3xl font-extrabold tracking-apertado">
                 Sobre o evento
               </h2>
-              <p className="whitespace-pre-line text-grafite-suave">{event.description}</p>
+              <p className="text-lg leading-relaxed whitespace-pre-line text-grafite-suave">
+                {event.description}
+              </p>
             </section>
           ) : null}
-
-          <section className="flex flex-col gap-4" aria-labelledby="antes-de-ir">
-            <h2 id="antes-de-ir" className="font-display text-3xl font-extrabold tracking-apertado">
-              Antes de ir
-            </h2>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              {policiesOf(event).map((policy) => (
-                <div key={policy.title} className="rounded-2xl bg-areia p-4">
-                  <dt className="font-semibold">{policy.title}</dt>
-                  {policy.lines.map((line) => (
-                    <dd key={line} className="mt-1 text-sm text-grafite-suave">
-                      {line}
-                    </dd>
-                  ))}
-                </div>
-              ))}
-            </dl>
-          </section>
         </div>
       </div>
+
+      <VenueMap
+        venueName={event.venueName}
+        address={
+          // Busca pelo endereço: o nome do local nem sempre existe no Google.
+          event.venueAddress
+            ? `${event.venueAddress.replace(/ · /g, ', ')}, ${event.city} - ${event.state}`
+            : `${event.venueName}, ${event.city} - ${event.state}`
+        }
+      />
+
+      <section
+        className="flex flex-col gap-6 border-t border-linha pt-10"
+        aria-labelledby="antes-de-ir"
+      >
+        <h2 id="antes-de-ir" className="font-display text-2xl font-extrabold tracking-apertado">
+          Antes de ir
+        </h2>
+        <div className="grid gap-x-12 gap-y-6 text-sm leading-relaxed text-grafite-suave sm:grid-cols-2">
+          {policiesOf(event).map((policy) => (
+            <div key={policy.title}>
+              <h3 className="mb-1 font-semibold text-grafite">{policy.title}</h3>
+              <p>{policy.lines.join(' ')}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {relatedEvents.length > 0 ? (
         <section className="flex flex-col gap-6">
@@ -273,7 +309,7 @@ function policiesOf(event: PublicEventDetailDto) {
 function EventSkeleton() {
   return (
     <div
-      className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[26rem_1fr]"
+      className="largura-site grid  gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[26rem_1fr] lg:gap-8"
       aria-busy="true"
     >
       <div className="aspect-[4/5] animate-pulse rounded-cracha bg-areia" />

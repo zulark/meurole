@@ -143,7 +143,7 @@ export function TicketSelector({
       <p className="rounded-2xl bg-areia p-5 text-nevoa">Este evento não tem sessões futuras.</p>
     );
 
-  const loginHref = `/entrar?next=${encodeURIComponent(`/evento/${event.id}`)}`;
+  const loginHref = `/entrar?next=${encodeURIComponent(`/evento/${event.slug}`)}`;
 
   return (
     <div className="flex flex-col gap-5">
@@ -350,7 +350,7 @@ export function TicketSelector({
         </div>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-5 flex items-center justify-between gap-4 border-t border-linha bg-camarim/95 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:rounded-2xl sm:border sm:bg-cracha">
+      <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-4 border-t border-linha bg-camarim/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:rounded-2xl sm:border sm:bg-cracha">
         <div className="flex flex-col">
           <span className="text-xs text-nevoa">
             {selectedLines.length > 0
