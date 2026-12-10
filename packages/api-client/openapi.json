@@ -170,12 +170,39 @@
                         "birthDate"
                       ],
                       "additionalProperties": false
+                    },
+                    "legal": {
+                      "type": "object",
+                      "properties": {
+                        "termsOfUseVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "privacyPolicyVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "marketing": {
+                          "type": "boolean"
+                        },
+                        "acceptanceRequired": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "termsOfUseVersion",
+                        "privacyPolicyVersion",
+                        "marketing",
+                        "acceptanceRequired"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
                     "email",
-                    "profile"
+                    "profile",
+                    "legal"
                   ],
                   "additionalProperties": false
                 }
@@ -273,12 +300,39 @@
                         "birthDate"
                       ],
                       "additionalProperties": false
+                    },
+                    "legal": {
+                      "type": "object",
+                      "properties": {
+                        "termsOfUseVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "privacyPolicyVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "marketing": {
+                          "type": "boolean"
+                        },
+                        "acceptanceRequired": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "termsOfUseVersion",
+                        "privacyPolicyVersion",
+                        "marketing",
+                        "acceptanceRequired"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "id",
                     "email",
-                    "profile"
+                    "profile",
+                    "legal"
                   ],
                   "additionalProperties": false
                 }
@@ -291,6 +345,239 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/consents": {
+      "post": {
+        "operationId": "MeController_recordConsents",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "dashboard",
+                      "mobile"
+                    ]
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "purpose": {
+                          "type": "string",
+                          "enum": [
+                            "terms_of_use",
+                            "privacy_policy",
+                            "marketing"
+                          ]
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "granted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "purpose",
+                        "version",
+                        "granted"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "source",
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registra aceite dos termos e da política, ou dá/retira o consentimento de marketing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "profile": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "fullName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "cpfMasked": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "phone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "birthDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fullName",
+                        "cpfMasked",
+                        "phone",
+                        "birthDate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "legal": {
+                      "type": "object",
+                      "properties": {
+                        "termsOfUseVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "privacyPolicyVersion": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "marketing": {
+                          "type": "boolean"
+                        },
+                        "acceptanceRequired": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "termsOfUseVersion",
+                        "privacyPolicyVersion",
+                        "marketing",
+                        "acceptanceRequired"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "profile",
+                    "legal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão aceita não é a vigente (legal_version_outdated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Termos ou política recusados com a conta ativa (consent_not_revocable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "MeController_listConsents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Histórico de aceites e consentimentos, do mais recente ao mais antigo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "purpose": {
+                        "type": "string",
+                        "enum": [
+                          "terms_of_use",
+                          "privacy_policy",
+                          "marketing"
+                        ]
+                      },
+                      "version": {
+                        "type": "string"
+                      },
+                      "granted": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "dashboard",
+                          "mobile"
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "purpose",
+                      "version",
+                      "granted",
+                      "source",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               }
             }
@@ -327,7 +614,8 @@
                   }
                 },
                 "required": [
-                  "name"
+                  "name",
+                  "document"
                 ]
               }
             }

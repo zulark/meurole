@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeController_listConsents"];
+        put?: never;
+        post: operations["MeController_recordConsents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/organizations": {
         parameters: {
             query?: never;
@@ -833,6 +849,12 @@ export interface operations {
                             phone: string | null;
                             birthDate: string | null;
                         } | null;
+                        legal: {
+                            termsOfUseVersion: string | null;
+                            privacyPolicyVersion: string | null;
+                            marketing: boolean;
+                            acceptanceRequired: boolean;
+                        };
                     };
                 };
             };
@@ -872,11 +894,112 @@ export interface operations {
                             phone: string | null;
                             birthDate: string | null;
                         } | null;
+                        legal: {
+                            termsOfUseVersion: string | null;
+                            privacyPolicyVersion: string | null;
+                            marketing: boolean;
+                            acceptanceRequired: boolean;
+                        };
                     };
                 };
             };
             /** @description CPF já vinculado a outra conta (cpf_already_registered). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    MeController_listConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Histórico de aceites e consentimentos, do mais recente ao mais antigo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        purpose: "terms_of_use" | "privacy_policy" | "marketing";
+                        version: string;
+                        granted: boolean;
+                        /** @enum {string} */
+                        source: "dashboard" | "mobile";
+                        createdAt: string;
+                    }[];
+                };
+            };
+        };
+    };
+    MeController_recordConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    source: "dashboard" | "mobile";
+                    items: {
+                        /** @enum {string} */
+                        purpose: "terms_of_use" | "privacy_policy" | "marketing";
+                        version: string;
+                        granted: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Registra aceite dos termos e da política, ou dá/retira o consentimento de marketing. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        email: string;
+                        profile: {
+                            fullName: string | null;
+                            cpfMasked: string | null;
+                            phone: string | null;
+                            birthDate: string | null;
+                        } | null;
+                        legal: {
+                            termsOfUseVersion: string | null;
+                            privacyPolicyVersion: string | null;
+                            marketing: boolean;
+                            acceptanceRequired: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description A versão aceita não é a vigente (legal_version_outdated). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Termos ou política recusados com a conta ativa (consent_not_revocable). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -928,7 +1051,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    document?: string;
+                    document: string;
                 };
             };
         };

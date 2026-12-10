@@ -20,7 +20,10 @@ async function request(
 }
 
 async function createOrganization(owner: TestUser, name = 'Produtora Teste') {
-  const response = await request(owner, 'POST', '/v1/organizations', { name });
+  const response = await request(owner, 'POST', '/v1/organizations', {
+    name,
+    document: '12.ABC.345/01DE-35',
+  });
   expect(response.statusCode).toBe(201);
   return response.json() as { id: string; slug: string; role: string };
 }
@@ -42,7 +45,17 @@ describe('perfil', () => {
     const user = await testApp.createUser();
     const response = await request(user, 'GET', '/v1/me');
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ id: user.id, email: user.email, profile: null });
+    expect(response.json()).toEqual({
+      id: user.id,
+      email: user.email,
+      profile: null,
+      legal: {
+        termsOfUseVersion: null,
+        privacyPolicyVersion: null,
+        marketing: false,
+        acceptanceRequired: true,
+      },
+    });
   });
 
   it('PUT /v1/me/profile grava o CPF criptografado e devolve mascarado', async () => {
@@ -209,5 +222,90 @@ describe('empresas', () => {
     expect(leave.statusCode).toBe(204);
     const afterLeaving = await request(coOwner, 'GET', `/v1/organizations/${organization.id}`);
     expect(afterLeaving.statusCode).toBe(404);
+  });
+});
+
+describe('consentimentos (LGPD)', () => {
+  const versions = { termsOfUse: '2026-12-09', privacyPolicy: '2026-12-09' };
+
+  it('registra o aceite vigente, liga e desliga marketing e guarda o histórico', async () => {
+    const user = await testApp.createUser();
+    const accepted = await request(user, 'POST', '/v1/me/consents', {
+      source: 'dashboard',
+      items: [
+        { purpose: 'terms_of_use', version: versions.termsOfUse, granted: true },
+        { purpose: 'privacy_policy', version: versions.privacyPolicy, granted: true },
+        { purpose: 'marketing', version: versions.privacyPolicy, granted: true },
+      ],
+    });
+    expect(accepted.statusCode).toBe(201);
+    expect(accepted.json().legal).toEqual({
+      termsOfUseVersion: versions.termsOfUse,
+      privacyPolicyVersion: versions.privacyPolicy,
+      marketing: true,
+      acceptanceRequired: false,
+    });
+
+    const revoked = await request(user, 'POST', '/v1/me/consents', {
+      source: 'mobile',
+      items: [{ purpose: 'marketing', version: versions.privacyPolicy, granted: false }],
+    });
+    expect(revoked.json().legal.marketing).toBe(false);
+
+    const history = await request(user, 'GET', '/v1/me/consents');
+    expect(history.json()).toHaveLength(4);
+    expect(history.json()[0]).toMatchObject({
+      purpose: 'marketing',
+      granted: false,
+      source: 'mobile',
+    });
+  });
+
+  it('recusa versão antiga e recusa dos termos com a conta ativa', async () => {
+    const user = await testApp.createUser();
+    const outdated = await request(user, 'POST', '/v1/me/consents', {
+      source: 'mobile',
+      items: [{ purpose: 'terms_of_use', version: '2020-01-01', granted: true }],
+    });
+    expect(outdated.statusCode).toBe(409);
+    expect(outdated.json().code).toBe('legal_version_outdated');
+
+    const refused = await request(user, 'POST', '/v1/me/consents', {
+      source: 'mobile',
+      items: [{ purpose: 'privacy_policy', version: versions.privacyPolicy, granted: false }],
+    });
+    expect(refused.statusCode).toBe(422);
+  });
+
+  it('um usuário não lê nem grava o consentimento de outro', async () => {
+    const owner = await testApp.createUser();
+    const intruder = await testApp.createUser();
+    await request(owner, 'POST', '/v1/me/consents', {
+      source: 'mobile',
+      items: [{ purpose: 'marketing', version: versions.privacyPolicy, granted: true }],
+    });
+    const intruderHistory = await request(intruder, 'GET', '/v1/me/consents');
+    expect(intruderHistory.json()).toEqual([]);
+  });
+});
+
+describe('CNPJ da empresa', () => {
+  it('é obrigatório e validado, inclusive no formato alfanumérico', async () => {
+    const owner = await testApp.createUser();
+    const missing = await request(owner, 'POST', '/v1/organizations', { name: 'Sem CNPJ' });
+    expect(missing.statusCode).toBe(400);
+
+    const invalid = await request(owner, 'POST', '/v1/organizations', {
+      name: 'CNPJ errado',
+      document: '11.222.333/0001-80',
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const alphanumeric = await request(owner, 'POST', '/v1/organizations', {
+      name: 'CNPJ novo',
+      document: '12.abc.345/01de-35',
+    });
+    expect(alphanumeric.statusCode).toBe(201);
+    expect(alphanumeric.json().document).toBe('12ABC34501DE35');
   });
 });

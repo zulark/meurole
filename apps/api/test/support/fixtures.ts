@@ -52,7 +52,10 @@ export function createCatalogFixtures(testApp: TestApp) {
 
   const createOrganization = async (owner: TestUser): Promise<string> => {
     const organization = await expectStatus(
-      request(owner, 'POST', '/v1/organizations', { name: 'Casa de Shows' }),
+      request(owner, 'POST', '/v1/organizations', {
+        name: 'Casa de Shows',
+        document: '11.222.333/0001-81',
+      }),
       201,
     );
     return organization.id;

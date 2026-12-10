@@ -1,9 +1,13 @@
-import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  consentRecordSchema,
   meSchema,
+  recordConsentsSchema,
   updateProfileSchema,
+  type ConsentRecordDto,
   type Me,
+  type RecordConsentsInput,
   type UpdateProfileInput,
 } from '@meurole/contracts';
 import { CurrentUser } from '../../platform/auth/decorators.js';
@@ -37,5 +41,31 @@ export class MeController {
     @Body(new ZodValidationPipe(updateProfileSchema)) input: UpdateProfileInput,
   ): Promise<Me> {
     return this.identity.updateProfile(user, input);
+  }
+
+  @Post('consents')
+  @ApiZodBody(recordConsentsSchema)
+  @ApiZodResponse(
+    201,
+    meSchema,
+    'Registra aceite dos termos e da política, ou dá/retira o consentimento de marketing.',
+  )
+  @ApiErrorResponse(409, 'A versão aceita não é a vigente (legal_version_outdated).')
+  @ApiErrorResponse(422, 'Termos ou política recusados com a conta ativa (consent_not_revocable).')
+  recordConsents(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(recordConsentsSchema)) input: RecordConsentsInput,
+  ): Promise<Me> {
+    return this.identity.recordConsents(user, input);
+  }
+
+  @Get('consents')
+  @ApiZodResponse(
+    200,
+    consentRecordSchema.array(),
+    'Histórico de aceites e consentimentos, do mais recente ao mais antigo.',
+  )
+  listConsents(@CurrentUser() user: AuthUser): Promise<ConsentRecordDto[]> {
+    return this.identity.listConsents(user);
   }
 }
