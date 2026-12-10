@@ -19,7 +19,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export default function TicketPage({ params }: PageProps<'/ingressos/[ticketId]'>) {
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-5 py-10">
+    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
       <Suspense fallback={<div className="h-[36rem] animate-pulse rounded-cracha bg-areia" />}>
         <Credential params={params} />
       </Suspense>

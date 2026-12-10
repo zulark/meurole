@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Favoritos' };
 
 export default function FavoritesPage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8">
+    <main className="largura-site flex  flex-col gap-8 px-4 py-10 sm:px-6">
       <h1 className="font-display text-titulo font-extrabold tracking-apertado">Favoritos</h1>
       <Suspense fallback={<CatalogSkeleton />}>
         <FavoriteList />

@@ -83,7 +83,7 @@ async function EventsListing({ searchParams }: Pick<PageProps<'/eventos'>, 'sear
       : 'Todos os eventos';
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8">
+    <main className="largura-site flex  flex-col gap-8 px-4 py-10 sm:px-6">
       <section className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="font-display text-4xl font-extrabold tracking-apertado">{heading}</h1>

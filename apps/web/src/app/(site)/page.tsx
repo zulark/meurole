@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CatalogSkeleton } from '@/components/site/catalog-skeleton';
-import { CategoryChips } from '@/components/site/category-chips';
+import { CategoryTiles } from '@/components/site/category-tiles';
 import { DayTimeline } from '@/components/site/day-timeline';
 import { EventGrid, EventRail } from '@/components/site/event-card';
+import { FeaturedCarousel } from '@/components/site/featured-carousel';
+import { Marquee } from '@/components/site/marquee';
+import { TicketPromo } from '@/components/site/ticket-promo';
 import { SectionHeading } from '@/components/site/section-heading';
 import { buttonClasses } from '@/components/button-classes';
 import { getApi, getPublicApi, request } from '@/lib/api';
@@ -29,7 +32,7 @@ async function Home() {
   const [popular, upcoming, days, favoriteIds, suggestions] = await Promise.all([
     request(
       publicApi.GET('/v1/catalog/events', {
-        params: { query: { ...location, sort: 'popular', pageSize: 8 } },
+        params: { query: { ...location, sort: 'popular', pageSize: 5 } },
       }),
     ),
     request(
@@ -48,16 +51,19 @@ async function Home() {
   const signedIn = Boolean(user);
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-10 sm:px-8">
+    <main className="largura-site flex  flex-col gap-12 px-4 py-10 sm:px-6">
       <section className="flex flex-col gap-6">
         <h1 className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-4xl leading-tight font-extrabold tracking-apertado sm:text-titulo">
           <span>O que fazer em</span>
           <span className="text-holofote-escuro">{locationLabel(selected)}</span>
         </h1>
-        <CategoryChips
-          selected={null}
-          hrefFor={(category) => eventsHref({ categoria: category })}
-        />
+        <FeaturedCarousel events={popular.items} />
+      </section>
+
+      <Marquee events={upcoming.items} />
+
+      <section className="flex flex-col gap-5">
+        <SectionHeading title="Escolha o dia" href="/eventos" />
         <DayTimeline
           days={days}
           selectedDate={null}
@@ -80,23 +86,17 @@ async function Home() {
         </section>
       ) : null}
 
-      {popular.items.length > 0 ? (
-        <section className="flex flex-col gap-6">
-          <SectionHeading
-            title="Em alta"
-            description="Os que mais estão vendendo."
-            href={eventsHref({})}
-          />
-          <EventRail events={popular.items} favoriteIds={favoriteIds} signedIn={signedIn} />
-        </section>
-      ) : null}
-
       {suggestions.length > 0 ? (
         <section className="flex flex-col gap-6">
           <SectionHeading title="Para você" description="Pelo que você salvou e comprou." />
           <EventRail events={suggestions} favoriteIds={favoriteIds} signedIn={signedIn} />
         </section>
       ) : null}
+
+      <section className="flex flex-col gap-6">
+        <SectionHeading title="Por tipo de evento" />
+        <CategoryTiles />
+      </section>
 
       {upcoming.items.length > 0 ? (
         <section className="flex flex-col gap-6">
@@ -105,19 +105,7 @@ async function Home() {
         </section>
       ) : null}
 
-      <section className="flex flex-col items-start gap-4 overflow-hidden rounded-cracha bg-cortina p-8 text-papel sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl font-extrabold tracking-apertado">
-            Produz eventos?
-          </h2>
-          <p className="text-papel/75">
-            Venda com fila virtual, lotes, pré-venda e controle de entrada pelo celular.
-          </p>
-        </div>
-        <Link href="/entrar/empresa" className={buttonClasses('primary')}>
-          Acessar o painel
-        </Link>
-      </section>
+      <TicketPromo />
     </main>
   );
 }

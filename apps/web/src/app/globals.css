@@ -55,6 +55,13 @@
   }
 }
 
+/* Largura do conteúdo do site: 70% da tela em monitores grandes, nunca menos que 72rem. */
+@utility largura-site {
+  width: 100%;
+  max-width: max(72rem, 70vw);
+  margin-inline: auto;
+}
+
 /* Tema escuro (padrão): só os tons neutros e os textos coloridos mudam; laranja, verde e vermelho de fundo ficam. */
 @layer base {
   :root[data-theme='dark'] {
@@ -99,5 +106,140 @@
       animation-duration: 1ms !important;
       transition-duration: 1ms !important;
     }
+  }
+}
+
+/* Mapa do Google não tem tema escuro no embed: inverte as cores e devolve o matiz. */
+:root[data-theme='dark'] .map-frame {
+  filter: invert(0.9) hue-rotate(180deg) saturate(0.8) brightness(0.95);
+}
+
+/* ---------- Identidade: cordão, ingresso, letreiro ---------- */
+
+/* Fita do cordão: listras tecidas em laranja, como as de crachá de bastidor. */
+.cordao {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 6px, rgb(20 20 22 / 0.22) 6px 8px),
+    linear-gradient(
+      90deg,
+      var(--color-holofote-escuro) 0 3px,
+      var(--color-holofote) 3px calc(100% - 3px),
+      var(--color-holofote-escuro) calc(100% - 3px)
+    );
+}
+
+/* Ao entrar no slide, o flier balança no clipe e assenta. */
+.destaque[data-active='true'] .pendurado {
+  transform-origin: 50% -1.5rem;
+  animation: balanco 1.4s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+@keyframes balanco {
+  0% {
+    transform: rotate(-7deg);
+  }
+  35% {
+    transform: rotate(4deg);
+  }
+  60% {
+    transform: rotate(-2deg);
+  }
+  80% {
+    transform: rotate(0.8deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+/* Na página do evento o flier é largo: o balanço é mais curto para não sair da tela. */
+.pendurado-entrada {
+  transform-origin: 50% -1.5rem;
+  animation: balanco-curto 1.2s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+@keyframes balanco-curto {
+  0% {
+    transform: rotate(-2.5deg);
+  }
+  40% {
+    transform: rotate(1.4deg);
+  }
+  70% {
+    transform: rotate(-0.6deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+.carrossel-progresso {
+  animation: progresso 7s linear forwards;
+}
+
+@keyframes progresso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Número só de contorno, para o ranking. */
+.numero-vazado {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-nevoa);
+}
+
+.letreiro-trilha {
+  animation: letreiro linear infinite;
+}
+
+.letreiro:hover .letreiro-trilha,
+.letreiro:focus-within .letreiro-trilha {
+  animation-play-state: paused;
+}
+
+@keyframes letreiro {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Recorte de ingresso: meia-lua dos dois lados na linha do picote (vertical no celular, horizontal no desktop). */
+.ingresso {
+  --raio-corte: 14px;
+  mask:
+    radial-gradient(circle var(--raio-corte) at 0 var(--corte-y, 70%), #0000 98%, #000) left / 51%
+      100% no-repeat,
+    radial-gradient(circle var(--raio-corte) at 100% var(--corte-y, 70%), #0000 98%, #000) right /
+      51% 100% no-repeat;
+}
+
+@media (min-width: 768px) {
+  .ingresso {
+    mask:
+      radial-gradient(circle var(--raio-corte) at var(--corte-x, 72%) 0, #0000 98%, #000) top / 100%
+        51% no-repeat,
+      radial-gradient(circle var(--raio-corte) at var(--corte-x, 72%) 100%, #0000 98%, #000)
+        bottom / 100% 51% no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letreiro-trilha,
+  .carrossel-progresso,
+  .pendurado-entrada,
+  .destaque[data-active='true'] .pendurado {
+    animation: none !important;
+  }
+
+  .letreiro {
+    overflow-x: auto;
+  }
+
+  .carrossel-pausa {
+    display: none;
   }
 }

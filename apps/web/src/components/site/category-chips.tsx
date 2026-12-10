@@ -16,7 +16,7 @@ export function CategoryChips({
         : 'border-linha bg-cracha hover:border-grafite'
     }`;
   return (
-    <nav aria-label="Categorias" className="-mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+    <nav aria-label="Categorias" className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
       <ul className="flex gap-2 pb-1">
         <li>
           <Link href={hrefFor(null)} className={chip(selected === null)}>

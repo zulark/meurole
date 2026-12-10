@@ -26,7 +26,7 @@ export function DayTimeline({
   const dates =
     selectedDate && !upcoming.includes(selectedDate) ? [selectedDate, ...upcoming] : upcoming;
   return (
-    <div className="-mx-5 flex items-start gap-2 pl-5 sm:-mx-8 sm:pl-8">
+    <div className="-mx-4 flex items-start gap-2 pl-4 sm:-mx-6 sm:pl-6">
       <DatePicker
         today={localDateKey(new Date())}
         selectedDate={selectedDate}

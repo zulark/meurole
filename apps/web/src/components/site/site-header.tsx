@@ -10,7 +10,7 @@ import { getSessionUser } from '@/lib/session';
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-linha bg-camarim/90 backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-8">
+      <div className="largura-site flex min-h-16  flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
         <Link href="/" aria-label="Início">
           <Wordmark />
         </Link>

@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Meus ingressos' };
 
 export default function TicketsPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-10 sm:px-8">
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6">
       <h1 className="font-display text-titulo font-extrabold tracking-apertado">Meus ingressos</h1>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-cracha bg-areia" />}>
         <TicketList />

@@ -32,7 +32,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export default function OrderPage({ params }: PageProps<'/pedido/[orderId]'>) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-10 sm:px-8">
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<div className="h-96 animate-pulse rounded-cracha bg-areia" />}>
         <OrderDetail params={params} />
       </Suspense>

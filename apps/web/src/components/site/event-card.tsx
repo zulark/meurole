@@ -47,7 +47,7 @@ export function EventCard({
           </span>
         ) : null}
         <h3 className="line-clamp-2 font-display text-lg leading-tight font-extrabold tracking-apertado">
-          <Link href={`/evento/${event.id}`} className="after:absolute after:inset-0">
+          <Link href={`/evento/${event.slug}`} className="after:absolute after:inset-0">
             {event.title}
           </Link>
         </h3>
@@ -76,7 +76,7 @@ export function EventGrid({
   signedIn: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {events.map((event) => (
         <EventCard
           key={event.id}
@@ -99,7 +99,7 @@ export function EventRail({
   signedIn: boolean;
 }) {
   return (
-    <div className="-mx-5 flex snap-x scroll-px-5 gap-5 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:scroll-px-8 sm:px-8">
+    <div className="-mx-4 flex snap-x scroll-px-4 gap-5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6">
       {events.map((event) => (
         <div key={event.id} className="w-64 shrink-0 snap-start sm:w-72">
           <EventCard event={event} saved={favoriteIds.has(event.id)} signedIn={signedIn} />
