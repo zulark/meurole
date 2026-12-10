@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { date, index, pgSchema, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, index, pgSchema, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { app } from './app-schema.js';
 import { createdAtColumn, updatedAtColumn } from './columns.js';
 
@@ -28,5 +28,33 @@ export const users = app.table(
       .on(table.cpfHash)
       .where(sql`${table.cpfHash} is not null`),
     index('users_email_idx').on(table.email),
+  ],
+);
+
+export const consentPurposeEnum = app.enum('consent_purpose', [
+  'terms_of_use',
+  'privacy_policy',
+  'marketing',
+]);
+
+export const consentSourceEnum = app.enum('consent_source', ['dashboard', 'mobile']);
+
+// Prova de aceite e de consentimento (LGPD, art. 8º): só recebe inserções.
+// Revogar é inserir uma linha com granted = false; o estado vigente é a linha mais recente.
+export const userConsents = app.table(
+  'user_consents',
+  {
+    id: uuid().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: consentPurposeEnum().notNull(),
+    version: text().notNull(),
+    granted: boolean().notNull(),
+    source: consentSourceEnum().notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    index('user_consents_user_purpose_idx').on(table.userId, table.purpose, table.createdAt),
   ],
 );

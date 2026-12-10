@@ -64,6 +64,20 @@
       "when": 1796852445595,
       "tag": "0008_refunds_security",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796861571986,
+      "tag": "0009_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796861575661,
+      "tag": "0010_consents_security",
+      "breakpoints": true
     }
   ]
 }
