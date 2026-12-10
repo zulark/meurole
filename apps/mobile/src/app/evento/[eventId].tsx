@@ -45,7 +45,11 @@ export default function EventScreen() {
   const event = useQuery({
     queryKey: ['catalog-event', eventId],
     queryFn: () =>
-      unwrap(api.GET('/v1/catalog/events/{eventId}', { params: { path: { eventId } } })),
+      unwrap(
+        api.GET('/v1/catalog/events/{eventReference}', {
+          params: { path: { eventReference: eventId } },
+        }),
+      ),
   });
 
   const sessions = useMemo(
