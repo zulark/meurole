@@ -41,6 +41,11 @@ export const envSchema = z.object({
 
   SWAGGER_ENABLED: booleanFromString.optional(),
 
+  // Padrão: ligado fora dos testes.
+  RATE_LIMIT_ENABLED: booleanFromString.optional(),
+  // Segredo compartilhado com o site, que repassa o IP do visitante nas chamadas feitas pelo servidor.
+  INTERNAL_API_TOKEN: z.string().min(32).optional(),
+
   DATA_ENCRYPTION_KEY: base64Key32Bytes,
   DATA_HASH_KEY: base64Key32Bytes,
 

@@ -10,6 +10,7 @@ import { ConfigModule } from './platform/config/config.module.js';
 import { DbModule } from './platform/db/db.module.js';
 import { HealthModule } from './platform/health/health.module.js';
 import { LoggingModule } from './platform/logging/logging.module.js';
+import { RateLimitModule } from './platform/rate-limit/rate-limit.module.js';
 import { RedisModule } from './platform/redis/redis.module.js';
 import { SecurityModule } from './platform/security/security.module.js';
 
@@ -21,6 +22,7 @@ import { SecurityModule } from './platform/security/security.module.js';
     RedisModule,
     SecurityModule,
     AuthModule,
+    RateLimitModule,
     HealthModule,
     IdentityModule,
     OrganizationsModule,
