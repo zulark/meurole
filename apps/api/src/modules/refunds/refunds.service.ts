@@ -10,6 +10,8 @@ import {
   eventSessions,
   events,
   lots,
+  membershipPlans,
+  memberships,
   newId,
   orderItems,
   orders,
@@ -296,10 +298,18 @@ export class RefundsService {
     now: Date,
   ): Promise<{ order: OrderRow; quote: RefundQuoteDto }> {
     const [row] = await transaction
-      .select({ order: orders, event: events, sessionStartsAt: eventSessions.startsAt })
+      .select({
+        order: orders,
+        event: events,
+        sessionStartsAt: eventSessions.startsAt,
+        memberExtendedRefund: membershipPlans.extendedRefund,
+      })
       .from(orders)
       .innerJoin(events, eq(events.id, orders.eventId))
       .innerJoin(eventSessions, eq(eventSessions.id, orders.sessionId))
+      // Assinatura usada no pedido; o prazo estendido segue o plano atual dela (Mais).
+      .leftJoin(memberships, eq(memberships.id, orders.membershipId))
+      .leftJoin(membershipPlans, eq(membershipPlans.id, memberships.planId))
       .where(and(eq(orders.id, orderId), eq(orders.userId, user.id)));
     if (!row) throw notFound('order_not_found', 'Pedido não encontrado.');
     const { order, event } = row;
@@ -345,6 +355,8 @@ export class RefundsService {
         retentionBasisPoints: event.refundRetentionBasisPoints,
         feeRefundable: event.refundFeeRefundable,
         autoApprove: event.refundAutoApprove,
+        memberOrder: order.membershipId !== null,
+        memberDeadlineHours: row.memberExtendedRefund ? event.memberRefundDeadlineHours : null,
       },
       items: refundableItems,
       paidAt: order.paidAt,

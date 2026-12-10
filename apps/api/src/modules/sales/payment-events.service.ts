@@ -21,9 +21,12 @@ import {
 import {
   ALL_SUBJECTS,
   halfPriceCountOf,
+  memberQuotaUsageOf,
   QUOTA_SCOPES,
   quantityByLot,
+  type OrderItemRow,
   type OrderRow,
+  type QuotaUsage,
 } from './reservations.js';
 import { settleRefund } from '../refunds/refund-settlement.js';
 import { releaseReservation } from './reservations.js';
@@ -153,7 +156,11 @@ export class PaymentEventsService {
       .for('update');
     if (!order) return 'ignored';
     const items = await transaction
-      .select({ lotId: orderItems.lotId, priceVariant: orderItems.priceVariant })
+      .select({
+        lotId: orderItems.lotId,
+        priceVariant: orderItems.priceVariant,
+        feeDiscountKind: orderItems.feeDiscountKind,
+      })
       .from(orderItems)
       .where(eq(orderItems.orderId, order.id));
 
@@ -206,7 +213,7 @@ export class PaymentEventsService {
   private async handleLatePayment(
     transaction: DbTransaction,
     order: OrderRow,
-    items: { lotId: string; priceVariant: 'full' | 'half' }[],
+    items: Pick<OrderItemRow, 'lotId' | 'priceVariant' | 'feeDiscountKind'>[],
     paymentId: string,
     lotsToResync: string[],
   ): Promise<void> {
@@ -262,6 +269,17 @@ export class PaymentEventsService {
         order.sessionId,
         ALL_SUBJECTS,
         halfPriceCount,
+      );
+    }
+    // O desconto do clube já foi cobrado com o pedido, então o teto e o aniversário voltam a contar,
+    // mesmo que isso passe do teto: o valor pago não muda.
+    for (const usage of memberQuotaUsageOf(order, items)) {
+      await this.addQuotaUsage(
+        transaction,
+        usage.scope,
+        usage.scopeId,
+        usage.subject,
+        usage.amount,
       );
     }
     await transaction.update(orders).set({ closedAt: null }).where(eq(orders.id, order.id));
@@ -325,7 +343,7 @@ export class PaymentEventsService {
 
   private async addQuotaUsage(
     transaction: DbTransaction,
-    scope: 'event_cpf' | 'window_user' | 'session_half',
+    scope: QuotaUsage['scope'],
     scopeId: string,
     subject: string,
     amount: number,

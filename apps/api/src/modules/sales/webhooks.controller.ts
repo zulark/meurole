@@ -2,6 +2,7 @@ import { Controller, Headers, HttpCode, Post, Req, type RawBodyRequest } from '@
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
 import { Public } from '../../platform/auth/decorators.js';
+import { SkipRateLimit } from '../../platform/rate-limit/rate-limit.decorator.js';
 import { DomainError } from '../../platform/errors/domain-error.js';
 import { PaymentEventsService } from './payment-events.service.js';
 
@@ -12,6 +13,7 @@ export class WebhooksController {
   // Erro inesperado responde 500 e o Stripe reenvia com backoff.
   @Post('stripe')
   @Public()
+  @SkipRateLimit()
   @HttpCode(200)
   @ApiExcludeEndpoint()
   async stripe(

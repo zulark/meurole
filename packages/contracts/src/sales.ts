@@ -74,6 +74,8 @@ export const orderItemSchema = z.object({
   priceVariant: priceVariantSchema,
   unitPriceCents: z.number().int(),
   feeCents: z.number().int(),
+  // Desconto do Clube Rolezeiro na taxa; feeCents já é o valor cobrado.
+  feeDiscountCents: z.number().int(),
   holderName: z.string().nullable(),
 });
 
@@ -85,6 +87,7 @@ export const orderSchema = z.object({
   salesWindowId: z.uuid(),
   subtotalCents: z.number().int(),
   feesCents: z.number().int(),
+  feeDiscountCents: z.number().int(),
   totalCents: z.number().int(),
   currency: z.string(),
   expiresAt: z.string(),

@@ -1965,6 +1965,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -2105,7 +2110,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -2165,6 +2171,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -2527,6 +2534,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -2667,7 +2679,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -2727,6 +2740,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -3083,6 +3097,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -3223,7 +3242,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -3283,6 +3303,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -3563,6 +3584,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -3703,7 +3729,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -3763,6 +3790,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -4037,6 +4065,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -4177,7 +4210,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -4237,6 +4271,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -4517,6 +4552,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -4657,7 +4697,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -4717,6 +4758,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -4991,6 +5033,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -5131,7 +5178,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -5191,6 +5239,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -5447,6 +5496,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -5587,7 +5641,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -5647,6 +5702,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -5913,6 +5969,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "queueMemberShareBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "halfPriceQuota": {
                             "nullable": true,
                             "type": "integer",
@@ -6053,7 +6114,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -6113,6 +6175,7 @@
                           "status",
                           "queueMode",
                           "queueAdmitPerMinute",
+                          "queueMemberShareBasisPoints",
                           "halfPriceQuota",
                           "ticketTypes",
                           "salesWindows"
@@ -6249,6 +6312,12 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "queueMemberShareBasisPoints": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5000
                   }
                 },
                 "required": [
@@ -6297,6 +6366,11 @@
                       ]
                     },
                     "queueAdmitPerMinute": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "queueMemberShareBasisPoints": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -6441,7 +6515,8 @@
                             "enum": [
                               "public",
                               "code",
-                              "list"
+                              "list",
+                              "members"
                             ]
                           },
                           "name": {
@@ -6501,6 +6576,7 @@
                     "status",
                     "queueMode",
                     "queueAdmitPerMinute",
+                    "queueMemberShareBasisPoints",
                     "halfPriceQuota",
                     "ticketTypes",
                     "salesWindows"
@@ -6601,6 +6677,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "queueMemberShareBasisPoints": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5000
                   }
                 }
               }
@@ -6646,6 +6727,11 @@
                       ]
                     },
                     "queueAdmitPerMinute": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "queueMemberShareBasisPoints": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -6790,7 +6876,8 @@
                             "enum": [
                               "public",
                               "code",
-                              "list"
+                              "list",
+                              "members"
                             ]
                           },
                           "name": {
@@ -6850,6 +6937,7 @@
                     "status",
                     "queueMode",
                     "queueAdmitPerMinute",
+                    "queueMemberShareBasisPoints",
                     "halfPriceQuota",
                     "ticketTypes",
                     "salesWindows"
@@ -7017,6 +7105,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "queueMemberShareBasisPoints": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "halfPriceQuota": {
                       "nullable": true,
                       "type": "integer",
@@ -7157,7 +7250,8 @@
                             "enum": [
                               "public",
                               "code",
-                              "list"
+                              "list",
+                              "members"
                             ]
                           },
                           "name": {
@@ -7217,6 +7311,7 @@
                     "status",
                     "queueMode",
                     "queueAdmitPerMinute",
+                    "queueMemberShareBasisPoints",
                     "halfPriceQuota",
                     "ticketTypes",
                     "salesWindows"
@@ -8209,7 +8304,8 @@
                     "enum": [
                       "public",
                       "code",
-                      "list"
+                      "list",
+                      "members"
                     ]
                   },
                   "name": {
@@ -8271,7 +8367,8 @@
                       "enum": [
                         "public",
                         "code",
-                        "list"
+                        "list",
+                        "members"
                       ]
                     },
                     "name": {
@@ -8436,7 +8533,8 @@
                       "enum": [
                         "public",
                         "code",
-                        "list"
+                        "list",
+                        "members"
                       ]
                     },
                     "name": {
@@ -8651,7 +8749,8 @@
                       "enum": [
                         "public",
                         "code",
-                        "list"
+                        "list",
+                        "members"
                       ]
                     },
                     "name": {
@@ -8823,7 +8922,8 @@
                       "enum": [
                         "public",
                         "code",
-                        "list"
+                        "list",
+                        "members"
                       ]
                     },
                     "name": {
@@ -9379,6 +9479,11 @@
                               "always"
                             ]
                           },
+                          "memberQueueShare": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "ticketTypes": {
                             "type": "array",
                             "items": {
@@ -9473,7 +9578,8 @@
                                   "enum": [
                                     "public",
                                     "code",
-                                    "list"
+                                    "list",
+                                    "members"
                                   ]
                                 },
                                 "name": {
@@ -9513,6 +9619,7 @@
                           "doorsOpenAt",
                           "status",
                           "queueMode",
+                          "memberQueueShare",
                           "ticketTypes",
                           "salesWindows"
                         ],
@@ -10166,6 +10273,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feeDiscountCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "totalCents": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -10227,6 +10339,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "feeDiscountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "holderName": {
                             "nullable": true,
                             "type": "string"
@@ -10241,6 +10358,7 @@
                           "priceVariant",
                           "unitPriceCents",
                           "feeCents",
+                          "feeDiscountCents",
                           "holderName"
                         ],
                         "additionalProperties": false
@@ -10289,6 +10407,7 @@
                     "salesWindowId",
                     "subtotalCents",
                     "feesCents",
+                    "feeDiscountCents",
                     "totalCents",
                     "currency",
                     "expiresAt",
@@ -10434,6 +10553,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "feeDiscountCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "totalCents": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -10495,6 +10619,11 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "feeDiscountCents": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "holderName": {
                               "nullable": true,
                               "type": "string"
@@ -10509,6 +10638,7 @@
                             "priceVariant",
                             "unitPriceCents",
                             "feeCents",
+                            "feeDiscountCents",
                             "holderName"
                           ],
                           "additionalProperties": false
@@ -10557,6 +10687,7 @@
                       "salesWindowId",
                       "subtotalCents",
                       "feesCents",
+                      "feeDiscountCents",
                       "totalCents",
                       "currency",
                       "expiresAt",
@@ -10680,6 +10811,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feeDiscountCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "totalCents": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -10741,6 +10877,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "feeDiscountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "holderName": {
                             "nullable": true,
                             "type": "string"
@@ -10755,6 +10896,7 @@
                           "priceVariant",
                           "unitPriceCents",
                           "feeCents",
+                          "feeDiscountCents",
                           "holderName"
                         ],
                         "additionalProperties": false
@@ -10803,6 +10945,7 @@
                     "salesWindowId",
                     "subtotalCents",
                     "feesCents",
+                    "feeDiscountCents",
                     "totalCents",
                     "currency",
                     "expiresAt",
@@ -10925,6 +11068,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feeDiscountCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "totalCents": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -10986,6 +11134,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "feeDiscountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "holderName": {
                             "nullable": true,
                             "type": "string"
@@ -11000,6 +11153,7 @@
                           "priceVariant",
                           "unitPriceCents",
                           "feeCents",
+                          "feeDiscountCents",
                           "holderName"
                         ],
                         "additionalProperties": false
@@ -11048,6 +11202,7 @@
                     "salesWindowId",
                     "subtotalCents",
                     "feesCents",
+                    "feeDiscountCents",
                     "totalCents",
                     "currency",
                     "expiresAt",
@@ -13045,6 +13200,586 @@
         ]
       }
     },
+    "/v1/membership/plans": {
+      "get": {
+        "operationId": "MembershipPlansController_plans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Planos do Clube Rolezeiro à venda.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "rolezeiro",
+                              "rolezeiro_mais"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "billingInterval": {
+                            "type": "string",
+                            "enum": [
+                              "month",
+                              "year"
+                            ]
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "feeDiscountBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "feeDiscountMonthlyTickets": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "feeDiscountOverflowBasisPoints": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "membersWindowTicketLimit": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "extendedRefund": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "name",
+                          "billingInterval",
+                          "priceCents",
+                          "feeDiscountBasisPoints",
+                          "feeDiscountMonthlyTickets",
+                          "feeDiscountOverflowBasisPoints",
+                          "membersWindowTicketLimit",
+                          "extendedRefund"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "plans"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "membership"
+        ]
+      }
+    },
+    "/v1/me/membership": {
+      "get": {
+        "operationId": "MyMembershipController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Assinatura mais recente (null se nunca assinou).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "membership": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "plan": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "rolezeiro",
+                                "rolezeiro_mais"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "billingInterval": {
+                              "type": "string",
+                              "enum": [
+                                "month",
+                                "year"
+                              ]
+                            },
+                            "priceCents": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountBasisPoints": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountMonthlyTickets": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountOverflowBasisPoints": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "membersWindowTicketLimit": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "extendedRefund": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "code",
+                            "name",
+                            "billingInterval",
+                            "priceCents",
+                            "feeDiscountBasisPoints",
+                            "feeDiscountMonthlyTickets",
+                            "feeDiscountOverflowBasisPoints",
+                            "membersWindowTicketLimit",
+                            "extendedRefund"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "incomplete",
+                            "active",
+                            "past_due",
+                            "canceled",
+                            "expired"
+                          ]
+                        },
+                        "current": {
+                          "type": "boolean"
+                        },
+                        "currentPeriodEnd": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "cancelAtPeriodEnd": {
+                          "type": "boolean"
+                        },
+                        "withdrawalDeadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "feeDiscount": {
+                          "type": "object",
+                          "properties": {
+                            "month": {
+                              "type": "string"
+                            },
+                            "ticketsUsed": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "monthlyTickets": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "month",
+                            "ticketsUsed",
+                            "monthlyTickets"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "plan",
+                        "status",
+                        "current",
+                        "currentPeriodEnd",
+                        "cancelAtPeriodEnd",
+                        "withdrawalDeadline",
+                        "feeDiscount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "membership"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "membership"
+        ]
+      }
+    },
+    "/v1/me/membership/checkout": {
+      "post": {
+        "operationId": "MyMembershipController_checkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "planId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "planId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "URL do Checkout hospedado do Stripe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já assina, ou o CPF já tem assinatura em outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Perfil sem nome e CPF (profile_incomplete).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "membership"
+        ]
+      }
+    },
+    "/v1/me/membership/portal": {
+      "post": {
+        "operationId": "MyMembershipController_portal",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "URL do portal de assinatura do Stripe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nunca assinou (membership_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "membership"
+        ]
+      }
+    },
+    "/v1/me/membership/cancel": {
+      "post": {
+        "operationId": "MyMembershipController_cancel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Arrependimento: cancela na hora e devolve o valor integral, dentro de 7 dias da primeira assinatura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "membership": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "plan": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "rolezeiro",
+                                "rolezeiro_mais"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "billingInterval": {
+                              "type": "string",
+                              "enum": [
+                                "month",
+                                "year"
+                              ]
+                            },
+                            "priceCents": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountBasisPoints": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountMonthlyTickets": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "feeDiscountOverflowBasisPoints": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "membersWindowTicketLimit": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "extendedRefund": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "code",
+                            "name",
+                            "billingInterval",
+                            "priceCents",
+                            "feeDiscountBasisPoints",
+                            "feeDiscountMonthlyTickets",
+                            "feeDiscountOverflowBasisPoints",
+                            "membersWindowTicketLimit",
+                            "extendedRefund"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "incomplete",
+                            "active",
+                            "past_due",
+                            "canceled",
+                            "expired"
+                          ]
+                        },
+                        "current": {
+                          "type": "boolean"
+                        },
+                        "currentPeriodEnd": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "cancelAtPeriodEnd": {
+                          "type": "boolean"
+                        },
+                        "withdrawalDeadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "feeDiscount": {
+                          "type": "object",
+                          "properties": {
+                            "month": {
+                              "type": "string"
+                            },
+                            "ticketsUsed": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "monthlyTickets": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "month",
+                            "ticketsUsed",
+                            "monthlyTickets"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "plan",
+                        "status",
+                        "current",
+                        "currentPeriodEnd",
+                        "cancelAtPeriodEnd",
+                        "withdrawalDeadline",
+                        "feeDiscount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "membership"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sem assinatura em andamento (membership_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Prazo de arrependimento encerrado (withdrawal_period_over).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "membership"
+        ]
+      }
+    },
     "/v1/me/data-export": {
       "get": {
         "operationId": "PrivacyController_exportData",
@@ -13285,6 +14020,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "feeDiscountCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "totalCents": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -13346,6 +14086,11 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "feeDiscountCents": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
                                 "holderName": {
                                   "nullable": true,
                                   "type": "string"
@@ -13360,6 +14105,7 @@
                                 "priceVariant",
                                 "unitPriceCents",
                                 "feeCents",
+                                "feeDiscountCents",
                                 "holderName"
                               ],
                               "additionalProperties": false
@@ -13408,6 +14154,7 @@
                           "salesWindowId",
                           "subtotalCents",
                           "feesCents",
+                          "feeDiscountCents",
                           "totalCents",
                           "currency",
                           "expiresAt",

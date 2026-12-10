@@ -1,4 +1,7 @@
 import type { LotDto } from '@meurole/contracts';
+import type { Redis } from 'ioredis';
+import { memberShareKey } from '../src/modules/catalog/sessions.service.js';
+import { REDIS } from '../src/platform/redis/redis.module.js';
 import { createApi, createCatalogFixtures, daysFromNow } from './support/fixtures.js';
 import { createTestApp, type TestApp, type TestUser } from './support/test-app.js';
 
@@ -169,6 +172,84 @@ describe('catálogo da empresa', () => {
       201,
     );
     expect(withList.accessListCount).toBe(2);
+  });
+
+  it('pré-venda Rolezeiro: janela "members" sem códigos nem lista, visível no público', async () => {
+    const owner = await testApp.createUser('owner');
+    const published = await createPublishedEvent(owner);
+    const base = `/v1/organizations/${published.organizationId}`;
+    const membersWindow = await expectStatus(
+      request(owner, 'POST', `${base}/sessions/${published.sessionId}/sales-windows`, {
+        kind: 'members',
+        name: 'Pré-venda Rolezeiro',
+        startsAt: daysFromNow(1),
+        endsAt: daysFromNow(3),
+        ticketTypeIds: [published.ticketTypeId],
+        maxTicketsPerUser: 2,
+      }),
+      201,
+    );
+    expect(membersWindow).toMatchObject({ kind: 'members', maxTicketsPerUser: 2 });
+
+    const withCodes = await expectStatus(
+      request(owner, 'POST', `${base}/sales-windows/${membersWindow.id}/access-codes`, {
+        codes: [{ code: 'ROLEZEIRO', maxUses: 10 }],
+      }),
+      422,
+    );
+    expect(withCodes.code).toBe('wrong_sales_window_kind');
+    const withList = await expectStatus(
+      request(owner, 'POST', `${base}/sales-windows/${membersWindow.id}/access-list`, {
+        entries: [{ email: 'membro@example.com' }],
+      }),
+      422,
+    );
+    expect(withList.code).toBe('wrong_sales_window_kind');
+
+    // Aparece para todo mundo, como convite: quem compra é decidido no pedido.
+    const detail = await expectStatus(
+      request(undefined, 'GET', `/v1/catalog/events/${published.eventId}`),
+      200,
+    );
+    expect(detail.sessions[0].salesWindows).toContainEqual(
+      expect.objectContaining({ id: membersWindow.id, kind: 'members' }),
+    );
+  });
+
+  it('fração da fila para membros: até 50%, gravada no Redis e exposta no público', async () => {
+    const owner = await testApp.createUser('owner');
+    const published = await createPublishedEvent(owner);
+    const sessionUrl = `/v1/organizations/${published.organizationId}/sessions/${published.sessionId}`;
+    const redis = testApp.app.get<Redis>(REDIS);
+    await redis.del(memberShareKey(published.sessionId));
+
+    await expectStatus(
+      request(owner, 'PATCH', sessionUrl, { queueMemberShareBasisPoints: 5_001 }),
+      400,
+    );
+
+    const untouched = await expectStatus(
+      request(owner, 'PATCH', sessionUrl, { queueAdmitPerMinute: 1_200 }),
+      200,
+    );
+    expect(untouched.queueMemberShareBasisPoints).toBe(0);
+    expect(await redis.get(memberShareKey(published.sessionId))).toBeNull();
+
+    const updated = await expectStatus(
+      request(owner, 'PATCH', sessionUrl, { queueMemberShareBasisPoints: 2_000 }),
+      200,
+    );
+    expect(updated).toMatchObject({
+      queueMemberShareBasisPoints: 2_000,
+      queueAdmitPerMinute: 1_200,
+    });
+    expect(await redis.get(memberShareKey(published.sessionId))).toBe('2000');
+
+    const detail = await expectStatus(
+      request(undefined, 'GET', `/v1/catalog/events/${published.eventId}`),
+      200,
+    );
+    expect(detail.sessions[0].memberQueueShare).toBe(2_000);
   });
 
   it('evento cancelado não aceita mais alterações', async () => {

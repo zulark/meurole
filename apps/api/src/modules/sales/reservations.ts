@@ -1,6 +1,7 @@
 import { orderItems, type orders } from '@meurole/db';
 import { eq, sql } from 'drizzle-orm';
 import type { DbTransaction } from '../../platform/db/db.service.js';
+import { membershipMonthOf } from '../membership/membership-lookup.js';
 
 export type OrderRow = typeof orders.$inferSelect;
 export type OrderItemRow = typeof orderItems.$inferSelect;
@@ -13,6 +14,9 @@ export const QUOTA_SCOPES = {
   eventCpf: 'event_cpf',
   windowUser: 'window_user',
   sessionHalf: 'session_half',
+  // Clube Rolezeiro: teto mensal de desconto (subject = AAAA-MM) e aniversário (subject = AAAA).
+  memberFeeMonth: 'member_fee_month',
+  memberBirthday: 'member_birthday',
 } as const;
 export const ALL_SUBJECTS = 'all';
 
@@ -24,6 +28,44 @@ export function quantityByLot(items: Pick<OrderItemRow, 'lotId'>[]): Map<string,
 
 export function halfPriceCountOf(items: Pick<OrderItemRow, 'priceVariant'>[]): number {
   return items.filter((item) => item.priceVariant === 'half').length;
+}
+
+export interface QuotaUsage {
+  scope: (typeof QUOTA_SCOPES)[keyof typeof QUOTA_SCOPES];
+  scopeId: string;
+  subject: string;
+  amount: number;
+}
+
+// Benefícios do clube que o pedido consumiu, lidos do tipo de desconto de cada item: cada item
+// member_month gastou uma unidade do teto do mês e qualquer item member_birthday gastou o
+// aniversário do ano. member_overflow não consumiu cota. O mês e o ano são os da criação do
+// pedido em São Paulo, os mesmos usados na reserva.
+export function memberQuotaUsageOf(
+  order: Pick<OrderRow, 'membershipId' | 'createdAt'>,
+  items: Pick<OrderItemRow, 'feeDiscountKind'>[],
+): QuotaUsage[] {
+  if (!order.membershipId) return [];
+  const month = membershipMonthOf(order.createdAt);
+  const usage: QuotaUsage[] = [];
+  const monthTickets = items.filter((item) => item.feeDiscountKind === 'member_month').length;
+  if (monthTickets > 0) {
+    usage.push({
+      scope: QUOTA_SCOPES.memberFeeMonth,
+      scopeId: order.membershipId,
+      subject: month,
+      amount: monthTickets,
+    });
+  }
+  if (items.some((item) => item.feeDiscountKind === 'member_birthday')) {
+    usage.push({
+      scope: QUOTA_SCOPES.memberBirthday,
+      scopeId: order.membershipId,
+      subject: month.slice(0, 4),
+      amount: 1,
+    });
+  }
+  return usage;
 }
 
 export async function reserveQuota(
@@ -76,14 +118,19 @@ export async function isOnAccessList(
   return row?.listed === true;
 }
 
-// Devolve estoque, cotas e uso de código de um pedido que não foi pago.
+// Devolve estoque, cotas, uso de código e benefícios do clube de um pedido que não foi pago.
+// Pedido pago e reembolsado depois não passa por aqui: o teto mensal gasto não volta.
 // Retorna o que voltou para cada lote, para devolver também ao portão do Redis após o commit.
 export async function releaseReservation(
   transaction: DbTransaction,
   order: OrderRow,
 ): Promise<Map<string, number>> {
   const items = await transaction
-    .select({ lotId: orderItems.lotId, priceVariant: orderItems.priceVariant })
+    .select({
+      lotId: orderItems.lotId,
+      priceVariant: orderItems.priceVariant,
+      feeDiscountKind: orderItems.feeDiscountKind,
+    })
     .from(orderItems)
     .where(eq(orderItems.orderId, order.id));
   const releasedByLot = quantityByLot(items);
@@ -118,6 +165,9 @@ export async function releaseReservation(
   }
   if (order.accessCodeId) {
     await transaction.execute(sql`select app.release_access_code(${order.accessCodeId}::uuid)`);
+  }
+  for (const usage of memberQuotaUsageOf(order, items)) {
+    await releaseQuota(transaction, usage.scope, usage.scopeId, usage.subject, usage.amount);
   }
   return releasedByLot;
 }

@@ -16,6 +16,7 @@ import { app } from './app-schema.js';
 import { accessCodes, eventSessions, events, lots, salesWindows, ticketTypes } from './catalog.js';
 import { createdAtColumn, updatedAtColumn } from './columns.js';
 import { users } from './identity.js';
+import { memberships } from './membership.js';
 import { organizations } from './organizations.js';
 
 export const orderStatusEnum = app.enum('order_status', [
@@ -38,6 +39,13 @@ export const paymentStatusEnum = app.enum('payment_status', [
   'canceled',
 ]);
 export const ticketStatusEnum = app.enum('ticket_status', ['valid', 'used', 'canceled']);
+// De onde veio o desconto do clube na taxa do ingresso. Decide o que a liberação da reserva devolve:
+// só member_month gastou o teto mensal e só member_birthday gastou o benefício do ano.
+export const feeDiscountKindEnum = app.enum('fee_discount_kind', [
+  'member_month',
+  'member_overflow',
+  'member_birthday',
+]);
 
 const organizationIdColumn = () =>
   uuid()
@@ -49,7 +57,9 @@ const organizationIdColumn = () =>
 export const quotaCounters = app.table(
   'quota_counters',
   {
-    scope: text({ enum: ['event_cpf', 'window_user', 'session_half'] }).notNull(),
+    scope: text({
+      enum: ['event_cpf', 'window_user', 'session_half', 'member_fee_month', 'member_birthday'],
+    }).notNull(),
     scopeId: uuid().notNull(),
     subject: text().notNull(),
     used: integer().notNull().default(0),
@@ -81,6 +91,8 @@ export const orders = app.table(
       .notNull()
       .references(() => salesWindows.id, { onDelete: 'restrict' }),
     accessCodeId: uuid().references(() => accessCodes.id, { onDelete: 'restrict' }),
+    // Assinatura do clube usada no pedido (janela de membros ou desconto na taxa).
+    membershipId: uuid().references(() => memberships.id, { onDelete: 'restrict' }),
     buyerCpfHash: text().notNull(),
     status: orderStatusEnum().notNull().default('awaiting_payment'),
     subtotalCents: bigint({ mode: 'number' }).notNull(),
@@ -131,6 +143,9 @@ export const orderItems = app.table(
     priceVariant: priceVariantEnum().notNull(),
     unitPriceCents: bigint({ mode: 'number' }).notNull(),
     feeCents: bigint({ mode: 'number' }).notNull(),
+    // Desconto do clube na taxa; fee_cents já é o valor cobrado depois dele.
+    feeDiscountCents: bigint({ mode: 'number' }).notNull().default(0),
+    feeDiscountKind: feeDiscountKindEnum(),
     holderName: text(),
     holderCpfHash: text(),
     holderCpfLastDigits: text(),
@@ -142,6 +157,7 @@ export const orderItems = app.table(
       'order_items_amounts_non_negative',
       sql`${table.unitPriceCents} >= 0 and ${table.feeCents} >= 0`,
     ),
+    check('order_items_fee_discount_non_negative', sql`${table.feeDiscountCents} >= 0`),
   ],
 );
 

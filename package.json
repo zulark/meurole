@@ -21,7 +21,8 @@
     "db:generate": "pnpm --filter @meurole/db run generate",
     "db:migrate": "pnpm --filter @meurole/db run migrate",
     "db:check": "pnpm --filter @meurole/db run check",
-    "db:seed:demo": "pnpm --filter @meurole/db run seed:demo"
+    "db:seed:demo": "pnpm --filter @meurole/db run seed:demo",
+    "db:seed:plans": "pnpm --filter @meurole/db run seed:plans"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

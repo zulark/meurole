@@ -19,6 +19,7 @@ import {
   ApiZodResponse,
   ZodValidationPipe,
 } from '../../platform/http/zod.js';
+import { RateLimit } from '../../platform/rate-limit/rate-limit.decorator.js';
 import { Idempotent } from '../../platform/idempotency/idempotency.interceptor.js';
 import { OrdersService } from './orders.service.js';
 import { PaymentsService } from './payments.service.js';
@@ -33,6 +34,7 @@ export class OrdersController {
   ) {}
 
   @Post('orders')
+  @RateLimit({ name: 'checkout', limit: 10, windowSeconds: 60 })
   @Idempotent()
   @ApiHeader({
     name: 'X-Admission-Token',
@@ -84,6 +86,7 @@ export class OrdersController {
   }
 
   @Post('orders/:orderId/payments')
+  @RateLimit({ name: 'payment', limit: 10, windowSeconds: 60 })
   @Idempotent()
   @ApiZodBody(createPaymentSchema)
   @ApiZodResponse(

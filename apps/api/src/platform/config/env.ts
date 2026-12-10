@@ -41,11 +41,20 @@ export const envSchema = z.object({
 
   SWAGGER_ENABLED: booleanFromString.optional(),
 
+  // Padrão: ligado fora dos testes.
+  RATE_LIMIT_ENABLED: booleanFromString.optional(),
+  // Segredo compartilhado com o site, que repassa o IP do visitante nas chamadas feitas pelo servidor.
+  INTERNAL_API_TOKEN: z.string().min(32).optional(),
+
   DATA_ENCRYPTION_KEY: base64Key32Bytes,
   DATA_HASH_KEY: base64Key32Bytes,
 
   STRIPE_SECRET_KEY: z.string().startsWith('rk_').or(z.string().startsWith('sk_')).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  // Endpoint próprio das assinaturas do clube (/v1/webhooks/stripe-billing).
+  STRIPE_BILLING_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  // Site para onde o Checkout e o portal de assinatura voltam.
+  WEB_URL: z.url().default('http://localhost:3000'),
 
   ADMISSION_TOKEN_SECRET: base64Key32Bytes,
   ORDER_RESERVATION_SECONDS: z.coerce.number().int().min(120).max(3_600).default(600),
