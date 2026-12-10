@@ -4,6 +4,7 @@ import { queueStatusSchema, type QueueStatusDto } from '@meurole/contracts';
 import { CurrentUser } from '../../platform/auth/decorators.js';
 import type { AuthUser } from '../../platform/auth/jwt-verifier.js';
 import { ApiZodResponse } from '../../platform/http/zod.js';
+import { RateLimit } from '../../platform/rate-limit/rate-limit.decorator.js';
 import { WaitingRoomService } from './waiting-room.service.js';
 
 @ApiTags('waiting room')
@@ -13,6 +14,7 @@ export class WaitingRoomController {
   constructor(private readonly waitingRoom: WaitingRoomService) {}
 
   @Post()
+  @RateLimit({ name: 'queue-join', limit: 20, windowSeconds: 60 })
   @ApiZodResponse(
     201,
     queueStatusSchema,

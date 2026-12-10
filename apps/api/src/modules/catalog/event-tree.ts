@@ -177,6 +177,7 @@ export function toSessionDto(session: SessionRow, tree?: EventTree): SessionDto 
     status: session.status,
     queueMode: session.queueMode,
     queueAdmitPerMinute: session.queueAdmitPerMinute,
+    queueMemberShareBasisPoints: session.queueMemberShareBasisPoints,
     halfPriceQuota: session.halfPriceQuota,
     ticketTypes: sessionTicketTypes.map((ticketType) =>
       toTicketTypeDto(

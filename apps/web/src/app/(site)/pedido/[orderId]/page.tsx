@@ -135,8 +135,15 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
         ))}
         <div className="flex justify-between border-t border-linha pt-3 text-sm text-nevoa">
           <span>Taxa de serviço</span>
-          <span className="font-mono">{formatCents(order.feesCents)}</span>
+          {/* feesCents já vem com o desconto; aqui a taxa aparece cheia e o desconto logo abaixo. */}
+          <span className="font-mono">{formatCents(order.feesCents + order.feeDiscountCents)}</span>
         </div>
+        {order.feeDiscountCents > 0 ? (
+          <div className="flex justify-between text-sm font-semibold text-holofote-escuro">
+            <span>Desconto Rolezeiro</span>
+            <span className="font-mono">− {formatCents(order.feeDiscountCents)}</span>
+          </div>
+        ) : null}
         <div className="flex items-baseline justify-between">
           <span className="font-semibold">Total</span>
           <span className="font-display text-2xl font-extrabold tracking-apertado">

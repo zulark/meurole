@@ -22,18 +22,28 @@ type Quantities = Record<string, { full: number; half: number }>;
 
 const QUEUE_POLL_MS = 3_000;
 
-function openWindowsOf(session: PublicSession, now: Date) {
-  return session.salesWindows.filter(
-    (salesWindow) => new Date(salesWindow.startsAt) <= now && new Date(salesWindow.endsAt) > now,
-  );
+type PublicSalesWindow = PublicSession['salesWindows'][number];
+
+function isOpen(salesWindow: PublicSalesWindow, now: Date) {
+  return new Date(salesWindow.startsAt) <= now && new Date(salesWindow.endsAt) > now;
 }
+
+// Sem código para digitar, a venda geral vem primeiro, depois a pré-venda Rolezeiro.
+const windowPreference: Record<PublicSalesWindow['kind'], number> = {
+  public: 0,
+  members: 1,
+  code: 2,
+  list: 2,
+};
 
 export function TicketSelector({
   event,
   signedIn,
+  isMember,
 }: {
   event: PublicEventDetailDto;
   signedIn: boolean;
+  isMember: boolean;
 }) {
   const router = useRouter();
   const sessions = event.sessions.filter((session) => session.status === 'scheduled');
@@ -50,7 +60,18 @@ export function TicketSelector({
 
   // Data fixa por renderização, para a janela de venda não mudar no meio da escolha.
   const [now] = useState(() => new Date());
-  const openWindows = selectedSession ? openWindowsOf(selectedSession, now) : [];
+  const sessionWindows = selectedSession?.salesWindows ?? [];
+  // A pré-venda Rolezeiro aparece para todos, mas só membros compram nela.
+  const usableWindows = sessionWindows.filter(
+    (salesWindow) => salesWindow.kind !== 'members' || isMember,
+  );
+  const openWindows = usableWindows.filter((salesWindow) => isOpen(salesWindow, now));
+  const memberPresales = sessionWindows.filter((salesWindow) => salesWindow.kind === 'members');
+  const memberPresaleOpen = memberPresales.some((salesWindow) => isOpen(salesWindow, now));
+  const nextOpening = usableWindows
+    .map((salesWindow) => salesWindow.startsAt)
+    .filter((startsAt) => new Date(startsAt) > now)
+    .sort()[0];
   const selectedLines = (selectedSession?.ticketTypes ?? []).flatMap((ticketType) => {
     const quantity = quantities[ticketType.id] ?? { full: 0, half: 0 };
     return [
@@ -70,9 +91,9 @@ export function TicketSelector({
       .filter((salesWindow) =>
         selectedTypeIds.every((typeId) => salesWindow.ticketTypeIds.includes(typeId)),
       )
-      .sort((first, second) =>
-        first.kind === 'public' ? -1 : second.kind === 'public' ? 1 : 0,
-      )[0] ?? null;
+      .sort((first, second) => windowPreference[first.kind] - windowPreference[second.kind])[0] ??
+    null;
+  const requiresHolders = event.requiresNominalTickets || chosenWindow?.kind === 'members';
   const subtotalCents = selectedLines.reduce((total, line) => {
     const lot = line.ticketType.currentLot;
     if (!lot) return total;
@@ -128,9 +149,7 @@ export function TicketSelector({
       tickets: selectedLines.map((line, index) => ({
         ticketTypeId: line.ticketType.id,
         priceVariant: line.priceVariant,
-        ...(event.requiresNominalTickets
-          ? { holder: holders[index] ?? { name: '', cpf: '' } }
-          : {}),
+        ...(requiresHolders ? { holder: holders[index] ?? { name: '', cpf: '' } } : {}),
       })),
     };
     pendingBody.current = body;
@@ -179,14 +198,22 @@ export function TicketSelector({
           : ''}
       </p>
 
+      {memberPresales.length > 0 ? (
+        <MemberPresaleNotice
+          presales={memberPresales}
+          isMember={isMember}
+          now={now}
+          timezone={event.timezone}
+        />
+      ) : null}
+
       {openWindows.length === 0 ? (
         <p className="rounded-xl bg-areia p-4 text-sm text-grafite-suave">
-          {selectedSession.salesWindows.some((salesWindow) => new Date(salesWindow.startsAt) > now)
-            ? `As vendas abrem em ${formatSessionDate(
-                selectedSession.salesWindows.map((salesWindow) => salesWindow.startsAt).sort()[0]!,
-                event.timezone,
-              )}.`
-            : 'As vendas desta sessão não estão abertas agora.'}
+          {nextOpening
+            ? `${memberPresales.length > 0 && !isMember ? 'A venda geral abre' : 'As vendas abrem'} em ${formatSessionDate(nextOpening, event.timezone)}.`
+            : memberPresales.length > 0 && !isMember
+              ? 'A venda geral desta sessão ainda não está aberta.'
+              : 'As vendas desta sessão não estão abertas agora.'}
         </p>
       ) : null}
 
@@ -195,10 +222,18 @@ export function TicketSelector({
         {selectedSession.ticketTypes.map((ticketType) => {
           const lot = ticketType.currentLot;
           const quantity = quantities[ticketType.id] ?? { full: 0, half: 0 };
-          const isOnSale =
+          const hasStock =
             lot !== null &&
-            (ticketType.availability === 'available' || ticketType.availability === 'low') &&
+            (ticketType.availability === 'available' || ticketType.availability === 'low');
+          const isOnSale =
+            hasStock &&
             openWindows.some((salesWindow) => salesWindow.ticketTypeIds.includes(ticketType.id));
+          const soldWindows = sessionWindows.filter((salesWindow) =>
+            salesWindow.ticketTypeIds.includes(ticketType.id),
+          );
+          const onlyInMemberPresale =
+            soldWindows.length > 0 &&
+            soldWindows.every((salesWindow) => salesWindow.kind === 'members');
           const remainingForOrder = ticketType.maxPerOrder - quantity.full - quantity.half;
           const update = (variant: 'full' | 'half', value: number) =>
             setQuantities((current) => ({
@@ -217,10 +252,23 @@ export function TicketSelector({
                   </span>
                   {lot ? <span className="font-mono text-xs text-nevoa">{lot.name}</span> : null}
                 </div>
-                <StatusBadge status={statusLabelOf(availabilityLabels, ticketType.availability)} />
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  {onlyInMemberPresale ? <MemberPresaleBadge /> : null}
+                  <StatusBadge
+                    status={statusLabelOf(availabilityLabels, ticketType.availability)}
+                  />
+                </div>
               </div>
               {ticketType.description ? (
                 <p className="text-sm text-grafite-suave">{ticketType.description}</p>
+              ) : null}
+              {onlyInMemberPresale && hasStock && !isMember && memberPresaleOpen ? (
+                <p className="border-t border-linha pt-3 text-sm text-grafite-suave">
+                  Só para membros do Clube Rolezeiro.{' '}
+                  <Link href="/clube" className="font-semibold underline underline-offset-2">
+                    Conhecer o clube
+                  </Link>
+                </p>
               ) : null}
               {lot && isOnSale ? (
                 <div className="flex flex-col gap-3 border-t border-linha pt-3">
@@ -273,10 +321,12 @@ export function TicketSelector({
         </label>
       ) : null}
 
-      {event.requiresNominalTickets && selectedLines.length > 0 ? (
+      {requiresHolders && selectedLines.length > 0 ? (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-semibold">
-            Titulares: este evento exige nome e CPF em cada ingresso.
+            {event.requiresNominalTickets
+              ? 'Titulares: este evento exige nome e CPF em cada ingresso.'
+              : 'Titulares: na Pré-venda Rolezeiro, cada ingresso leva nome e CPF de quem vai usar.'}
           </legend>
           {selectedLines.map((line, index) => (
             <div
@@ -343,6 +393,11 @@ export function TicketSelector({
               Completar meu cadastro
             </Link>
           ) : null}
+          {failure.code === 'membership_required' ? (
+            <Link href="/clube" className="font-bold underline">
+              Conhecer o Clube Rolezeiro
+            </Link>
+          ) : null}
           {failure.code === 'legal_acceptance_required' ? (
             <Link href="/aceite" className="font-bold underline">
               Ver os termos
@@ -362,7 +417,11 @@ export function TicketSelector({
             {formatCents(subtotalCents + feesCents)}
           </span>
         </div>
-        {signedIn ? (
+        {signedIn && !isMember && openWindows.length === 0 && memberPresaleOpen ? (
+          <Link href="/clube" className={buttonClasses('primary')}>
+            Conhecer o clube
+          </Link>
+        ) : signedIn ? (
           <button
             type="button"
             onClick={submit}
@@ -379,6 +438,58 @@ export function TicketSelector({
           </Link>
         )}
       </div>
+    </div>
+  );
+}
+
+function MemberPresaleBadge() {
+  return (
+    <span className="inline-flex items-center rounded-lg bg-cortina px-2.5 py-1 text-xs font-semibold text-papel">
+      Pré-venda Rolezeiro
+    </span>
+  );
+}
+
+function MemberPresaleNotice({
+  presales,
+  isMember,
+  now,
+  timezone,
+}: {
+  presales: PublicSalesWindow[];
+  isMember: boolean;
+  now: Date;
+  timezone: string;
+}) {
+  const anyOpen = presales.some((salesWindow) => isOpen(salesWindow, now));
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-linha bg-cracha p-4">
+      <div className="flex flex-col gap-1.5">
+        {presales.map((salesWindow) => (
+          <div key={salesWindow.id} className="flex flex-wrap items-center gap-2">
+            <MemberPresaleBadge />
+            <span className="font-mono text-xs text-grafite-suave">
+              {isOpen(salesWindow, now)
+                ? `aberta até ${formatSessionDate(salesWindow.endsAt, timezone)}`
+                : `${formatSessionDate(salesWindow.startsAt, timezone)} até ${formatSessionDate(salesWindow.endsAt, timezone)}`}
+            </span>
+          </div>
+        ))}
+      </div>
+      {isMember ? (
+        <p className="text-sm text-grafite-suave">
+          {anyOpen
+            ? 'Você é membro do clube: os ingressos desta pré-venda estão liberados para você.'
+            : 'Você é membro do clube e pode comprar nesta pré-venda assim que ela abrir.'}
+        </p>
+      ) : (
+        <p className="text-sm text-grafite-suave">
+          Ingressos separados para membros do Clube Rolezeiro, vendidos antes da abertura geral.{' '}
+          <Link href="/clube" className="font-semibold underline underline-offset-2">
+            Conhecer o clube
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

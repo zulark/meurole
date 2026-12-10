@@ -1,18 +1,28 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { CreateSessionInput, SessionDto, UpdateSessionInput } from '@meurole/contracts';
 import { eventSessions, lots, newId } from '@meurole/db';
 import { and, eq, sql } from 'drizzle-orm';
+import type { Redis } from 'ioredis';
 import type { AuthUser } from '../../platform/auth/jwt-verifier.js';
 import { organizationContext } from '../../platform/auth/request-context.js';
 import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { conflict } from '../../platform/errors/domain-error.js';
+import { REDIS } from '../../platform/redis/redis.module.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { findEditableEvent, findSession } from './catalog-lookups.js';
 import { loadEventTree, toSessionDto } from './event-tree.js';
 
+// Lida pela fila virtual a cada lote de admissão, ao lado de waiting-room:{session}:rate.
+export const memberShareKey = (sessionId: string) => `waiting-room:${sessionId}:member-share`;
+
 @Injectable()
 export class SessionsService {
-  constructor(private readonly db: DbService) {}
+  private readonly logger = new Logger(SessionsService.name);
+
+  constructor(
+    private readonly db: DbService,
+    @Inject(REDIS) private readonly redis: Redis | null,
+  ) {}
 
   async create(
     user: AuthUser,
@@ -43,7 +53,7 @@ export class SessionsService {
     sessionId: string,
     input: UpdateSessionInput,
   ): Promise<SessionDto> {
-    return this.db.transaction(
+    const { updated, memberShareChanged } = await this.db.transaction(
       organizationContext(user, access.organizationId),
       async (transaction) => {
         const session = await findSession(transaction, access.organizationId, sessionId);
@@ -52,9 +62,18 @@ export class SessionsService {
           .update(eventSessions)
           .set(toSessionColumns(input))
           .where(eq(eventSessions.id, sessionId));
-        return this.sessionWithin(transaction, session.eventId, sessionId);
+        return {
+          updated: await this.sessionWithin(transaction, session.eventId, sessionId),
+          memberShareChanged:
+            input.queueMemberShareBasisPoints !== undefined &&
+            input.queueMemberShareBasisPoints !== session.queueMemberShareBasisPoints,
+        };
       },
     );
+    if (memberShareChanged) {
+      await this.publishMemberShare(sessionId, updated.queueMemberShareBasisPoints);
+    }
+    return updated;
   }
 
   async cancel(user: AuthUser, access: OrganizationAccess, sessionId: string): Promise<SessionDto> {
@@ -87,6 +106,17 @@ export class SessionsService {
         await transaction.delete(eventSessions).where(eq(eventSessions.id, sessionId));
       },
     );
+  }
+
+  // Depois do commit, para a fila em andamento usar a nova fração já no próximo lote.
+  // Sem Redis a fila fica em memória e não há o que gravar.
+  private async publishMemberShare(sessionId: string, basisPoints: number): Promise<void> {
+    if (!this.redis) return;
+    try {
+      await this.redis.set(memberShareKey(sessionId), basisPoints);
+    } catch (error) {
+      this.logger.warn({ error }, 'não foi possível gravar a fração de membros da fila');
+    }
   }
 
   private async sessionWithin(

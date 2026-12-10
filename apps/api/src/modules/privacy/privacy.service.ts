@@ -23,6 +23,7 @@ import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
 import { conflict, forbidden, unprocessable } from '../../platform/errors/domain-error.js';
 import { DataProtectionService } from '../../platform/security/data-protection.service.js';
 import { IdentityService } from '../identity/identity.service.js';
+import { MembershipService } from '../membership/membership.service.js';
 import { toRefundDtos } from '../refunds/refund-views.js';
 import { loadOrderViews } from '../sales/order-views.js';
 import { TicketsService } from '../sales/tickets.service.js';
@@ -37,6 +38,7 @@ export class PrivacyService {
     private readonly tickets: TicketsService,
     private readonly dataProtection: DataProtectionService,
     private readonly authAdmin: SupabaseAuthAdmin,
+    private readonly membership: MembershipService,
   ) {}
 
   async exportData(user: AuthUser): Promise<DataExport> {
@@ -135,6 +137,8 @@ export class PrivacyService {
 
       await this.assertNothingPending(transaction, user.id);
       if (!account) return new Date();
+      // Cancelar no provedor é idempotente: se a transação falhar depois, repetir não tem efeito extra.
+      await this.membership.cancelForAccountDeletion(transaction, user.id);
 
       const [result] = await transaction.execute<{ deleted_at: Date | string }>(
         sql`select app.anonymize_current_user() as deleted_at`,

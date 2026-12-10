@@ -1,0 +1,103 @@
+name: Deploy do banco
+
+run-name: >-
+  Migrations em ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.workflow_run.head_branch == 'main' && 'production' || 'staging') }}
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente que recebe as migrations
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    # Só roda depois de um CI verde vindo de push, nunca de pull request.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.workflow_run.head_branch == 'main' && 'production' || 'staging') }}
+    # Duas migrations nunca rodam ao mesmo tempo no mesmo ambiente.
+    concurrency:
+      group: deploy-database-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.workflow_run.head_branch == 'main' && 'production' || 'staging') }}
+      cancel-in-progress: false
+    steps:
+      - name: Produção só a partir da main
+        if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Migrations em production só podem ser disparadas a partir da main."
+          exit 1
+
+      # Usa exatamente o commit que o CI testou.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      # O secret só existe nos passos que precisam dele, fora do alcance de scripts de install.
+      - name: Validar e mascarar a conexão
+        env:
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: |
+          node --input-type=module -e '
+          const raw = process.env.DATABASE_DIRECT_URL ?? "";
+          if (!raw) {
+            console.log("::error::Secret DATABASE_DIRECT_URL não definido neste ambiente.");
+            process.exit(1);
+          }
+          console.log(`::add-mask::${raw}`);
+          let connection;
+          try {
+            connection = new URL(raw);
+          } catch {
+            console.log("::error::DATABASE_DIRECT_URL não é uma URL válida.");
+            process.exit(1);
+          }
+          if (connection.password) {
+            console.log(`::add-mask::${connection.password}`);
+            try {
+              console.log(`::add-mask::${decodeURIComponent(connection.password)}`);
+            } catch {}
+          }
+          if (!["postgres:", "postgresql:"].includes(connection.protocol)) {
+            console.log("::error::DATABASE_DIRECT_URL precisa usar postgres:// ou postgresql://.");
+            process.exit(1);
+          }
+          // Pooler em modo transaction quebra as migrations.
+          if (connection.port === "6543") {
+            console.log("::error::DATABASE_DIRECT_URL aponta para o pooler transaction (6543); use a conexão de sessão (5432).");
+            process.exit(1);
+          }
+          '
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build do @meurole/db
+        run: pnpm --filter @meurole/db run build
+
+      - name: Migrations em dia com o schema
+        run: pnpm --filter @meurole/db run check
+
+      - name: Aplicar migrations
+        working-directory: packages/db
+        env:
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: node dist/cli/migrate.js

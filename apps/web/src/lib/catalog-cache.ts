@@ -14,7 +14,12 @@ async function cachedCatalogGet(url: string): Promise<CachedResponse> {
   'use cache';
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag(CATALOG_CACHE_TAG);
-  const response = await fetch(url);
+  // O cache é compartilhado entre visitantes: a API reconhece o site pelo segredo e não limita.
+  const internalToken = process.env.INTERNAL_API_TOKEN;
+  const response = await fetch(
+    url,
+    internalToken ? { headers: { 'x-meurole-internal-token': internalToken } } : undefined,
+  );
   // Erro do servidor não entra no cache: lança e a chamada cai na busca direta.
   if (response.status >= 500) throw new Error(`catalog ${response.status}`);
   return {

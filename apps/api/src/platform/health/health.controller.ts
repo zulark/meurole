@@ -5,10 +5,12 @@ import type { FastifyReply } from 'fastify';
 import { Public } from '../auth/decorators.js';
 import { DbService } from '../db/db.service.js';
 import { apiSchema } from '../http/zod.js';
+import { SkipRateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { RedisService } from '../redis/redis.module.js';
 
 @ApiTags('health')
 @Public()
+@SkipRateLimit()
 @Controller('health')
 export class HealthController {
   constructor(

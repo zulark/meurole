@@ -11,6 +11,10 @@ export interface RefundPolicy {
   retentionBasisPoints: number;
   feeRefundable: boolean;
   autoApprove: boolean;
+  // Pedido feito com assinatura do clube: a taxa é da plataforma e sempre volta no reembolso.
+  memberOrder: boolean;
+  // Prazo para membros Mais quando o evento oferece (nulo = vale o prazo normal).
+  memberDeadlineHours: number | null;
 }
 
 export interface RefundableItem {
@@ -40,17 +44,26 @@ export function quoteRefund(context: QuoteContext): RefundQuoteDto {
     hoursUntilSession >= LEGAL_MINIMUM_HOURS_BEFORE_SESSION;
   if (withinLegalWithdrawal) return eligible('legal_withdrawal', true, fullAmounts(items));
 
-  if (policy.deadlineHours !== null && hoursUntilSession >= policy.deadlineHours) {
+  const deadlineHours = effectiveDeadlineHours(policy);
+  if (deadlineHours !== null && hoursUntilSession >= deadlineHours) {
+    const feeRefundable = policy.feeRefundable || policy.memberOrder;
     const amounts = items.map((item) => ({
       orderItemId: item.orderItemId,
       amountCents:
         item.unitPriceCents -
         Math.round((item.unitPriceCents * policy.retentionBasisPoints) / 10_000) +
-        (policy.feeRefundable ? item.feeCents : 0),
+        (feeRefundable ? item.feeCents : 0),
     }));
     return eligible('organizer_policy', policy.autoApprove, amounts);
   }
   return ineligible('refund_window_closed');
+}
+
+// O prazo de membro só amplia: vale o que deixar pedir mais perto da sessão.
+function effectiveDeadlineHours(policy: RefundPolicy): number | null {
+  if (policy.memberDeadlineHours === null) return policy.deadlineHours;
+  if (policy.deadlineHours === null) return policy.memberDeadlineHours;
+  return Math.min(policy.deadlineHours, policy.memberDeadlineHours);
 }
 
 export function fullAmounts(items: RefundableItem[]) {

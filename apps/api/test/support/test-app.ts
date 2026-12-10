@@ -9,12 +9,14 @@ import { inject } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { configureHttpApp, createFastifyAdapter } from '../../src/http-app.js';
 import { DomainEventHandlers } from '../../src/modules/sales/domain-event-handlers.js';
+import { BILLING_PROVIDER } from '../../src/modules/payments/billing-provider.js';
 import { PAYMENT_PROVIDER } from '../../src/modules/payments/payment-provider.js';
 import { JWT_KEY_SOURCE } from '../../src/platform/auth/jwt-verifier.js';
 import { DOMAIN_EVENT_PUBLISHER } from '../../src/platform/outbox/event-publisher.js';
 import type { DomainEventType } from '../../src/platform/outbox/domain-events.js';
 import { OutboxRelay } from '../../src/platform/outbox/outbox-relay.js';
 import { IMAGE_STORAGE } from '../../src/platform/storage/image-storage.js';
+import { FakeBillingProvider } from './fake-billing-provider.js';
 import { FakeImageStorage } from './fake-image-storage.js';
 import { FakePaymentProvider } from './fake-payment-provider.js';
 import { InlineEventPublisher } from './inline-event-publisher.js';
@@ -40,6 +42,7 @@ export interface TestApp {
     options?: { subject?: string; issuer?: string },
   ) => Promise<string>;
   paymentProvider: FakePaymentProvider;
+  billingProvider: FakeBillingProvider;
   imageStorage: FakeImageStorage;
   // Com Redis: roda o relay do outbox e despacha os eventos para os consumidores, como o worker
   // faria. Sem Redis: espera o agendador do próprio app entregar os eventos criados por este app.
@@ -72,6 +75,7 @@ export async function createTestApp({ redis = true }: TestAppOptions = {}): Prom
   };
 
   const paymentProvider = new FakePaymentProvider();
+  const billingProvider = new FakeBillingProvider();
   const imageStorage = new FakeImageStorage();
   const eventPublisher = new InlineEventPublisher();
   const testingModuleBuilder = Test.createTestingModule({ imports: [AppModule] })
@@ -79,6 +83,8 @@ export async function createTestApp({ redis = true }: TestAppOptions = {}): Prom
     .useValue(createLocalJWKSet({ keys: [publicJwk] }))
     .overrideProvider(PAYMENT_PROVIDER)
     .useValue(paymentProvider)
+    .overrideProvider(BILLING_PROVIDER)
+    .useValue(billingProvider)
     .overrideProvider(IMAGE_STORAGE)
     .useValue(imageStorage);
   if (redis) {
@@ -178,6 +184,7 @@ export async function createTestApp({ redis = true }: TestAppOptions = {}): Prom
     createUser,
     signToken,
     paymentProvider,
+    billingProvider,
     imageStorage,
     drainDomainEvents,
     close: async () => {

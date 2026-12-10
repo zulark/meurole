@@ -1,20 +1,34 @@
+import { formatCents } from '@meurole/brand';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { buttonClasses } from '@/components/button-classes';
 import { SectionHeading } from '@/components/site/section-heading';
+import { getPublicApi, request } from '@/lib/api';
+import { getMyMembership } from '@/lib/membership';
+import { formatLongDate } from '@/lib/membership-labels';
+import { getSessionUser } from '@/lib/session';
 import { ClubIcon, type IconName } from './benefit-icons';
 import { MemberPassArt } from './member-pass-art';
-import { MembershipCall, MembershipCallFallback } from './membership-call';
+import { PlanPicker, type ClubViewer } from './plan-picker';
 
 export const metadata: Metadata = {
   title: 'Clube Rolezeiro',
   description:
-    'Assinatura para quem vai a eventos todo mês: prioridade na fila virtual, pré-venda com ingressos separados e desconto na taxa de serviço.',
+    'Assinatura para quem vai a eventos todo mês: pré-venda com ingressos separados e desconto na taxa de serviço.',
 };
 
-export default function ClubPage() {
+async function loadPlans() {
+  const api = await getPublicApi();
+  return (await request(api.GET('/v1/membership/plans'))).plans;
+}
+
+export default function ClubPage({ searchParams }: PageProps<'/clube'>) {
   return (
     <main className="largura-site flex flex-col gap-16 px-4 py-10 sm:gap-20 sm:px-6">
+      <Suspense>
+        <CheckoutCanceledNotice searchParams={searchParams} />
+      </Suspense>
       <Hero />
       <Benefits />
       <HowItWorks />
@@ -24,14 +38,14 @@ export default function ClubPage() {
   );
 }
 
-function ComingSoonBadge({ className = '' }: { className?: string }) {
+// Volta do Stripe sem concluir a assinatura.
+async function CheckoutCanceledNotice({ searchParams }: Pick<PageProps<'/clube'>, 'searchParams'>) {
+  const { cancelado } = await searchParams;
+  if (cancelado !== '1') return null;
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border border-linha bg-cracha px-3 py-1.5 text-xs font-semibold text-grafite-suave ${className}`}
-    >
-      <span className="size-2 rounded-full bg-holofote" aria-hidden="true" />
-      Assinaturas abrem em breve
-    </span>
+    <p role="status" className="rounded-xl bg-areia px-4 py-3 text-sm">
+      A assinatura não foi concluída e nada foi cobrado. Você pode escolher um plano quando quiser.
+    </p>
   );
 }
 
@@ -39,13 +53,12 @@ function Hero() {
   return (
     <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
       <div className="flex flex-col items-start justify-center gap-6">
-        <ComingSoonBadge />
         <h1 className="font-display text-5xl leading-[0.92] font-extrabold tracking-apertado sm:text-6xl xl:text-7xl">
           Clube <span className="text-holofote-escuro">Rolezeiro</span>
         </h1>
         <p className="max-w-xl text-lg text-grafite-suave sm:text-xl">
-          Para quem vai a eventos todo mês: prioridade na fila virtual, pré-venda com ingressos
-          separados e desconto na taxa de serviço.
+          Para quem vai a eventos todo mês: pré-venda com ingressos separados e desconto na taxa de
+          serviço. A prioridade na fila virtual chega em breve.
         </p>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a href="#planos" className={`${buttonClasses('primary')} min-h-11 px-5`}>
@@ -56,13 +69,29 @@ function Hero() {
           </a>
         </div>
         <ul className="grid w-full max-w-xl grid-cols-3 gap-4 border-t border-linha pt-6">
-          <HeroFact value="R$ 12,90" label="por mês, no plano de entrada" />
+          <Suspense fallback={<HeroFact value="…" label="por mês, no plano de entrada" />}>
+            <EntryPriceFact />
+          </Suspense>
           <HeroFact value="7 dias" label="para desistir com reembolso integral" />
           <HeroFact value="Sem multa" label="para cancelar, direto na sua conta" />
         </ul>
       </div>
       <MemberPassArt />
     </section>
+  );
+}
+
+async function EntryPriceFact() {
+  const plans = await loadPlans();
+  const monthlyPrices = plans
+    .filter((plan) => plan.billingInterval === 'month')
+    .map((plan) => plan.priceCents);
+  if (monthlyPrices.length === 0) return null;
+  return (
+    <HeroFact
+      value={formatCents(Math.min(...monthlyPrices))}
+      label="por mês, no plano de entrada"
+    />
   );
 }
 
@@ -89,6 +118,7 @@ function Benefits() {
       <div className="grid gap-4 lg:grid-cols-3">
         <FeatureCard
           icon="queue"
+          soon
           title="Prioridade na fila virtual"
           description="Nas vendas com fila, membros entram numa faixa própria. A cada minuto, uma parte das vagas de compra é reservada para essa faixa, sem parar a fila geral."
         >
@@ -119,7 +149,10 @@ function Benefits() {
               <ClubIcon name={perk.icon} />
             </span>
             <div className="flex flex-col gap-1">
-              <h3 className="font-bold">{perk.title}</h3>
+              <h3 className="font-bold">
+                {perk.title}
+                {perk.soon ? <SoonTag /> : null}
+              </h3>
               <p className="text-sm text-nevoa">{perk.description}</p>
             </div>
           </li>
@@ -129,7 +162,15 @@ function Benefits() {
   );
 }
 
-const perks: { icon: IconName; title: string; description: string }[] = [
+function SoonTag() {
+  return (
+    <span className="ml-2 rounded-full bg-areia px-2 py-0.5 align-middle text-[0.7rem] font-semibold text-nevoa">
+      em breve
+    </span>
+  );
+}
+
+const perks: { icon: IconName; title: string; description: string; soon?: boolean }[] = [
   {
     icon: 'refund',
     title: 'Taxa devolvida em reembolsos',
@@ -138,17 +179,20 @@ const perks: { icon: IconName; title: string; description: string }[] = [
   },
   {
     icon: 'birthday',
+    soon: true,
     title: 'Mês do aniversário',
     description: 'Um pedido com taxa zero no mês em que você faz aniversário, em qualquer evento.',
   },
   {
     icon: 'announcement',
+    soon: true,
     title: 'Avisos antes de todo mundo',
     description:
       'Os eventos novos das produtoras participantes chegam primeiro para membros, com a data da pré-venda.',
   },
   {
     icon: 'transfer',
+    soon: true,
     title: 'Transferência sem custo',
     description:
       'Quando a transferência de ingressos chegar ao MeuRolê, passar um ingresso para outra pessoa não terá taxa para membros.',
@@ -165,11 +209,13 @@ function FeatureCard({
   icon,
   title,
   description,
+  soon,
   children,
 }: {
   icon: IconName;
   title: string;
   description: string;
+  soon?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -180,6 +226,7 @@ function FeatureCard({
       <div className="flex flex-col gap-2">
         <h3 className="font-display text-xl font-extrabold tracking-apertado sm:text-2xl">
           {title}
+          {soon ? <SoonTag /> : null}
         </h3>
         <p className="text-nevoa">{description}</p>
       </div>
@@ -289,12 +336,12 @@ const steps = [
   {
     title: 'Compre como sempre',
     description:
-      'Na página do evento, a pré-venda Rolezeiro aparece com data e horário. Nas vendas com fila, você entra na faixa de membros sem fazer nada.',
+      'Na página do evento, a pré-venda Rolezeiro aparece com data e horário, e os ingressos dela ficam liberados para a sua conta.',
   },
   {
     title: 'Veja o desconto antes de pagar',
     description:
-      'O resumo do pedido mostra a taxa com o desconto aplicado e quanto ainda resta do limite do mês.',
+      'O resumo do pedido mostra a taxa com o desconto aplicado. Quanto resta do limite do mês fica na sua conta.',
   },
 ];
 
@@ -324,115 +371,56 @@ function HowItWorks() {
   );
 }
 
-const plans = [
-  {
-    name: 'Rolezeiro',
-    monthly: 'R$ 12,90',
-    yearly: 'R$ 129 por ano, o equivalente a R$ 10,75 por mês',
-    summary: 'Para quem vai a um ou dois eventos por mês.',
-    features: [
-      'Prioridade na fila virtual',
-      'Pré-venda Rolezeiro: até 2 ingressos por evento',
-      '50% de desconto na taxa de serviço, em até 6 ingressos por mês',
-      'Taxa devolvida em reembolsos',
-      'Taxa zero em um pedido no mês do aniversário',
-    ],
-    featured: false,
-  },
-  {
-    name: 'Rolezeiro Mais',
-    monthly: 'R$ 24,90',
-    yearly: 'R$ 249 por ano, o equivalente a R$ 20,75 por mês',
-    summary: 'Para quem compra para o grupo e vai com frequência.',
-    features: [
-      'Tudo do Rolezeiro',
-      'Pré-venda Rolezeiro: até 4 ingressos por evento',
-      'Taxa de serviço zerada em até 8 ingressos por mês, e 50% de desconto depois disso',
-      'Prazo de reembolso maior nos eventos que oferecem',
-    ],
-    featured: true,
-  },
-];
-
 function Plans() {
   return (
     <section id="planos" className="flex scroll-mt-24 flex-col gap-6">
       <SectionHeading
         title="Planos"
-        description="Preços previstos para o lançamento. O plano anual sai cerca de dois meses mais barato."
+        description="Mensal ou anual, no cartão. O plano anual sai cerca de dois meses mais barato."
       />
-      <div className="grid gap-4 md:grid-cols-2">
-        {plans.map((plan) => (
-          <article
-            key={plan.name}
-            className={`relative flex flex-col gap-6 overflow-hidden rounded-cracha p-6 sm:p-8 ${
-              plan.featured
-                ? 'bg-cortina text-papel shadow-cordao'
-                : 'border border-linha bg-cracha'
-            }`}
-          >
-            {plan.featured ? (
-              <div
-                className="pointer-events-none absolute -top-20 -right-20 size-64 opacity-35 [background-image:radial-gradient(circle,rgb(255_90_31/0.6)_1.2px,transparent_1.8px)] [background-size:10px_10px] [mask-image:radial-gradient(circle,#000,transparent_70%)]"
-                aria-hidden="true"
-              />
-            ) : null}
-            <div className="relative flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-2xl font-extrabold tracking-apertado sm:text-3xl">
-                  {plan.name}
-                </h3>
-                {plan.featured ? (
-                  <span className="rounded-full bg-holofote px-2.5 py-1 text-xs font-bold text-tinta">
-                    Mais vantagens
-                  </span>
-                ) : null}
-              </div>
-              <p className={plan.featured ? 'text-papel/75' : 'text-nevoa'}>{plan.summary}</p>
-            </div>
-            <div className="relative flex flex-col gap-1">
-              <p className="flex items-baseline gap-1.5">
-                <span className="font-display text-5xl font-extrabold tracking-apertado">
-                  {plan.monthly}
-                </span>
-                <span className={plan.featured ? 'text-papel/75' : 'text-nevoa'}>por mês</span>
-              </p>
-              <p className={`text-sm ${plan.featured ? 'text-papel/75' : 'text-nevoa'}`}>
-                ou {plan.yearly}
-              </p>
-            </div>
-            <ul className="relative flex flex-col gap-3">
-              {plan.features.map((feature) => (
-                <li key={feature} className="flex gap-3">
-                  <ClubIcon
-                    name="check"
-                    className={`mt-0.5 size-5 shrink-0 ${plan.featured ? 'text-holofote' : 'text-holofote-escuro'}`}
-                  />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <div
-              className={`relative mt-auto flex min-h-11 items-center justify-center rounded-xl border-2 border-dashed px-4 py-2.5 text-sm font-bold ${
-                plan.featured ? 'border-papel/30 text-papel/80' : 'border-linha text-nevoa'
-              }`}
-            >
-              Assinaturas abrem em breve
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-5 sm:p-6">
-        <Suspense fallback={<MembershipCallFallback />}>
-          <MembershipCall />
-        </Suspense>
-        <p className="text-xs text-nevoa">
-          Cobrança no cartão com renovação automática. Cancele quando quiser pela sua conta; nos
-          primeiros 7 dias, o cancelamento devolve o valor integral. Valores e regras podem mudar
-          até o lançamento.
-        </p>
-      </div>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-cracha bg-areia" />}>
+        <PlanOptions />
+      </Suspense>
+      <p className="text-xs text-nevoa">
+        Cobrança no cartão com renovação automática; o valor e a data da próxima cobrança aparecem
+        antes de confirmar. Cancele quando quiser pela sua conta; nos primeiros 7 dias, o
+        cancelamento devolve o valor integral.
+      </p>
     </section>
+  );
+}
+
+async function PlanOptions() {
+  const [plans, user, membership] = await Promise.all([
+    loadPlans(),
+    getSessionUser(),
+    getMyMembership(),
+  ]);
+  // incomplete: o pagamento ainda não foi confirmado, mas já segura a conta.
+  const inProgress = membership && (membership.current || membership.status === 'incomplete');
+  const viewer: ClubViewer = !user ? 'visitor' : inProgress ? 'member' : 'customer';
+  return (
+    <>
+      {inProgress ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-cracha border border-linha bg-cracha p-5 sm:p-6">
+          <p className="max-w-xl text-sm text-grafite-suave">
+            {membership.status === 'incomplete'
+              ? `Sua assinatura do ${membership.plan.name} está aguardando a confirmação do pagamento.`
+              : membership.currentPeriodEnd
+                ? `Você é membro do ${membership.plan.name}. ${membership.cancelAtPeriodEnd ? 'A assinatura vale até' : 'A próxima cobrança é em'} ${formatLongDate(membership.currentPeriodEnd)}.`
+                : `Você é membro do ${membership.plan.name}.`}
+          </p>
+          <Link href="/conta" className={buttonClasses('quiet')}>
+            Ver na minha conta
+          </Link>
+        </div>
+      ) : null}
+      <PlanPicker
+        plans={plans}
+        viewer={viewer}
+        currentPlanId={inProgress ? membership.plan.id : null}
+      />
+    </>
   );
 }
 
@@ -450,7 +438,7 @@ const questions = [
   {
     question: 'Como funciona a prioridade na fila?',
     answer:
-      'Nas vendas com fila virtual, membros esperam numa faixa própria. A cada minuto, a fila libera um número de pessoas para comprar, e uma parte dessas vagas é reservada para a faixa de membros (definida pela produtora, no máximo metade). A fila geral continua andando o tempo todo. A prioridade não garante ingresso: se o estoque acabar, acaba para todos.',
+      'Chega em breve. Nas vendas com fila virtual, membros vão esperar numa faixa própria. A cada minuto, a fila libera um número de pessoas para comprar, e uma parte dessas vagas é reservada para a faixa de membros (definida pela produtora, no máximo metade). A fila geral continua andando o tempo todo. A prioridade não garante ingresso: se o estoque acabar, acaba para todos.',
   },
   {
     question: 'Quantos ingressos posso comprar?',

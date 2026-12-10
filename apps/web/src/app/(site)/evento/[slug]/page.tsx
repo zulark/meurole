@@ -17,6 +17,7 @@ import { BadgeSlot, Lanyard } from '@/components/site/lanyard';
 import { SectionHeading } from '@/components/site/section-heading';
 import { getPublicApi, request, requestOrNull } from '@/lib/api';
 import { getFavoriteIds } from '@/lib/favorites';
+import { isCurrentMember } from '@/lib/membership';
 import { getSessionUser } from '@/lib/session';
 import { OrganizerCard } from './organizer-card';
 import { ShareButton } from './share-button';
@@ -66,9 +67,10 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
   if (slug !== event.slug) permanentRedirect(`/evento/${event.slug}`);
 
   const publicApi = await getPublicApi();
-  const [user, favoriteIds, related, organizer] = await Promise.all([
+  const [user, favoriteIds, isMember, related, organizer] = await Promise.all([
     getSessionUser(),
     getFavoriteIds(),
+    isCurrentMember(),
     request(
       publicApi.GET('/v1/catalog/events', {
         params: { query: { city: event.city, state: event.state, sort: 'popular', pageSize: 5 } },
@@ -190,7 +192,7 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
                 </div>
               ) : null}
             </div>
-            <TicketSelector event={event} signedIn={signedIn} />
+            <TicketSelector event={event} signedIn={signedIn} isMember={isMember} />
           </section>
 
           {event.description ? (

@@ -19,7 +19,12 @@ export const eventStatusEnum = app.enum('event_status', ['draft', 'published', '
 export const sessionStatusEnum = app.enum('session_status', ['scheduled', 'canceled']);
 export const queueModeEnum = app.enum('queue_mode', ['off', 'always']);
 export const ticketTypeStatusEnum = app.enum('ticket_type_status', ['active', 'hidden']);
-export const salesWindowKindEnum = app.enum('sales_window_kind', ['public', 'code', 'list']);
+export const salesWindowKindEnum = app.enum('sales_window_kind', [
+  'public',
+  'code',
+  'list',
+  'members',
+]);
 export const accessListIdentifierKindEnum = app.enum('access_list_identifier_kind', [
   'cpf',
   'email',
@@ -59,6 +64,8 @@ export const events = app.table(
     refundRetentionBasisPoints: integer().notNull().default(0),
     refundFeeRefundable: boolean().notNull().default(false),
     refundAutoApprove: boolean().notNull().default(true),
+    // Prazo de reembolso para membros Rolezeiro Mais; nulo = política normal.
+    memberRefundDeadlineHours: integer(),
     publishedAt: timestamp({ withTimezone: true }),
     canceledAt: timestamp({ withTimezone: true }),
     createdAt: createdAtColumn(),
@@ -75,6 +82,10 @@ export const events = app.table(
     check(
       'events_refund_policy_valid',
       sql`(${table.refundDeadlineHours} is null or ${table.refundDeadlineHours} >= 0) and ${table.refundRetentionBasisPoints} between 0 and 10000`,
+    ),
+    check(
+      'events_member_refund_deadline_non_negative',
+      sql`${table.memberRefundDeadlineHours} is null or ${table.memberRefundDeadlineHours} >= 0`,
     ),
   ],
 );
@@ -94,12 +105,18 @@ export const eventSessions = app.table(
     queueMode: queueModeEnum().notNull().default('off'),
     queueAdmitPerMinute: integer().notNull().default(600),
     halfPriceQuota: integer(),
+    // Fração de cada lote de admissão reservada à faixa de membros do clube.
+    queueMemberShareBasisPoints: integer().notNull().default(0),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
     index('event_sessions_event_starts_idx').on(table.eventId, table.startsAt),
     check('event_sessions_admit_rate_positive', sql`${table.queueAdmitPerMinute} > 0`),
+    check(
+      'event_sessions_member_share_valid',
+      sql`${table.queueMemberShareBasisPoints} between 0 and 5000`,
+    ),
   ],
 );
 
