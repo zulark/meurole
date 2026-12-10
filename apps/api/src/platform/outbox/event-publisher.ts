@@ -8,8 +8,13 @@ export interface PublishedDomainEvent {
   payload: unknown;
 }
 
-// Transporte dos eventos do outbox. Hoje BullMQ; um broker (Kafka/Redpanda) entra aqui sem
-// tocar no domínio quando houver vários consumidores independentes.
+export interface PublishResult {
+  // Eventos que não foram entregues: continuam pendentes no outbox para a próxima rodada.
+  undeliveredOutboxIds: number[];
+}
+
+// Transporte dos eventos do outbox. BullMQ com Redis, entrega no próprio processo sem ele; um
+// broker (Kafka/Redpanda) entra aqui sem tocar no domínio quando houver vários consumidores.
 export interface DomainEventPublisher {
-  publish(events: PublishedDomainEvent[]): Promise<void>;
+  publish(events: PublishedDomainEvent[]): Promise<PublishResult>;
 }

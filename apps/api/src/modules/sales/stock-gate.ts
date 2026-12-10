@@ -27,13 +27,15 @@ return -1
 // Portão otimista na frente do Postgres: corta a demanda de lotes esgotados sem tocar no banco.
 // O banco continua sendo a fonte da verdade (UPDATE condicional); o contador expira em 60 s e é
 // recriado a partir do banco, o que limita qualquer divergência. Redis fora do ar = tudo vai ao banco.
+// Sem Redis configurado o portão fica desligado: toda decisão é do banco.
 @Injectable()
 export class StockGate {
   private readonly logger = new Logger(StockGate.name);
 
-  constructor(@Inject(REDIS) private readonly redis: Redis) {}
+  constructor(@Inject(REDIS) private readonly redis: Redis | null) {}
 
   async take(lotId: string, amount: number): Promise<GateDecision> {
+    if (!this.redis) return 'unknown';
     try {
       const result = await this.redis.eval(TAKE_SCRIPT, 1, gateKey(lotId), amount);
       if (result === 1) return 'taken';
@@ -46,6 +48,7 @@ export class StockGate {
   }
 
   async giveBack(lotId: string, amount: number): Promise<void> {
+    if (!this.redis) return;
     try {
       await this.redis.eval(GIVE_BACK_SCRIPT, 1, gateKey(lotId), amount);
     } catch (error) {
@@ -54,7 +57,7 @@ export class StockGate {
   }
 
   async seed(remainingByLot: Map<string, number>): Promise<void> {
-    if (remainingByLot.size === 0) return;
+    if (!this.redis || remainingByLot.size === 0) return;
     try {
       const pipeline = this.redis.pipeline();
       for (const [lotId, remaining] of remainingByLot) {
@@ -67,7 +70,7 @@ export class StockGate {
   }
 
   async forget(lotIds: string[]): Promise<void> {
-    if (lotIds.length === 0) return;
+    if (!this.redis || lotIds.length === 0) return;
     try {
       await this.redis.del(...lotIds.map(gateKey));
     } catch (error) {

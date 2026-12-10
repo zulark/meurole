@@ -27,7 +27,11 @@ export const envSchema = z.object({
   DB_PREPARE: booleanFromString.default(false),
   DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(5_000),
 
-  REDIS_URL: z.url().default('redis://localhost:6379'),
+  // Opcional: sem Redis a API roda as rotinas e os eventos no próprio processo (uma instância só).
+  REDIS_URL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.url().optional(),
+  ),
 
   SUPABASE_URL: z.url(),
   SUPABASE_JWT_AUDIENCE: z.string().default('authenticated'),
