@@ -16,7 +16,7 @@ import {
 } from '../schema/index.js';
 import { demoEvents, demoOrganizations, type DemoEvent, houseRulesFor } from './demo-data.js';
 
-// Carga de demonstração no banco de desenvolvimento: empresas e eventos fictícios com flier.
+// Carga de demonstração no banco de desenvolvimento: empresas e eventos fictícios com flier e banner.
 //   pnpm --filter @meurole/db seed:demo                      carrega (se ainda não houver)
 //   pnpm --filter @meurole/db seed:demo -- --reset           apaga a demonstração e carrega de novo
 //   pnpm --filter @meurole/db seed:demo -- --owner-email=... conta que aparece como criadora
@@ -26,6 +26,7 @@ const LEGACY_SLUG_PREFIX = 'demo-';
 const BUCKET = 'event-covers';
 const TIME_ZONE = 'America/Sao_Paulo';
 const FLYERS_FOLDER = new URL('../../seed/flyers/', import.meta.url);
+const BANNERS_FOLDER = new URL('../../seed/banners/', import.meta.url);
 
 const databaseUrl = process.env.DATABASE_DIRECT_URL;
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -42,7 +43,7 @@ function fail(message: string): never {
 if (process.env.NODE_ENV === 'production') fail('Carga de demonstração não roda em produção.');
 if (!databaseUrl) fail('DATABASE_DIRECT_URL não definida (veja .env.example).');
 if (!supabaseUrl || !secretKey)
-  fail('SUPABASE_URL e SUPABASE_SECRET_KEY são necessárias para enviar os fliers.');
+  fail('SUPABASE_URL e SUPABASE_SECRET_KEY são necessárias para enviar os fliers e banners.');
 
 const storageHeaders = { apikey: secretKey, authorization: `Bearer ${secretKey}` };
 const publicPrefix = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/`;
@@ -64,7 +65,7 @@ async function ensureBucket() {
   if (!/already exists/i.test(body)) fail(`Não foi possível criar o bucket: ${body}`);
 }
 
-async function uploadFlyer(path: string, bytes: Buffer): Promise<string> {
+async function uploadImage(path: string, bytes: Buffer): Promise<string> {
   const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${path}`, {
     method: 'POST',
     headers: {
@@ -79,7 +80,7 @@ async function uploadFlyer(path: string, bytes: Buffer): Promise<string> {
   return publicPrefix + path;
 }
 
-async function removeFlyers(urls: string[]) {
+async function removeImages(urls: string[]) {
   const prefixes = urls
     .filter((url) => url.startsWith(publicPrefix))
     .map((url) => url.slice(publicPrefix.length));
@@ -110,7 +111,17 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
-function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string, coverUrl: string) {
+interface EventImages {
+  coverUrl: string;
+  bannerUrl: string;
+}
+
+function rowsForEvent(
+  event: DemoEvent,
+  organizationId: string,
+  eventId: string,
+  images: EventImages,
+) {
   const now = new Date();
   const eventRow: typeof events.$inferInsert = {
     id: eventId,
@@ -120,7 +131,8 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
     description: event.description,
     houseRules: houseRulesFor(event),
     category: event.category,
-    coverImageUrl: coverUrl,
+    coverImageUrl: images.coverUrl,
+    bannerImageUrl: images.bannerUrl,
     venueName: event.venue.name,
     venueAddress: event.venue.address,
     city: event.venue.city,
@@ -198,7 +210,7 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
   return { eventRow, sessionRows, ticketTypeRows, lotRows, windowRows, windowTicketTypeRows };
 }
 
-// Confere o catálogo antes de tocar no banco: chaves e slugs únicos, empresas e fliers existentes.
+// Confere o catálogo antes de tocar no banco: chaves e slugs únicos, empresas, fliers e banners existentes.
 function validateCatalog() {
   const organizationKeys = new Set<string>(demoOrganizations.map((org) => org.key));
   const keys = new Set<string>();
@@ -212,6 +224,8 @@ function validateCatalog() {
     if (event.sessions.length === 0) fail(`Evento sem sessão: ${event.key}`);
     if (!existsSync(new URL(`${event.key}.webp`, FLYERS_FOLDER)))
       fail(`Flier não encontrado: seed/flyers/${event.key}.webp`);
+    if (!existsSync(new URL(`${event.key}.webp`, BANNERS_FOLDER)))
+      fail(`Banner não encontrado: seed/banners/${event.key}.webp`);
     keys.add(event.key);
     slugs.add(slug);
   }
@@ -277,12 +291,14 @@ try {
       .where(inArray(orders.organizationId, existingIds));
     if ((orderCount?.total ?? 0) > 0)
       fail('Há pedidos nos eventos de demonstração; o reset apagaria histórico de compra.');
-    const covers = await db
-      .select({ url: events.coverImageUrl })
+    const images = await db
+      .select({ coverUrl: events.coverImageUrl, bannerUrl: events.bannerImageUrl })
       .from(events)
       .where(inArray(events.organizationId, existingIds));
     await db.delete(organizations).where(inArray(organizations.id, existingIds));
-    await removeFlyers(covers.flatMap((cover) => (cover.url ? [cover.url] : [])));
+    await removeImages(
+      images.flatMap((image) => [image.coverUrl, image.bannerUrl].filter((url) => url !== null)),
+    );
     process.stdout.write(`Demonstração anterior removida (${existingIds.length} empresas).\n`);
   }
 
@@ -295,10 +311,13 @@ try {
     const organizationId = organizationIds.get(event.organization);
     if (!organizationId) fail(`Empresa desconhecida: ${event.organization}`);
     const eventId = newId();
-    const bytes = await readFile(new URL(`${event.key}.webp`, FLYERS_FOLDER));
-    const coverUrl = await uploadFlyer(`${organizationId}/${eventId}/${newId()}.webp`, bytes);
+    const flyer = await readFile(new URL(`${event.key}.webp`, FLYERS_FOLDER));
+    const coverUrl = await uploadImage(`${organizationId}/${eventId}/${newId()}.webp`, flyer);
     uploadedUrls.push(coverUrl);
-    return rowsForEvent(event, organizationId, eventId, coverUrl);
+    const banner = await readFile(new URL(`${event.key}.webp`, BANNERS_FOLDER));
+    const bannerUrl = await uploadImage(`${organizationId}/${eventId}/${newId()}.webp`, banner);
+    uploadedUrls.push(bannerUrl);
+    return rowsForEvent(event, organizationId, eventId, { coverUrl, bannerUrl });
   });
 
   try {
@@ -322,7 +341,7 @@ try {
       }
     });
   } catch (error) {
-    await removeFlyers(uploadedUrls);
+    await removeImages(uploadedUrls);
     throw error;
   }
 
