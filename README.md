@@ -194,7 +194,7 @@ Os módulos se comunicam por **serviços públicos** (chamadas diretas dentro do
 
 ### Diagramas do sistema
 
-Desenhados a partir do código e do schema atuais (fases 1–3). As fontes ficam em [`diagrams/`](./diagrams) (`.mmd`) e as imagens são geradas com o [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli): `npx @mermaid-js/mermaid-cli -b white -i diagrams/<nome>.mmd -o diagrams/<nome>.svg`.
+Desenhados a partir do código e do schema atuais (fases 1–4). As fontes ficam em [`diagrams/`](./diagrams) (`.mmd`) e as imagens são geradas com o [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli): `npx @mermaid-js/mermaid-cli -b white -i diagrams/<nome>.mmd -o diagrams/<nome>.svg`.
 
 #### Arquitetura
 
@@ -306,7 +306,14 @@ Resumo (o guia completo está em [`docs/payments-stripe.md`](./docs/payments-str
 - Rate limiting global e por rota sensível; Turnstile na fila e no cadastro.
 - Webhooks com verificação de assinatura; segredos só por variáveis de ambiente (nunca no repo).
 - **QR do ingresso** assinado (Ed25519) e rotativo; a chave privada fica só no servidor; a validação pode ser feita offline com a chave pública.
-- **LGPD:** coleta mínima (CPF só quando o ingresso é nominal ou há meia-entrada), CPF mascarado em logs, exclusão/anonimização de conta, registro de consentimento.
+- **LGPD:**
+  - **Cadastro com finalidade:** cada campo diz para que serve. O CPF identifica o titular e permite meia-entrada e limites por pessoa; a data de nascimento (só no app) atende à classificação etária; o celular serve para avisos do pedido.
+  - **Aceite registrado:** Termos de Uso e Política de Privacidade são aceitos separadamente do consentimento de marketing, que é opcional e vem desmarcado.
+  - **Prova de aceite:** a tabela `app.user_consents` só recebe inserções. Guarda finalidade, versão, decisão, origem (painel ou app) e data. Retirar o marketing é uma nova linha, e o histórico aparece para a pessoa em Minha conta.
+  - **Novo aceite a cada versão:** a versão vigente fica em `packages/contracts/src/legal.ts`. Ao subir a versão, painel e app levam quem aceitou a anterior para a tela de aceite antes de continuar.
+  - **Textos únicos:** os termos e a política ficam em `packages/brand/src/legal-documents.ts`, os mesmos no painel (`/termos`, `/privacidade`) e no app. São um modelo: antes de produção, revisar com um advogado e preencher razão social, CNPJ e o e-mail do encarregado (`legalContact`).
+  - **Proteção do CPF:** criptografado, mascarado em respostas e logs.
+  - **Pendente:** exportação dos dados (portabilidade) e exclusão/anonimização de conta pelo próprio app; hoje esses pedidos vão por e-mail ao encarregado.
 - **Log de auditoria** para ações administrativas (alterar preço, reembolsar, mudar papel).
 - Dependências verificadas no CI (audit + Dependabot).
 
@@ -489,6 +496,7 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 | Área                  | Rotas                                                                                                                                          | Papel                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Perfil                | `GET /v1/me`, `PUT /v1/me/profile`, `GET /v1/me/invites`, `POST /v1/invites/accept`                                                            | autenticado                                                    |
+| Consentimentos (LGPD) | `POST /v1/me/consents` (aceite da versão vigente, marketing liga/desliga), `GET /v1/me/consents` (histórico); `GET /v1/me` traz `legal`        | autenticado                                                    |
 | Empresas              | `POST/GET /v1/organizations`, `GET/PATCH /v1/organizations/:organizationId`                                                                    | leitura: membro; edição: owner/admin                           |
 | Membros               | `GET/PATCH/DELETE …/members/:userId` (último owner é protegido)                                                                                | owner/admin (sair: qualquer um)                                |
 | Convites              | `POST/GET/DELETE …/invites` (token aparece só na criação; aceite exige o mesmo e-mail)                                                         | owner/admin                                                    |
@@ -534,7 +542,8 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 
 - O pnpm bloqueia scripts de instalação por padrão. Os pacotes liberados ou negados ficam em `allowBuilds`, no `pnpm-workspace.yaml`.
 - Há um único `.env`, na raiz. O `apps/mobile/app.config.ts` e o `apps/dashboard/next.config.ts` carregam esse arquivo, porque Expo e Next só leem o `.env` da própria pasta.
-- O Supabase exige confirmação de e-mail no cadastro. Em **Authentication → URL Configuration**, inclua `http://localhost:3000/auth/confirmar` nas Redirect URLs para o link de confirmação voltar ao dashboard já autenticado.
+- **Confirmação de e-mail está desligada no Supabase por enquanto**, porque o envio confiável exige SMTP próprio. As linhas que tratam dela estão comentadas em `apps/dashboard/src/app/entrar/actions.ts` e `apps/mobile/src/app/entrar.tsx`, marcadas com "confirmação de e-mail". Para religar: ative **Confirm email** no Supabase, descomente essas linhas e inclua `http://localhost:3000/auth/confirmar` nas Redirect URLs. O link entra e redireciona sozinho, desde que seja aberto no mesmo navegador do cadastro (PKCE). A evolução planejada é trocar o link por código (OTP) de 6 dígitos, quando houver SMTP próprio.
+- **CNPJ obrigatório** no cadastro da empresa. A validação aceita o formato alfanumérico que a Receita emite desde julho de 2026 (`packages/contracts/src/cnpj.ts`).
 - No celular físico, a API precisa estar acessível pela rede local (mesma Wi-Fi). O app usa o IP da máquina do Metro; se a API estiver em outro lugar, defina `EXPO_PUBLIC_API_URL`.
 - O cartão usa o PaymentSheet do `@stripe/stripe-react-native`, que funciona no Expo Go. Apple Pay e Google Pay exigem development build.
 - A versão web do app (`expo start --web`) serve só para pré-visualização; o cartão fica disponível apenas no app nativo. No navegador, libere a origem com `CORS_ORIGINS=http://localhost:8081`.
@@ -558,15 +567,15 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 
 ## 18. Decisões em aberto
 
-| Tema                     | Opções                                                                                                           | Quando decidir                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Provedor de containers   | Fly.io, Railway, Render, AWS ECS (Fargate)                                                                       | Antes do primeiro deploy de staging (Fase 0/1) |
-| Redis gerenciado         | Upstash (atenção: custo por comando com BullMQ), Redis Cloud, Redis do próprio provedor                          | Junto com o provedor                           |
-| Stripe Connect no Brasil | Confirmar no dashboard do Stripe a disponibilidade e o tipo de conta conectada (Express/Standard) para contas BR | Antes da Fase 2                                |
-| Render do mapa no app    | react-native-svg × Skia                                                                                          | Quando os mapas entrarem (pós-MVP)             |
-| E-mail transacional      | Resend, SES, Postmark                                                                                            | Fase 3                                         |
-| Usuário de banco da API  | Hoje: usuário do pooler + `SET LOCAL ROLE app_api`. Evolução: usuário de login dedicado, sem acesso de dono      | Antes de produção                              |
-| TypeScript 7 (nativo)    | Migrar quando `typescript-eslint` e o NestJS (decorators legados) suportarem                                     | Reavaliar a cada trimestre                     |
+| Tema                     | Opções                                                                                                              | Quando decidir                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Provedor de containers   | Fly.io, Railway, Render, AWS ECS (Fargate)                                                                          | Antes do primeiro deploy de staging (Fase 0/1) |
+| Redis gerenciado         | Upstash (atenção: custo por comando com BullMQ), Redis Cloud, Redis do próprio provedor                             | Junto com o provedor                           |
+| Stripe Connect no Brasil | Confirmar no dashboard do Stripe a disponibilidade e o tipo de conta conectada (Express/Standard) para contas BR    | Antes da Fase 2                                |
+| Render do mapa no app    | react-native-svg × Skia                                                                                             | Quando os mapas entrarem (pós-MVP)             |
+| E-mail transacional      | Resend, SES, Postmark (necessário para religar a confirmação de e-mail e passar a usar código OTP no lugar do link) | Antes de produção                              |
+| Usuário de banco da API  | Hoje: usuário do pooler + `SET LOCAL ROLE app_api`. Evolução: usuário de login dedicado, sem acesso de dono         | Antes de produção                              |
+| TypeScript 7 (nativo)    | Migrar quando `typescript-eslint` e o NestJS (decorators legados) suportarem                                        | Reavaliar a cada trimestre                     |
 
 ---
 

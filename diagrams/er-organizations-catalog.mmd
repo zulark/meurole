@@ -1,6 +1,7 @@
 erDiagram
   auth_users ||--|| users : "perfil da conta"
   users ||--o{ organization_members : "participa"
+  users ||--o{ user_consents : "aceita e consente"
   organizations ||--o{ organization_members : "tem membros"
   organizations ||--o{ organization_invites : "convida"
   users ||--o{ organization_invites : "envia"
@@ -28,11 +29,20 @@ erDiagram
     text phone
     date birth_date
   }
+  user_consents {
+    uuid id PK
+    uuid user_id FK
+    enum purpose "terms_of_use | privacy_policy | marketing"
+    text version
+    boolean granted
+    enum source "dashboard | mobile"
+    timestamptz created_at "só inserção"
+  }
   organizations {
     uuid id PK
     text name
     text slug UK
-    text document
+    text document "CNPJ, inclusive alfanumérico"
     enum status "active | suspended"
     text stripe_account_id
     uuid created_by FK
