@@ -2,7 +2,7 @@
 
 Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construída para aguentar **picos de venda com alta concorrência** (abertura de vendas, pré-vendas, shows esgotando em minutos) sem vender o mesmo lugar duas vezes.
 
-> **Status:** Fase 3 — pós-venda concluída na API: reembolso por arrependimento legal (CDC art. 49) ou política da empresa (prazo, retenção, taxa, aprovação manual), parcial ou total; reembolso automático de pagamento atrasado, duplicado e de evento cancelado; execução idempotente no Stripe e reconciliação periódica. Venda (Fase 2) e domínio base (Fase 1) prontos. Próximo: Fase 4 (apps).
+> **Status:** Fase 4 em andamento: painel da empresa (Next.js) e app do comprador (Expo) com o fluxo do MVP (criar evento, publicar, comprar com Pix ou cartão, credencial com QR rotativo, reembolso), na identidade visual "Credencial". API completa: domínio base (Fase 1), venda (Fase 2) e pós-venda (Fase 3).
 
 ---
 
@@ -28,6 +28,7 @@ Plataforma de venda de ingressos **multi-empresa**, **mobile-first**, construíd
 17. [Roadmap](#17-roadmap)
 18. [Decisões em aberto](#18-decisões-em-aberto)
 19. [Documentação detalhada](#19-documentação-detalhada)
+20. [Identidade visual](#20-identidade-visual)
 
 ---
 
@@ -369,10 +370,21 @@ meurole/
 │   │   │   ├── main.http.ts
 │   │   │   └── main.worker.ts
 │   │   └── test/                  # integração com Testcontainers
-│   ├── mobile/                    # Expo (comprador; modo staff no pós-MVP)
-│   └── dashboard/                 # Next.js (empresa)
+│   ├── mobile/                    # Expo Router (comprador; modo staff no pós-MVP)
+│   │   └── src/
+│   │       ├── app/               # telas: (tabs) explorar/ingressos/conta, evento, pedido, ingresso, entrar
+│   │       ├── components/        # credencial com QR rotativo, cards, campos, botões
+│   │       ├── lib/               # Supabase Auth, client da API, checkout com fila, Stripe
+│   │       └── theme/             # fontes carregadas (Bricolage Grotesque, Geist, Geist Mono)
+│   └── dashboard/                 # Next.js 16 (empresa), Server Components + Server Actions
+│       └── src/
+│           ├── app/               # entrar, empresas, o/[organizationId]/eventos e reembolsos
+│           ├── components/        # controles de formulário, status, data grande
+│           ├── lib/               # sessão Supabase em cookie, client da API no servidor
+│           └── proxy.ts           # renova a sessão e manda para /entrar quem não entrou
 ├── packages/
 │   ├── api-client/                # client tipado gerado do OpenAPI (openapi.json versionado)
+│   ├── brand/                     # identidade visual: cores, fontes, raios, movimento, formatação pt-BR e textos de status
 │   ├── contracts/                 # schemas Zod compartilhados (API, app, dashboard)
 │   ├── db/                        # schema Drizzle, migrations SQL, papéis e RLS
 │   └── config/                    # tsconfig e ESLint compartilhados
@@ -383,7 +395,7 @@ meurole/
 └── .github/workflows/             # CI
 ```
 
-Pacotes previstos que serão criados quando forem necessários: `packages/seatmap` (formato do mapa, pós-MVP), `packages/domain-utils` (dinheiro, datas, CPF) e `infra/docker` (Dockerfiles, antes do primeiro deploy).
+Pacotes previstos que serão criados quando forem necessários: `packages/seatmap` (formato do mapa, pós-MVP), `packages/domain-utils` (regras de domínio puras compartilhadas; a formatação de dinheiro e datas já está em `packages/brand`) e `infra/docker` (Dockerfiles, antes do primeiro deploy).
 
 ---
 
@@ -442,6 +454,7 @@ pnpm dev                    # API (http + worker), dashboard e Expo
 | OpenAPI (JSON)       | http://localhost:3333/docs/json    |
 | Health               | http://localhost:3333/health/ready |
 | Dashboard            | http://localhost:3000              |
+| Expo (Metro)         | http://localhost:8081              |
 | Grafana (opcional)   | http://localhost:3001              |
 
 No Swagger, use o botão **Authorize** com um access token do Supabase Auth para testar rotas protegidas.
@@ -450,20 +463,24 @@ No Swagger, use o botão **Authorize** com um access token do Supabase Auth para
 
 Todas estão documentadas em [`.env.example`](./.env.example). As principais:
 
-| Variável                      | Uso                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `DATABASE_URL`                | API: pooler do Supabase em **modo transaction** (porta 6543)            |
-| `DATABASE_DIRECT_URL`         | Migrations: pooler em **modo session** (porta 5432)                     |
-| `SUPABASE_URL`                | Emissor dos JWT e endereço do JWKS                                      |
-| `REDIS_URL`                   | Redis (padrão `redis://localhost:6379`)                                 |
-| `STRIPE_SECRET_KEY`           | Restricted key do Stripe (`rk_…`); a API recusa chaves `pk_`            |
-| `SWAGGER_ENABLED`             | Força o Swagger ligado/desligado (padrão: ligado fora de produção)      |
-| `DATA_ENCRYPTION_KEY`         | Chave AES-256 (32 bytes, base64) que criptografa o CPF                  |
-| `ADMISSION_TOKEN_SECRET`      | Chave (32 bytes, base64) que assina o token de admissão da fila virtual |
-| `STRIPE_WEBHOOK_SECRET`       | `whsec_…` do Stripe CLI (dev) ou do endpoint (produção)                 |
-| `ORDER_RESERVATION_SECONDS`   | Tempo de reserva de um pedido aguardando pagamento (padrão 600)         |
-| `DATA_HASH_KEY`               | Chave HMAC (32 bytes, base64) para busca/unicidade de CPF e códigos     |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (ex.: `http://localhost:4318` com o Grafana local) |
+| Variável                                                | Uso                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`                                          | API: pooler do Supabase em **modo transaction** (porta 6543)                  |
+| `DATABASE_DIRECT_URL`                                   | Migrations: pooler em **modo session** (porta 5432)                           |
+| `SUPABASE_URL`                                          | Emissor dos JWT e endereço do JWKS                                            |
+| `REDIS_URL`                                             | Redis (padrão `redis://localhost:6379`)                                       |
+| `STRIPE_SECRET_KEY`                                     | Restricted key do Stripe (`rk_…`); a API recusa chaves `pk_`                  |
+| `SWAGGER_ENABLED`                                       | Força o Swagger ligado/desligado (padrão: ligado fora de produção)            |
+| `DATA_ENCRYPTION_KEY`                                   | Chave AES-256 (32 bytes, base64) que criptografa o CPF                        |
+| `ADMISSION_TOKEN_SECRET`                                | Chave (32 bytes, base64) que assina o token de admissão da fila virtual       |
+| `STRIPE_WEBHOOK_SECRET`                                 | `whsec_…` do Stripe CLI (dev) ou do endpoint (produção)                       |
+| `ORDER_RESERVATION_SECONDS`                             | Tempo de reserva de um pedido aguardando pagamento (padrão 600)               |
+| `DATA_HASH_KEY`                                         | Chave HMAC (32 bytes, base64) para busca/unicidade de CPF e códigos           |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`                           | Liga o OpenTelemetry (ex.: `http://localhost:4318` com o Grafana local)       |
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` | App e dashboard: projeto Supabase e chave **publicável** (`sb_publishable_…`) |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`                    | App: chave publicável do Stripe (`pk_test_…`) para o PaymentSheet do cartão   |
+| `EXPO_PUBLIC_API_URL`                                   | App: endereço da API (padrão: IP da máquina do Metro, porta 3333)             |
+| `API_URL`                                               | Dashboard: endereço da API (padrão `http://localhost:3333`)                   |
 
 ### Endpoints da API
 
@@ -494,7 +511,7 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
    ```bash
    stripe listen --forward-to localhost:3333/v1/webhooks/stripe
    ```
-3. Fluxo pelo Swagger (`/docs`): complete o perfil (`PUT /v1/me/profile`), crie o pedido (`POST /v1/orders`), gere o pagamento (`POST /v1/orders/:id/payments`) e pague o Pix de teste pelo `hosted_instructions` do Stripe ou confirme o cartão no app. O webhook marca o pedido como pago e o worker emite os ingressos.
+3. Fluxo pelos apps: no dashboard, crie e publique um evento; no app, complete o perfil (nome e CPF) em **Conta**, escolha os ingressos e pague com cartão de teste (`4242 4242 4242 4242`, qualquer data futura e CVC) ou Pix. O webhook marca o pedido como pago, o worker emite os ingressos e a credencial aparece em **Ingressos**. O mesmo fluxo continua disponível pelo Swagger (`/docs`).
 4. Reembolso: `GET /v1/orders/:id/refund-quote` mostra quanto volta; `POST /v1/orders/:id/refunds` pede. O endpoint do Stripe em produção precisa assinar os eventos `payment_intent.*` e `refund.*`; a chave restrita precisa de permissão de escrita em Refunds, sem exigência de aprovação humana (senão o reembolso fica `failed` com `approval_required`).
 
 ### Scripts
@@ -516,7 +533,11 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 ### Observações
 
 - O pnpm bloqueia scripts de instalação por padrão. Os pacotes liberados ou negados ficam em `allowBuilds`, no `pnpm-workspace.yaml`.
-- O app mobile lê as variáveis `EXPO_PUBLIC_*` de `apps/mobile/.env` (configurado na Fase 1).
+- Há um único `.env`, na raiz. O `apps/mobile/app.config.ts` e o `apps/dashboard/next.config.ts` carregam esse arquivo, porque Expo e Next só leem o `.env` da própria pasta.
+- O Supabase exige confirmação de e-mail no cadastro. Em **Authentication → URL Configuration**, inclua `http://localhost:3000/auth/confirmar` nas Redirect URLs para o link de confirmação voltar ao dashboard já autenticado.
+- No celular físico, a API precisa estar acessível pela rede local (mesma Wi-Fi). O app usa o IP da máquina do Metro; se a API estiver em outro lugar, defina `EXPO_PUBLIC_API_URL`.
+- O cartão usa o PaymentSheet do `@stripe/stripe-react-native`, que funciona no Expo Go. Apple Pay e Google Pay exigem development build.
+- A versão web do app (`expo start --web`) serve só para pré-visualização; o cartão fica disponível apenas no app nativo. No navegador, libere a origem com `CORS_ORIGINS=http://localhost:8081`.
 - Evite manter o repositório dentro de pastas sincronizadas (OneDrive, Dropbox): a sincronização do `node_modules` deixa instalação e build muito mais lentos.
 
 ---
@@ -529,7 +550,7 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 | **1 — Domínio base** ✅ | Perfil do usuário, empresas/membros/convites, eventos, sessões, tipos de ingresso, lotes, janelas de venda (pré-venda), catálogo público | Empresa cria e publica um evento completo pela API                               |
 | **2 — Venda** ✅        | Fila virtual, holds por lote, cotas (meia, CPF), checkout Stripe (Pix + cartão), webhooks, outbox, emissão de ingresso                   | Compra completa pela API, com testes de concorrência verdes                      |
 | **3 — Pós-venda** ✅    | Reembolso (políticas, parcial), reconciliação com o Stripe                                                                               | Reembolso ponta a ponta refletido no Stripe e no estoque                         |
-| **4 — Apps**            | App do comprador (Expo) e dashboard da empresa (Next.js) com os fluxos do MVP                                                            | Fluxo completo nos apps: criar evento → comprar → ver ingresso → reembolsar      |
+| **4 — Apps** 🚧         | App do comprador (Expo) e dashboard da empresa (Next.js) com os fluxos do MVP                                                            | Fluxo completo nos apps: criar evento → comprar → ver ingresso → reembolsar      |
 | **5 — Hardening**       | Cenários k6, verificador de invariantes, tuning, testes de falha (Redis fora, webhook atrasado)                                          | Relatório de carga publicado com zero overselling                                |
 | **6+ — Evolução**       | Mapas e lugares marcados, validação de ingressos (app staff offline), financeiro/repasses, estoque/PDV, relatórios                       | —                                                                                |
 
@@ -558,3 +579,26 @@ Documentação completa e testável em `/docs`. Rotas de empresa exigem ser memb
 | [`docs/payments-stripe.md`](./docs/payments-stripe.md) | Guia de integração com o Stripe: setup, Pix, Connect, webhooks, reembolsos                     |
 | [`docs/decisions.md`](./docs/decisions.md)             | Registro de decisões de arquitetura (ADRs)                                                     |
 | [`docs/load-testing.md`](./docs/load-testing.md)       | Cenários de carga, metas e resultados                                                          |
+
+---
+
+## 20. Identidade visual
+
+**Conceito: credencial de backstage.** O ingresso é o crachá plastificado pendurado no cordão, que libera a entrada. A base é neutra e limpa, há uma única cor de palco e as datas aparecem como números grandes. A ideia é ser básico na estrutura e moderno nos detalhes, para servir a show, teatro ou congresso sem parecer de nicho.
+
+| Token            | Cor       | Uso                                      |
+| ---------------- | --------- | ---------------------------------------- |
+| `camarim`        | `#F7F6F3` | Fundo                                    |
+| `cracha`         | `#FFFFFF` | Cards e superfícies                      |
+| `grafite`        | `#141416` | Texto e ações secundárias                |
+| `holofote`       | `#FF5A1F` | Marca e ação principal (texto grafite)   |
+| `holofoteEscuro` | `#C93F0C` | Laranja sobre fundo claro (texto, links) |
+| `cortina`        | `#1F3D36` | Confirmação e capas                      |
+| `nevoa`          | `#6B6A70` | Texto secundário                         |
+
+- **Tipografia:** Bricolage Grotesque 800 (títulos, números e a marca `meurolê.` com o ponto laranja), Geist (interface) e Geist Mono (preços, lotes e códigos).
+- **Elementos gráficos:** furo do cordão, data grande `17/01` com a barra laranja e faixa de setor `ACESSO · PISTA`.
+- **Movimento:** preciso e curto. A credencial desce no cordão e balança uma vez (spring), e tudo respeita "reduzir movimento".
+- **Tom de voz:** claro e educado, sem gíria. Exemplos: "Garantir ingresso", "Acesso liberado. Sua credencial está pronta.", "Esgotado por enquanto. Avisamos quando abrir o próximo lote."
+
+Os valores ficam em `packages/brand`, usados pelo app. O dashboard repete os mesmos valores no `@theme` do Tailwind (`apps/dashboard/src/app/globals.css`).

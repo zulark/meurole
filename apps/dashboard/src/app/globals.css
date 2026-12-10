@@ -1,26 +1,77 @@
 @import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Identidade "Credencial": os mesmos valores de @meurole/brand. */
+@theme {
+  --color-camarim: #f7f6f3;
+  --color-cracha: #ffffff;
+  --color-areia: #eae8e3;
+  --color-linha: #e4e2dc;
+  --color-grafite: #141416;
+  --color-grafite-suave: #3a393f;
+  --color-nevoa: #6b6a70;
+  --color-holofote: #ff5a1f;
+  --color-holofote-escuro: #c93f0c;
+  --color-holofote-claro: #fff0e9;
+  --color-cortina: #1f3d36;
+  --color-cortina-clara: #e3ede9;
+  --color-alerta: #b42318;
+  --color-alerta-claro: #fdecea;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --text-numero: 2rem;
+  --text-numero--line-height: 1;
+  --text-titulo: 2.75rem;
+  --text-titulo--line-height: 1;
+
+  --tracking-apertado: -0.04em;
+
+  --radius-cracha: 1.125rem;
+
+  --shadow-cordao: 0 10px 24px rgb(20 20 22 / 0.12);
+
+  --animate-desce-cordao: desce-cordao 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+
+  @keyframes desce-cordao {
+    0% {
+      transform: translateY(-24px) rotate(-3deg);
+      opacity: 0;
+    }
+    60% {
+      transform: translateY(0) rotate(1.5deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(0) rotate(0);
+      opacity: 1;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    background-color: var(--color-camarim);
+    color: var(--color-grafite);
+  }
+
+  ::selection {
+    background-color: var(--color-holofote);
+    color: var(--color-grafite);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-holofote);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
 }
