@@ -20,7 +20,8 @@
     "generate": "drizzle-kit generate",
     "generate:custom": "drizzle-kit generate --custom",
     "check": "drizzle-kit check",
-    "migrate": "pnpm run build && node --env-file-if-exists=../../.env dist/cli/migrate.js"
+    "migrate": "pnpm run build && node --env-file-if-exists=../../.env dist/cli/migrate.js",
+    "seed:demo": "pnpm run build && node --env-file-if-exists=../../.env dist/cli/seed-demo.js"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

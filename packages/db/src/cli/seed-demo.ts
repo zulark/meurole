@@ -1,0 +1,272 @@
+import { readFile } from 'node:fs/promises';
+import { count, inArray, isNull, like } from 'drizzle-orm';
+import { createDb } from '../client.js';
+import { newId } from '../ids.js';
+import {
+  eventSessions,
+  events,
+  lots,
+  orders,
+  organizations,
+  ticketTypes,
+  users,
+} from '../schema/index.js';
+import { demoEvents, demoOrganizations, type DemoEvent } from './demo-data.js';
+
+// Carga de demonstração no banco de desenvolvimento: empresas e eventos fictícios com flier.
+//   pnpm --filter @meurole/db seed:demo                      carrega (se ainda não houver)
+//   pnpm --filter @meurole/db seed:demo -- --reset           apaga a demonstração e carrega de novo
+//   pnpm --filter @meurole/db seed:demo -- --owner-email=... conta que aparece como criadora
+
+const DEMO_SLUG_PREFIX = 'demo-';
+const BUCKET = 'event-covers';
+const TIME_ZONE = 'America/Sao_Paulo';
+const FLYERS_FOLDER = new URL('../../seed/flyers/', import.meta.url);
+
+const databaseUrl = process.env.DATABASE_DIRECT_URL;
+const supabaseUrl = process.env.SUPABASE_URL;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+const args = process.argv.slice(2);
+const shouldReset = args.includes('--reset');
+const ownerEmail = args.find((arg) => arg.startsWith('--owner-email='))?.split('=')[1];
+
+function fail(message: string): never {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+
+if (process.env.NODE_ENV === 'production') fail('Carga de demonstração não roda em produção.');
+if (!databaseUrl) fail('DATABASE_DIRECT_URL não definida (veja .env.example).');
+if (!supabaseUrl || !secretKey)
+  fail('SUPABASE_URL e SUPABASE_SECRET_KEY são necessárias para enviar os fliers.');
+
+const storageHeaders = { apikey: secretKey, authorization: `Bearer ${secretKey}` };
+const publicPrefix = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/`;
+
+async function ensureBucket() {
+  const response = await fetch(`${supabaseUrl}/storage/v1/bucket`, {
+    method: 'POST',
+    headers: { ...storageHeaders, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      id: BUCKET,
+      name: BUCKET,
+      public: true,
+      file_size_limit: 5 * 1024 * 1024,
+      allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp'],
+    }),
+  });
+  if (response.ok || response.status === 409) return;
+  const body = await response.text();
+  if (!/already exists/i.test(body)) fail(`Não foi possível criar o bucket: ${body}`);
+}
+
+async function uploadFlyer(path: string, bytes: Buffer): Promise<string> {
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: {
+      ...storageHeaders,
+      'content-type': 'image/webp',
+      'cache-control': 'max-age=31536000',
+      'x-upsert': 'false',
+    },
+    body: new Uint8Array(bytes),
+  });
+  if (!response.ok) fail(`Falha ao enviar ${path}: ${await response.text()}`);
+  return publicPrefix + path;
+}
+
+async function removeFlyers(urls: string[]) {
+  const prefixes = urls
+    .filter((url) => url.startsWith(publicPrefix))
+    .map((url) => url.slice(publicPrefix.length));
+  if (prefixes.length === 0) return;
+  await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {
+    method: 'DELETE',
+    headers: { ...storageHeaders, 'content-type': 'application/json' },
+    body: JSON.stringify({ prefixes }),
+  });
+}
+
+function dateKeyPlusDays(days: number): string {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
+  return new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+// São Paulo está em UTC−3 o ano todo desde 2019.
+function localTime(dayOffset: number, time: string): Date {
+  return new Date(`${dateKeyPlusDays(dayOffset)}T${time}:00-03:00`);
+}
+
+function slugify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string, coverUrl: string) {
+  const now = new Date();
+  const eventRow: typeof events.$inferInsert = {
+    id: eventId,
+    organizationId,
+    title: event.title,
+    slug: slugify(event.title),
+    description: event.description,
+    category: event.category,
+    coverImageUrl: coverUrl,
+    venueName: event.venue.name,
+    venueAddress: event.venue.address,
+    city: event.venue.city,
+    state: event.venue.state,
+    timezone: TIME_ZONE,
+    minimumAge: event.minimumAge ?? null,
+    status: 'published',
+    requiresNominalTickets: event.nominal ?? false,
+    maxTicketsPerCpf: event.maxTicketsPerCpf ?? null,
+    serviceFeeBasisPoints: event.serviceFeeBasisPoints ?? 1000,
+    refundDeadlineHours: event.refundDeadlineHours === undefined ? 48 : event.refundDeadlineHours,
+    refundAutoApprove: true,
+    publishedAt: now,
+  };
+  const sessionRows: (typeof eventSessions.$inferInsert)[] = [];
+  const ticketTypeRows: (typeof ticketTypes.$inferInsert)[] = [];
+  const lotRows: (typeof lots.$inferInsert)[] = [];
+  for (const session of event.sessions) {
+    const sessionId = newId();
+    const startsAt = localTime(session.dayOffset, session.time);
+    sessionRows.push({
+      id: sessionId,
+      organizationId,
+      eventId,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + session.durationHours * 3_600_000),
+      doorsOpenAt: new Date(startsAt.getTime() - 3_600_000),
+    });
+    event.ticketTypes.forEach((ticketType, typeIndex) => {
+      const ticketTypeId = newId();
+      ticketTypeRows.push({
+        id: ticketTypeId,
+        organizationId,
+        eventId,
+        sessionId,
+        name: ticketType.name,
+        description: ticketType.description ?? null,
+        maxPerOrder: ticketType.maxPerOrder ?? 6,
+        halfPriceEnabled: ticketType.halfPrice ?? true,
+        sortOrder: typeIndex,
+      });
+      ticketType.lots.forEach((lot, lotIndex) => {
+        lotRows.push({
+          id: newId(),
+          organizationId,
+          eventId,
+          sessionId,
+          ticketTypeId,
+          sequence: lotIndex + 1,
+          name: lot.name,
+          priceCents: lot.priceCents,
+          halfPriceCents: (ticketType.halfPrice ?? true) ? Math.round(lot.priceCents / 2) : null,
+          quantity: lot.quantity,
+          sold: Math.round(lot.quantity * lot.soldRatio),
+        });
+      });
+    });
+  }
+  return { eventRow, sessionRows, ticketTypeRows, lotRows };
+}
+
+const { sql, db } = createDb(databaseUrl, {
+  max: 1,
+  statementTimeoutMs: 60_000,
+  applicationName: 'meurole-seed-demo',
+});
+
+try {
+  const activeUsers = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(isNull(users.deletedAt));
+  const owner = ownerEmail
+    ? activeUsers.find((user) => user.email.toLowerCase() === ownerEmail.toLowerCase())
+    : activeUsers.length === 1
+      ? activeUsers[0]
+      : undefined;
+  if (!owner)
+    fail(
+      ownerEmail
+        ? 'Nenhuma conta ativa com esse e-mail.'
+        : 'Crie uma conta no site primeiro, ou indique qual usar com --owner-email=.',
+    );
+
+  const existing = await db
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(like(organizations.slug, `${DEMO_SLUG_PREFIX}%`));
+  if (existing.length > 0) {
+    if (!shouldReset) {
+      process.stdout.write('A demonstração já está carregada. Use --reset para recriar.\n');
+      process.exit(0);
+    }
+    const existingIds = existing.map((organization) => organization.id);
+    const [orderCount] = await db
+      .select({ total: count() })
+      .from(orders)
+      .where(inArray(orders.organizationId, existingIds));
+    if ((orderCount?.total ?? 0) > 0)
+      fail('Há pedidos nos eventos de demonstração; o reset apagaria histórico de compra.');
+    const covers = await db
+      .select({ url: events.coverImageUrl })
+      .from(events)
+      .where(inArray(events.organizationId, existingIds));
+    await db.delete(organizations).where(inArray(organizations.id, existingIds));
+    await removeFlyers(covers.flatMap((cover) => (cover.url ? [cover.url] : [])));
+    process.stdout.write(`Demonstração anterior removida (${existingIds.length} empresas).\n`);
+  }
+
+  await ensureBucket();
+  const organizationIds = new Map<string, string>(
+    demoOrganizations.map((org) => [org.key, newId()]),
+  );
+  const uploadedUrls: string[] = [];
+  const prepared: ReturnType<typeof rowsForEvent>[] = [];
+  for (const event of demoEvents) {
+    const organizationId = organizationIds.get(event.organization);
+    if (!organizationId) fail(`Empresa desconhecida: ${event.organization}`);
+    const eventId = newId();
+    const bytes = await readFile(new URL(`${event.key}.webp`, FLYERS_FOLDER));
+    const coverUrl = await uploadFlyer(`${organizationId}/${eventId}/${newId()}.webp`, bytes);
+    uploadedUrls.push(coverUrl);
+    prepared.push(rowsForEvent(event, organizationId, eventId, coverUrl));
+  }
+
+  try {
+    await db.transaction(async (transaction) => {
+      await transaction.insert(organizations).values(
+        demoOrganizations.map((org) => ({
+          id: organizationIds.get(org.key)!,
+          name: org.name,
+          slug: `${DEMO_SLUG_PREFIX}${org.key}`,
+          createdBy: owner.id,
+        })),
+      );
+      for (const rows of prepared) {
+        await transaction.insert(events).values(rows.eventRow);
+        await transaction.insert(eventSessions).values(rows.sessionRows);
+        await transaction.insert(ticketTypes).values(rows.ticketTypeRows);
+        await transaction.insert(lots).values(rows.lotRows);
+      }
+    });
+  } catch (error) {
+    await removeFlyers(uploadedUrls);
+    throw error;
+  }
+
+  const cities = new Set(demoEvents.map((event) => `${event.venue.city}/${event.venue.state}`));
+  process.stdout.write(
+    `Carregados ${demoOrganizations.length} empresas e ${demoEvents.length} eventos em ${cities.size} cidades.\n`,
+  );
+} finally {
+  await sql.end();
+}
