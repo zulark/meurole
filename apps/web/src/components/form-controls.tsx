@@ -4,8 +4,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { buttonClasses, type ButtonVariant } from '@/components/button-classes';
 
+// 16px no celular para o iOS não dar zoom ao focar; volta a 14px a partir de sm.
 const inputClasses =
-  'w-full rounded-xl border border-linha bg-cracha px-3.5 py-2.5 text-sm text-grafite placeholder:text-nevoa transition-colors focus:border-grafite focus:outline-none';
+  'w-full min-w-0 rounded-xl border border-linha bg-cracha px-3.5 py-3 text-base text-grafite placeholder:text-nevoa transition-colors focus:border-grafite focus:outline-none disabled:opacity-60 sm:py-2.5 sm:text-sm';
 
 interface FieldProps extends ComponentProps<'input'> {
   label: string;
@@ -81,12 +82,12 @@ interface CheckboxFieldProps extends ComponentProps<'input'> {
 export function CheckboxField({ label, hint, id, name, ...inputProps }: CheckboxFieldProps) {
   const fieldId = id ?? name;
   return (
-    <label htmlFor={fieldId} className="flex items-start gap-3">
+    <label htmlFor={fieldId} className="flex cursor-pointer items-start gap-3 py-1">
       <input
         id={fieldId}
         name={name}
         type="checkbox"
-        className="mt-0.5 size-4 accent-holofote"
+        className="mt-0.5 size-5 shrink-0 accent-holofote sm:size-4"
         {...inputProps}
       />
       <span className="flex flex-col gap-0.5">
@@ -114,7 +115,12 @@ export function SubmitButton({
 }: SubmitButtonProps) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={buttonClasses(variant)} {...buttonProps}>
+    <button
+      type="submit"
+      disabled={pending}
+      className={`${buttonClasses(variant)} min-h-11`}
+      {...buttonProps}
+    >
       {pending ? pendingLabel : children}
     </button>
   );

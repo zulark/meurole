@@ -105,7 +105,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
         <canvas ref={canvasRef} className="hidden" />
         {camera === 'on' && !outcome ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="size-56 rounded-3xl border-4 border-holofote/90 shadow-[0_0_0_9999px_rgb(20_20_22/0.45)]" />
+            <div className="size-[min(14rem,70%)] rounded-3xl border-4 border-holofote/90 shadow-[0_0_0_9999px_rgb(20_20_22/0.45)]" />
           </div>
         ) : null}
         {camera !== 'on' ? (
@@ -147,7 +147,7 @@ export function Scanner({ organizationId }: { organizationId: string }) {
           <button
             type="button"
             onClick={stopCamera}
-            className="text-sm font-semibold text-nevoa underline"
+            className="py-2 text-sm font-semibold text-nevoa underline"
           >
             Fechar câmera
           </button>
@@ -167,10 +167,10 @@ export function Scanner({ organizationId }: { organizationId: string }) {
           onChange={(changeEvent) => setManualCode(changeEvent.target.value)}
           placeholder="Ou cole o código do ingresso"
           aria-label="Código do ingresso"
-          className="h-11 flex-1 rounded-xl border border-linha bg-cracha px-3 font-mono text-sm"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-linha bg-cracha px-3 font-mono text-base sm:h-11 sm:text-sm"
           autoComplete="off"
         />
-        <button type="submit" className={buttonClasses('secondary')}>
+        <button type="submit" className={`${buttonClasses('secondary')} h-12 shrink-0 sm:h-11`}>
           Validar
         </button>
       </form>
@@ -186,7 +186,7 @@ function OutcomeOverlay({ outcome }: { outcome: CheckInOutcome }) {
         className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-cortina p-6 text-center text-papel"
         role="status"
       >
-        <span className="font-display text-4xl font-extrabold tracking-apertado">
+        <span className="font-display text-3xl font-extrabold tracking-apertado sm:text-4xl">
           Entrada liberada
         </span>
         <span className="text-lg font-semibold">
@@ -213,7 +213,7 @@ function OutcomeOverlay({ outcome }: { outcome: CheckInOutcome }) {
       }`}
       role="alert"
     >
-      <span className="font-display text-4xl font-extrabold tracking-apertado">
+      <span className="font-display text-3xl font-extrabold tracking-apertado sm:text-4xl">
         {alreadyUsed ? 'Já usado' : 'Entrada negada'}
       </span>
       <span className="text-lg font-semibold">{outcome.message}</span>

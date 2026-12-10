@@ -54,12 +54,14 @@ export function AuthShell({
         <p className="max-w-md text-lg text-papel/75">{pitch}</p>
       </section>
 
-      <section className="flex flex-col items-center justify-center gap-10 p-8">
+      <section className="flex flex-col items-center justify-center gap-8 px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:gap-10 sm:p-8">
         <div className="flex w-full max-w-md flex-col gap-2">
-          <Link href="/" className="lg:hidden">
+          <Link href="/" className="-mx-1 flex h-11 items-center self-start px-1 lg:hidden">
             <Wordmark />
           </Link>
-          <h1 className="font-display text-titulo font-extrabold tracking-apertado">{heading}</h1>
+          <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado break-words sm:text-titulo">
+            {heading}
+          </h1>
           <div className="text-nevoa">{subtitle}</div>
         </div>
         {children}

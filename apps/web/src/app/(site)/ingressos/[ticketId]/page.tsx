@@ -47,16 +47,16 @@ async function Credential({ params }: Pick<PageProps<'/ingressos/[ticketId]'>, '
               aria-hidden="true"
             />
           </div>
-          <div className="flex items-start justify-between gap-4 px-6 pt-4">
-            <div className="flex flex-col gap-1">
+          <div className="flex items-start justify-between gap-4 px-5 pt-4 sm:px-6">
+            <div className="flex min-w-0 flex-col gap-1">
               <span className="text-xs font-semibold text-nevoa uppercase">Credencial</span>
-              <h1 className="font-display text-2xl leading-tight font-extrabold tracking-apertado">
+              <h1 className="font-display text-2xl leading-tight font-extrabold tracking-apertado break-words">
                 {ticket.event.title}
               </h1>
             </div>
-            <BigDate isoDate={ticket.session.startsAt} className="text-3xl" />
+            <BigDate isoDate={ticket.session.startsAt} className="shrink-0 text-3xl" />
           </div>
-          <div className="px-6 py-5">
+          <div className="px-5 py-5 sm:px-6">
             {ticket.status === 'valid' ? (
               <RotatingQr ticketId={ticket.id} />
             ) : (
@@ -70,7 +70,7 @@ async function Credential({ params }: Pick<PageProps<'/ingressos/[ticketId]'>, '
               </div>
             )}
           </div>
-          <dl className="grid grid-cols-2 gap-4 border-t border-dashed border-linha px-6 py-5 text-sm">
+          <dl className="grid grid-cols-2 gap-4 border-t border-dashed border-linha px-5 py-5 text-sm break-words sm:px-6">
             <div>
               <dt className="text-xs text-nevoa uppercase">Quando</dt>
               <dd className="font-semibold">{formatSessionDate(ticket.session.startsAt)}</dd>
@@ -95,17 +95,20 @@ async function Credential({ params }: Pick<PageProps<'/ingressos/[ticketId]'>, '
               </div>
             ) : null}
           </dl>
-          <div className="flex items-center justify-between bg-holofote px-6 py-3 font-mono text-xs font-semibold text-tinta uppercase">
-            <span>Acesso · {ticket.ticketTypeName}</span>
-            <span>{ticket.priceVariant === 'half' ? 'Meia' : 'Inteira'}</span>
+          <div className="flex items-center justify-between gap-3 bg-holofote px-5 py-3 font-mono text-xs font-semibold text-tinta uppercase sm:px-6">
+            <span className="min-w-0 truncate">Acesso · {ticket.ticketTypeName}</span>
+            <span className="shrink-0">{ticket.priceVariant === 'half' ? 'Meia' : 'Inteira'}</span>
           </div>
         </article>
       </div>
       <div className="flex justify-between text-sm font-semibold">
-        <Link href="/ingressos" className="text-nevoa hover:text-grafite">
+        <Link href="/ingressos" className="-my-2 py-3 text-nevoa hover:text-grafite">
           ← Meus ingressos
         </Link>
-        <Link href={`/pedido/${ticket.orderId}`} className="text-holofote-escuro hover:underline">
+        <Link
+          href={`/pedido/${ticket.orderId}`}
+          className="-my-2 py-3 text-holofote-escuro hover:underline"
+        >
           Ver pedido
         </Link>
       </div>

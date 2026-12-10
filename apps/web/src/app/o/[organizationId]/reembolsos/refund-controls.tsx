@@ -31,7 +31,7 @@ export function RefundControls({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full flex-col gap-3 sm:w-auto">
       <div className="flex flex-wrap gap-2">
         {status === 'requested' && !rejecting ? (
           <>
@@ -75,7 +75,7 @@ export function RefundControls({
             required
           />
           <FormMessage message={rejectState.message} ok={rejectState.ok} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setRejecting(false)}

@@ -10,8 +10,10 @@ export const metadata: Metadata = { title: 'Favoritos' };
 
 export default function FavoritesPage() {
   return (
-    <main className="largura-site flex  flex-col gap-8 px-4 py-10 sm:px-6">
-      <h1 className="font-display text-titulo font-extrabold tracking-apertado">Favoritos</h1>
+    <main className="largura-site flex flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
+        Favoritos
+      </h1>
       <Suspense fallback={<CatalogSkeleton />}>
         <FavoriteList />
       </Suspense>
@@ -24,7 +26,7 @@ async function FavoriteList() {
   const favorites = await request(api.GET('/v1/me/favorites'));
   if (favorites.length === 0)
     return (
-      <section className="flex flex-col items-start gap-4 rounded-cracha border border-linha bg-cracha p-8">
+      <section className="flex flex-col items-start gap-4 rounded-cracha border border-linha bg-cracha p-6 sm:p-8">
         <p className="font-display text-2xl font-extrabold tracking-apertado">
           Você ainda não salvou nenhum evento.
         </p>

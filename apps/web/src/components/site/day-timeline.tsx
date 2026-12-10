@@ -33,13 +33,16 @@ export function DayTimeline({
         eventCounts={Object.fromEntries(counts)}
         filter={filter}
       />
-      <nav aria-label="Datas" className="min-w-0 flex-1 overflow-x-auto pr-5 pb-2 sm:pr-8">
-        <ol className="flex gap-2">
-          <li>
+      <nav
+        aria-label="Datas"
+        className="min-w-0 flex-1 snap-x overflow-x-auto overscroll-x-contain pr-4 pb-2 sm:pr-8"
+      >
+        <ol className="flex w-max gap-2">
+          <li className="snap-start">
             <Link
               href={allHref}
               aria-current={selectedDate === null ? 'page' : undefined}
-              className={`flex h-20 w-20 flex-col items-center justify-center rounded-2xl border text-center text-sm font-bold transition-colors ${
+              className={`flex h-20 w-16 flex-col items-center justify-center rounded-2xl border px-1 text-center text-xs font-bold transition-colors sm:w-20 sm:text-sm ${
                 selectedDate === null
                   ? 'border-grafite bg-grafite text-camarim'
                   : 'border-linha bg-cracha hover:border-grafite'
@@ -54,7 +57,7 @@ export function DayTimeline({
             const isSelected = date === selectedDate;
             const showMonth = index === 0 || dayNumber(date) === '01';
             return (
-              <li key={date}>
+              <li key={date} className="snap-start">
                 <Link
                   href={hrefFor(date)}
                   aria-current={isSelected ? 'page' : undefined}

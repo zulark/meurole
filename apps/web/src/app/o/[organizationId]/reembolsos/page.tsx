@@ -33,7 +33,9 @@ export default function RefundsPage({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-titulo font-extrabold tracking-apertado">Reembolsos</h1>
+        <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
+          Reembolsos
+        </h1>
         <p className="text-nevoa">
           Pedidos dentro do arrependimento legal são aprovados sozinhos. Aqui ficam os que dependem
           da sua política.
@@ -77,7 +79,7 @@ async function RefundsList({
               key={filter.label}
               href={`/o/${organizationId}/reembolsos?status=${filter.status ?? 'todos'}`}
               aria-current={isActive ? 'page' : undefined}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-grafite text-camarim' : 'bg-areia text-grafite-suave hover:bg-linha'}`}
+              className={`flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold ${isActive ? 'bg-grafite text-camarim' : 'bg-areia text-grafite-suave hover:bg-linha'}`}
             >
               {filter.label}
             </Link>
@@ -86,7 +88,7 @@ async function RefundsList({
       </nav>
 
       {refunds.length === 0 ? (
-        <p className="rounded-cracha border border-dashed border-linha bg-cracha p-8 text-nevoa">
+        <p className="rounded-cracha border border-dashed border-linha bg-cracha p-6 text-nevoa sm:p-8">
           Nenhum reembolso neste filtro.
         </p>
       ) : (
@@ -94,9 +96,9 @@ async function RefundsList({
           {refunds.map((refund) => (
             <li
               key={refund.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-cracha border border-linha bg-cracha p-5"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-cracha border border-linha bg-cracha p-4 sm:p-5"
             >
-              <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 flex-col gap-2 break-words">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="font-display text-2xl font-extrabold tracking-apertado">
                     {formatCents(refund.amountCents)}

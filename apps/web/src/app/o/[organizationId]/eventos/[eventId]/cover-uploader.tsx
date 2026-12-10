@@ -27,7 +27,7 @@ export function CoverUploader({
       className="flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-5 sm:flex-row"
       aria-labelledby="flier"
     >
-      <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden rounded-2xl bg-areia sm:w-44">
+      <div className="relative aspect-[4/5] w-full max-w-52 shrink-0 overflow-hidden rounded-2xl bg-areia sm:w-44">
         {shown ? (
           preview ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -64,7 +64,7 @@ export function CoverUploader({
             const file = changeEvent.target.files?.[0];
             setPreview(file ? URL.createObjectURL(file) : null);
           }}
-          className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-areia file:px-3 file:py-2 file:font-semibold"
+          className="max-w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-areia file:px-3 file:py-2 file:font-semibold"
         />
         <div className="flex flex-wrap gap-2">
           <SubmitButton pendingLabel="Enviando…">Enviar flier</SubmitButton>

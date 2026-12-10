@@ -17,8 +17,10 @@ export const metadata: Metadata = { title: 'Meus ingressos' };
 
 export default function TicketsPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <h1 className="font-display text-titulo font-extrabold tracking-apertado">Meus ingressos</h1>
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
+        Meus ingressos
+      </h1>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-cracha bg-areia" />}>
         <TicketList />
       </Suspense>
@@ -37,7 +39,7 @@ async function TicketList() {
 
   if (tickets.length === 0 && awaiting.length === 0)
     return (
-      <section className="flex flex-col items-start gap-4 rounded-cracha border border-linha bg-cracha p-8">
+      <section className="flex flex-col items-start gap-4 rounded-cracha border border-linha bg-cracha p-6 sm:p-8">
         <p className="font-display text-2xl font-extrabold tracking-apertado">
           Nenhum ingresso por aqui ainda.
         </p>
@@ -58,10 +60,12 @@ async function TicketList() {
             <Link
               key={order.id}
               href={`/pedido/${order.id}`}
-              className="flex items-center justify-between gap-4 rounded-2xl bg-holofote-claro p-4 hover:bg-holofote/20"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-holofote-claro p-4 hover:bg-holofote/20"
             >
-              <span className="font-semibold">{order.event.title}</span>
-              <StatusBadge status={statusLabelOf(orderStatusLabels, order.status)} />
+              <span className="min-w-0 font-semibold break-words">{order.event.title}</span>
+              <span className="shrink-0">
+                <StatusBadge status={statusLabelOf(orderStatusLabels, order.status)} />
+              </span>
             </Link>
           ))}
         </section>
@@ -91,19 +95,28 @@ function TicketSection({ title, tickets }: { title: string; tickets: TicketDto[]
           <li key={ticket.id}>
             <Link
               href={`/ingressos/${ticket.id}`}
-              className="flex items-center gap-5 rounded-cracha border border-linha bg-cracha p-4 transition-colors hover:border-grafite"
+              className="flex items-center gap-3 rounded-cracha border border-linha bg-cracha p-4 transition-colors hover:border-grafite sm:gap-5"
             >
-              <BigDate isoDate={ticket.session.startsAt} className="text-3xl" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-display text-lg font-extrabold tracking-apertado">
+              <BigDate
+                isoDate={ticket.session.startsAt}
+                className="shrink-0 text-2xl sm:text-3xl"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="line-clamp-2 font-display text-lg leading-tight font-extrabold tracking-apertado break-words sm:truncate">
                   {ticket.event.title}
                 </span>
-                <span className="truncate text-sm text-nevoa">
+                <span className="line-clamp-2 text-sm text-nevoa sm:truncate">
                   {ticket.ticketTypeName} · {ticket.event.venueName} ·{' '}
                   {formatSessionDate(ticket.session.startsAt)}
                 </span>
+                {/* No celular o status desce para baixo do texto e o título ganha a largura toda. */}
+                <span className="mt-1 sm:hidden">
+                  <StatusBadge status={statusLabelOf(ticketStatusLabels, ticket.status)} />
+                </span>
               </div>
-              <StatusBadge status={statusLabelOf(ticketStatusLabels, ticket.status)} />
+              <span className="hidden shrink-0 sm:block">
+                <StatusBadge status={statusLabelOf(ticketStatusLabels, ticket.status)} />
+              </span>
             </Link>
           </li>
         ))}

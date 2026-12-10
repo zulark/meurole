@@ -7,7 +7,7 @@ import { getMyOrganizations } from '@/lib/organization-access';
 // Entrada do painel: leva para a primeira empresa ou para o cadastro de uma.
 export default function PanelEntryPage() {
   return (
-    <main className="mx-auto max-w-5xl p-8">
+    <main className="mx-auto max-w-5xl p-4 sm:p-8">
       <Suspense fallback={<PageSkeleton />}>
         <RedirectToOrganization />
       </Suspense>

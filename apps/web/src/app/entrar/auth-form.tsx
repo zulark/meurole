@@ -38,7 +38,7 @@ export function AuthForm({
             role="tab"
             aria-selected={mode === option}
             onClick={() => setMode(option)}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors sm:min-h-10 ${
               mode === option ? 'bg-cracha text-grafite shadow-sm' : 'text-nevoa hover:text-grafite'
             }`}
           >
@@ -159,7 +159,7 @@ function SignUpForm({ nextPath }: { nextPath: string }) {
       <button
         type="button"
         onClick={() => setPasswordsVisible((visible) => !visible)}
-        className="self-start text-sm font-semibold text-nevoa hover:text-grafite"
+        className="-my-2 self-start py-2 text-sm font-semibold text-nevoa hover:text-grafite"
       >
         {passwordsVisible ? 'Ocultar senhas' : 'Mostrar senhas'}
       </button>

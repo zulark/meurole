@@ -31,8 +31,8 @@ export function EventStatusControls({
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-col items-start gap-2 sm:items-end">
+      <div className="flex flex-wrap gap-2 sm:justify-end">
         {status === 'draft' ? (
           <button
             type="button"
@@ -75,7 +75,7 @@ export function EventStatusControls({
         ) : null}
       </div>
       {confirmingCancel ? (
-        <p className="max-w-sm text-right text-xs text-nevoa">
+        <p className="max-w-sm text-xs text-nevoa sm:text-right">
           Todos os ingressos serão cancelados e os pedidos pagos reembolsados integralmente. Não dá
           para desfazer.
         </p>
@@ -87,11 +87,11 @@ export function EventStatusControls({
 
 function Disclosure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-xl border border-dashed border-linha px-4 py-3 open:border-solid open:bg-camarim">
-      <summary className="cursor-pointer text-sm font-semibold text-holofote-escuro select-none">
+    <details className="group rounded-xl border border-dashed border-linha px-4 py-1 open:border-solid open:bg-camarim">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-holofote-escuro select-none">
         {label}
       </summary>
-      <div className="pt-4">{children}</div>
+      <div className="pt-2 pb-3">{children}</div>
     </details>
   );
 }

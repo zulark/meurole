@@ -12,7 +12,7 @@ export function QuantityStepper({
   onChange: (value: number) => void;
 }) {
   const button =
-    'flex size-9 items-center justify-center rounded-lg bg-areia text-lg font-bold hover:bg-linha disabled:opacity-40';
+    'flex size-11 items-center justify-center rounded-xl bg-areia text-lg font-bold hover:bg-linha disabled:opacity-40';
   return (
     <div className="flex items-center gap-3" role="group" aria-label={label}>
       <button

@@ -24,7 +24,7 @@ export function Marquee({ events }: { events: PublicEventSummaryDto[] }) {
           <Link
             href={`/evento/${event.slug}`}
             tabIndex={copy ? -1 : undefined}
-            className="flex items-baseline gap-2 whitespace-nowrap hover:underline"
+            className="-my-2 flex items-baseline gap-2 py-2 whitespace-nowrap hover:underline"
           >
             <span className="font-mono text-sm font-semibold">
               {formatDayMonth(event.nextSessionStartsAt!)}
@@ -39,7 +39,8 @@ export function Marquee({ events }: { events: PublicEventSummaryDto[] }) {
     </ul>
   );
   return (
-    <div className="-mx-4 overflow-x-clip py-3 sm:-mx-6">
+    // Sangra até as bordas da tela também em monitores largos; o layout do site corta o excesso.
+    <div className="mx-[calc(50%-50vw)] overflow-x-clip py-3">
       <nav
         aria-label="Próximas datas"
         className="letreiro -mx-4 flex -rotate-1 overflow-hidden bg-holofote py-3 text-tinta shadow-cordao"

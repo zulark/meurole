@@ -33,13 +33,13 @@ export function RefundPanel({ orderId, quote }: { orderId: string; quote: Refund
           name="reason"
           maxLength={500}
           rows={2}
-          className="rounded-xl border border-linha bg-camarim px-3 py-2 font-normal"
+          className="rounded-xl border border-linha bg-camarim px-3 py-2 text-base font-normal sm:text-sm"
         />
       </label>
       <button
         type="submit"
         disabled={isPending || state.ok}
-        className={`${buttonClasses('danger')} self-start`}
+        className={`${buttonClasses('danger')} min-h-11 self-start text-left`}
       >
         {isPending ? 'Enviando…' : 'Pedir reembolso de todos os ingressos'}
       </button>

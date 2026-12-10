@@ -31,7 +31,7 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-6">
+    <fieldset className="flex min-w-0 flex-col gap-4 rounded-cracha border border-linha bg-cracha p-4 sm:p-6">
       <legend className="sr-only">{title}</legend>
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-extrabold tracking-apertado">{title}</h2>
@@ -212,7 +212,7 @@ export function NewEventForm({ organizationId }: { organizationId: string }) {
 
       <aside
         aria-label="Prévia da credencial"
-        className="sticky top-8 flex w-72 flex-col items-center"
+        className="mx-auto flex w-full max-w-72 flex-col items-center lg:sticky lg:top-8 lg:mx-0"
       >
         <div className="h-14 w-7 bg-holofote" aria-hidden="true" />
         <div className="-mt-1.5 flex w-full flex-col overflow-hidden rounded-cracha bg-cracha shadow-cordao">
