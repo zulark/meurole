@@ -1,0 +1,2 @@
+ALTER TABLE "app"."tickets" ADD COLUMN "checked_in_by" uuid;--> statement-breakpoint
+ALTER TABLE "app"."tickets" ADD CONSTRAINT "tickets_checked_in_by_users_id_fk" FOREIGN KEY ("checked_in_by") REFERENCES "app"."users"("id") ON DELETE no action ON UPDATE no action;

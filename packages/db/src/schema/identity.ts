@@ -48,7 +48,7 @@ export const consentPurposeEnum = app.enum('consent_purpose', [
   'marketing',
 ]);
 
-export const consentSourceEnum = app.enum('consent_source', ['dashboard', 'mobile']);
+export const consentSourceEnum = app.enum('consent_source', ['dashboard', 'mobile', 'web']);
 
 // Prova de aceite e de consentimento (LGPD, art. 8º): só recebe inserções.
 // Revogar é inserir uma linha com granted = false; o estado vigente é a linha mais recente.

@@ -211,6 +211,8 @@ export const tickets = app.table(
     secretEncrypted: text().notNull(),
     issuedAt: createdAtColumn(),
     usedAt: timestamp({ withTimezone: true }),
+    // Quem liberou a entrada na portaria.
+    checkedInBy: uuid().references(() => users.id),
     canceledAt: timestamp({ withTimezone: true }),
   },
   (table) => [
