@@ -3,6 +3,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PaymentProviderModule } from './modules/payments/payments-provider.module.js';
+import { PrivacyModule } from './modules/privacy/privacy.module.js';
 import { SalesHttpModule } from './modules/sales/sales-http.module.js';
 import { AuthModule } from './platform/auth/auth.module.js';
 import { ConfigModule } from './platform/config/config.module.js';
@@ -26,6 +27,7 @@ import { SecurityModule } from './platform/security/security.module.js';
     CatalogModule,
     PaymentProviderModule,
     SalesHttpModule,
+    PrivacyModule,
   ],
 })
 export class AppModule {}

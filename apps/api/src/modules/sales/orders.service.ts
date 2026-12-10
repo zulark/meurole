@@ -18,6 +18,7 @@ import { DataProtectionService } from '../../platform/security/data-protection.s
 import { loadEventTree, type EventTree, type LotRow } from '../catalog/event-tree.js';
 import { selectCurrentLot } from '../catalog/lot-selection.js';
 import { normalizeAccessCode } from '../catalog/sales-windows.service.js';
+import { IdentityService } from '../identity/identity.service.js';
 import { AdmissionTokens } from '../waiting-room/admission-token.js';
 import { loadOrderViews } from './order-views.js';
 import { defaultHalfPriceQuota, serviceFeeOf, unitPriceOf } from './pricing.js';
@@ -45,6 +46,7 @@ export class OrdersService {
     private readonly stockGate: StockGate,
     private readonly dataProtection: DataProtectionService,
     private readonly admissionTokens: AdmissionTokens,
+    private readonly identity: IdentityService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -138,6 +140,7 @@ export class OrdersService {
     if (!buyer?.fullName || !buyer.cpfHash) {
       throw unprocessable('profile_incomplete', 'Complete o perfil (nome e CPF) antes de comprar.');
     }
+    await this.identity.assertLegalAcceptance(transaction, user.id);
 
     const [session] = await transaction
       .select()

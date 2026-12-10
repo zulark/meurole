@@ -29,6 +29,7 @@ export class OrganizationsService {
       organizationContext(user, organizationId),
       async (transaction) => {
         await this.identity.ensureUser(transaction, user);
+        await this.identity.assertLegalAcceptance(transaction, user.id);
         const [created] = await transaction
           .insert(organizations)
           .values({

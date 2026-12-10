@@ -31,6 +31,8 @@ export const envSchema = z.object({
 
   SUPABASE_URL: z.url(),
   SUPABASE_JWT_AUDIENCE: z.string().default('authenticated'),
+  // Só a API usa, para remover o login de quem exclui a conta. Nunca vai para os apps.
+  SUPABASE_SECRET_KEY: z.string().startsWith('sb_secret_').optional(),
 
   SWAGGER_ENABLED: booleanFromString.optional(),
 

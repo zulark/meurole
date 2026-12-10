@@ -740,6 +740,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PrivacyController_exportData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrivacyController_deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4411,6 +4443,206 @@ export interface operations {
             };
             /** @description refund_not_failed. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PrivacyController_exportData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Todos os dados da pessoa, para portabilidade (LGPD, art. 18, V). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        generatedAt: string;
+                        account: {
+                            /** Format: uuid */
+                            id: string;
+                            email: string;
+                            fullName: string | null;
+                            cpf: string | null;
+                            phone: string | null;
+                            birthDate: string | null;
+                            createdAt: string;
+                        };
+                        consents: {
+                            /** @enum {string} */
+                            purpose: "terms_of_use" | "privacy_policy" | "marketing";
+                            version: string;
+                            granted: boolean;
+                            /** @enum {string} */
+                            source: "dashboard" | "mobile";
+                            createdAt: string;
+                        }[];
+                        organizations: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            role: "owner" | "admin" | "finance" | "operator";
+                            joinedAt: string;
+                        }[];
+                        orders: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "awaiting_payment" | "paid" | "fulfilled" | "expired" | "canceled" | "late_paid" | "refunded" | "partially_refunded";
+                            event: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                venueName: string;
+                                city: string;
+                            };
+                            session: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                            };
+                            /** Format: uuid */
+                            salesWindowId: string;
+                            subtotalCents: number;
+                            feesCents: number;
+                            totalCents: number;
+                            currency: string;
+                            expiresAt: string;
+                            paidAt: string | null;
+                            createdAt: string;
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                ticketTypeId: string;
+                                ticketTypeName: string;
+                                /** Format: uuid */
+                                lotId: string;
+                                lotName: string;
+                                /** @enum {string} */
+                                priceVariant: "full" | "half";
+                                unitPriceCents: number;
+                                feeCents: number;
+                                holderName: string | null;
+                            }[];
+                            payment: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                method: "pix" | "card";
+                                /** @enum {string} */
+                                status: "pending" | "requires_action" | "succeeded" | "failed" | "canceled";
+                            } | null;
+                        }[];
+                        tickets: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "valid" | "used" | "canceled";
+                            /** @enum {string} */
+                            priceVariant: "full" | "half";
+                            ticketTypeName: string;
+                            holderName: string | null;
+                            holderCpfMasked: string | null;
+                            /** Format: uuid */
+                            orderId: string;
+                            issuedAt: string;
+                            event: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                venueName: string;
+                                venueAddress: string | null;
+                                city: string;
+                                state: string;
+                            };
+                            session: {
+                                /** Format: uuid */
+                                id: string;
+                                startsAt: string;
+                                doorsOpenAt: string | null;
+                            };
+                        }[];
+                        refunds: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            orderId: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "processing" | "succeeded" | "failed" | "rejected";
+                            /** @enum {string} */
+                            origin: "buyer" | "event_canceled" | "late_payment" | "duplicate_payment";
+                            /** @enum {string} */
+                            basis: "legal_withdrawal" | "organizer_policy" | "event_canceled" | "payment_issue";
+                            amountCents: number;
+                            reason: string | null;
+                            failureReason: string | null;
+                            rejectionReason: string | null;
+                            items: {
+                                /** Format: uuid */
+                                orderItemId: string;
+                                amountCents: number;
+                            }[];
+                            createdAt: string;
+                            decidedAt: string | null;
+                            processedAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PrivacyController_deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    confirmEmail: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Apaga os dados pessoais e mantém os registros fiscais. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deletedAt: string;
+                        signInRemoved: boolean;
+                    };
+                };
+            };
+            /** @description Algo ainda depende da conta: empresa sem outro proprietário, ingresso futuro, pedido ou reembolso em andamento. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description O e-mail digitado não confere (deletion_confirmation_mismatch). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

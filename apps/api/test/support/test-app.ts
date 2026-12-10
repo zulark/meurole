@@ -1,3 +1,4 @@
+import { currentLegalVersions } from '@meurole/contracts';
 import { randomUUID } from 'node:crypto';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
@@ -29,7 +30,8 @@ export interface TestUser {
 export interface TestApp {
   app: NestFastifyApplication;
   adminSql: Sql;
-  createUser: (emailPrefix?: string) => Promise<TestUser>;
+  // Por padrão o usuário já aceitou a versão vigente dos termos; acceptedLegal: false simula conta nova.
+  createUser: (emailPrefix?: string, options?: { acceptedLegal?: boolean }) => Promise<TestUser>;
   signToken: (
     claims?: Record<string, unknown>,
     options?: { subject?: string; issuer?: string },
@@ -91,10 +93,24 @@ export async function createTestApp(): Promise<TestApp> {
       .sign(signingKeyPair.privateKey);
 
   // Simula um cadastro no Supabase Auth: linha em auth.users + JWT assinado.
-  const createUser = async (emailPrefix = 'usuario'): Promise<TestUser> => {
+  const createUser = async (
+    emailPrefix = 'usuario',
+    { acceptedLegal = true }: { acceptedLegal?: boolean } = {},
+  ): Promise<TestUser> => {
     const id = randomUUID();
     const email = `${emailPrefix}-${id.slice(0, 8)}@example.com`;
     await adminSql`insert into auth.users (id, email) values (${id}, ${email})`;
+    if (acceptedLegal) {
+      await adminSql`insert into app.users (id, email) values (${id}, ${email})`;
+      const acceptedVersions = {
+        terms_of_use: currentLegalVersions.termsOfUse,
+        privacy_policy: currentLegalVersions.privacyPolicy,
+      };
+      for (const [purpose, version] of Object.entries(acceptedVersions))
+        await adminSql`
+          insert into app.user_consents (id, user_id, purpose, version, granted, source)
+          values (${randomUUID()}, ${id}, ${purpose}, ${version}, true, 'mobile')`;
+    }
     const token = await signToken({ email }, { subject: id });
     return { id, email, token, authorization: { authorization: `Bearer ${token}` } };
   };

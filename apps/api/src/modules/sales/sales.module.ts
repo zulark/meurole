@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IdentityModule } from '../identity/identity.module.js';
 import { BullMqEventPublisher } from '../../platform/outbox/bullmq-event-publisher.js';
 import { DOMAIN_EVENT_PUBLISHER } from '../../platform/outbox/event-publisher.js';
 import { OutboxRelay } from '../../platform/outbox/outbox-relay.js';
@@ -17,7 +18,7 @@ import { TicketsService } from './tickets.service.js';
 
 // Serviços da venda e do pós-venda (reembolsos), usados pela API HTTP e pelo worker.
 @Module({
-  imports: [WaitingRoomModule],
+  imports: [WaitingRoomModule, IdentityModule],
   providers: [
     StockGate,
     OrdersService,

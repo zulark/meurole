@@ -42,7 +42,7 @@ async function addMember(owner: TestUser, organizationId: string, member: TestUs
 
 describe('perfil', () => {
   it('GET /v1/me sem perfil preenchido', async () => {
-    const user = await testApp.createUser();
+    const user = await testApp.createUser('usuario', { acceptedLegal: false });
     const response = await request(user, 'GET', '/v1/me');
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
@@ -229,7 +229,7 @@ describe('consentimentos (LGPD)', () => {
   const versions = { termsOfUse: '2026-12-09', privacyPolicy: '2026-12-09' };
 
   it('registra o aceite vigente, liga e desliga marketing e guarda o histórico', async () => {
-    const user = await testApp.createUser();
+    const user = await testApp.createUser('usuario', { acceptedLegal: false });
     const accepted = await request(user, 'POST', '/v1/me/consents', {
       source: 'dashboard',
       items: [
@@ -279,7 +279,7 @@ describe('consentimentos (LGPD)', () => {
 
   it('um usuário não lê nem grava o consentimento de outro', async () => {
     const owner = await testApp.createUser();
-    const intruder = await testApp.createUser();
+    const intruder = await testApp.createUser('intruso', { acceptedLegal: false });
     await request(owner, 'POST', '/v1/me/consents', {
       source: 'mobile',
       items: [{ purpose: 'marketing', version: versions.privacyPolicy, granted: true }],

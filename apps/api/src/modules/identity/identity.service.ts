@@ -14,7 +14,7 @@ import { desc, eq, sql } from 'drizzle-orm';
 import type { AuthUser } from '../../platform/auth/jwt-verifier.js';
 import { userContext } from '../../platform/auth/request-context.js';
 import { DbService, type DbTransaction } from '../../platform/db/db.service.js';
-import { conflict, unprocessable } from '../../platform/errors/domain-error.js';
+import { conflict, forbidden, unprocessable } from '../../platform/errors/domain-error.js';
 import { isUniqueViolation } from '../../platform/errors/postgres-errors.js';
 import { DataProtectionService } from '../../platform/security/data-protection.service.js';
 import { maskCpf } from '../../platform/text/cpf-mask.js';
@@ -45,8 +45,31 @@ export class IdentityService {
       .onConflictDoUpdate({
         target: users.id,
         set: { email },
-        setWhere: sql`${users.email} <> ${email}`,
+        setWhere: sql`${users.email} <> ${email} and ${users.deletedAt} is null`,
       });
+    const [row] = await transaction
+      .select({ deletedAt: users.deletedAt })
+      .from(users)
+      .where(eq(users.id, user.id));
+    if (row?.deletedAt) throw forbidden('account_deleted', 'Esta conta foi excluída.');
+  }
+
+  // Comprar e vender exigem os termos e a política aceitos na versão vigente.
+  async assertLegalAcceptance(transaction: DbTransaction, userId: string): Promise<void> {
+    const latest = await this.latestConsents(transaction, userId);
+    if (this.toLegalStatus(latest).acceptanceRequired)
+      throw forbidden(
+        'legal_acceptance_required',
+        'Aceite a versão vigente dos Termos de Uso e da Política de Privacidade para continuar.',
+      );
+  }
+
+  private latestConsents(transaction: DbTransaction, userId: string) {
+    return transaction
+      .selectDistinctOn([userConsents.purpose])
+      .from(userConsents)
+      .where(eq(userConsents.userId, userId))
+      .orderBy(userConsents.purpose, desc(userConsents.createdAt), desc(userConsents.id));
   }
 
   async getMe(user: AuthUser): Promise<Me> {
@@ -54,11 +77,7 @@ export class IdentityService {
       userContext(user),
       async (transaction) => {
         const [row] = await transaction.select().from(users).where(eq(users.id, user.id));
-        const latest = await transaction
-          .selectDistinctOn([userConsents.purpose])
-          .from(userConsents)
-          .where(eq(userConsents.userId, user.id))
-          .orderBy(userConsents.purpose, desc(userConsents.createdAt), desc(userConsents.id));
+        const latest = await this.latestConsents(transaction, user.id);
         return { userRow: row, latestConsents: latest };
       },
     );
