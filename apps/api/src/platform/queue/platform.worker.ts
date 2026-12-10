@@ -8,6 +8,7 @@ import {
 import { Queue, Worker } from 'bullmq';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import { bullMqConnection } from './bullmq-connection.js';
 import { JOBS, QUEUES } from './queue.constants.js';
 
 // Fila de plataforma: por enquanto só o heartbeat que prova o ciclo agendamento → execução.
@@ -20,7 +21,7 @@ export class PlatformWorker implements OnApplicationBootstrap, OnApplicationShut
   constructor(@Inject(ENV) private readonly env: Env) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    const connection = { url: this.env.REDIS_URL, maxRetriesPerRequest: null };
+    const connection = bullMqConnection(this.env);
 
     this.queue = new Queue(QUEUES.platform, { connection });
     await this.queue.upsertJobScheduler(

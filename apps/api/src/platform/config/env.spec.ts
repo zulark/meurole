@@ -13,8 +13,16 @@ describe('parseEnv', () => {
     const env = parseEnv(base);
     expect(env.PORT).toBe(3333);
     expect(env.DB_PREPARE).toBe(false);
-    expect(env.REDIS_URL).toBe('redis://localhost:6379');
+    expect(env.REDIS_URL).toBeUndefined();
     expect(env.CORS_ORIGINS).toEqual([]);
+  });
+
+  it('REDIS_URL vazio desliga o Redis', () => {
+    expect(parseEnv({ ...base, REDIS_URL: '' }).REDIS_URL).toBeUndefined();
+    expect(parseEnv({ ...base, REDIS_URL: 'redis://cache:6379' }).REDIS_URL).toBe(
+      'redis://cache:6379',
+    );
+    expect(() => parseEnv({ ...base, REDIS_URL: 'nao-e-url' })).toThrow(/REDIS_URL/);
   });
 
   it('converte listas e booleanos', () => {

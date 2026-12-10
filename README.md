@@ -73,7 +73,7 @@ Usamos só o **Auth** e o **Postgres**. Toda regra de negócio fica na API.
 ```bash
 pnpm install
 cp .env.example .env        # chaves do Supabase e do Stripe; cada variável está explicada no arquivo
-pnpm infra:up               # Redis local
+pnpm infra:up               # Redis local (opcional: sem REDIS_URL a API roda sem Redis)
 pnpm db:migrate             # aplica as migrations no banco de DATABASE_DIRECT_URL
 pnpm db:seed:demo           # opcional: empresas e eventos fictícios com flier (precisa de uma conta criada no site)
 pnpm dev                    # API (http + worker) e site
@@ -108,6 +108,7 @@ Depois, crie e publique um evento no painel (ou use a carga de demonstração), 
 **Observações**
 
 - Há um único `.env`, na raiz; API e site carregam esse arquivo.
+- O Redis é opcional. Sem `REDIS_URL`, o processo HTTP roda sozinho as rotinas do worker (relay do outbox, fila, expiração, reconciliação), entrega os eventos de domínio no próprio processo e guarda a fila virtual em memória; o portão de estoque fica desligado e tudo vai ao Postgres. Nesse modo use uma instância só da API, e o `/health/ready` reporta `redis: "disabled"`.
 - Fliers vão para o Supabase Storage pela API: defina `SUPABASE_SECRET_KEY` (sb_secret_…) no `.env`. Ela nunca vai para o navegador.
 - A **confirmação de e-mail está desligada** no Supabase por falta de SMTP próprio. As linhas estão comentadas em `apps/web/src/app/entrar/actions.ts` (busque "confirmação de e-mail"). O plano é trocar o link por código OTP.
 - A portaria usa a câmera do navegador, que só abre em `localhost` ou HTTPS. Para testar no celular pela rede local, rode o site com `next dev --experimental-https`.

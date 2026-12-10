@@ -50,7 +50,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc-watch -p tsconfig.build.json --noClear --onSuccess \"concurrently -k -n http,worker -c green,magenta pnpm:start:http pnpm:start:worker\"",
+    "dev": "tsc-watch -p tsconfig.build.json --noClear --onSuccess \"concurrently --kill-others-on-fail -n http,worker -c green,magenta pnpm:start:http pnpm:start:worker\"",
     "start:http": "node --env-file-if-exists=../../.env --enable-source-maps --import ./dist/platform/observability/otel.js dist/main.http.js",
     "start:worker": "node --env-file-if-exists=../../.env --enable-source-maps --import ./dist/platform/observability/otel.js dist/main.worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
