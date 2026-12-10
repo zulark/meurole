@@ -3,10 +3,12 @@
 import { phoneToE164 } from '@meurole/brand';
 import { isValidCpf } from '@meurole/contracts';
 import { refresh } from 'next/cache';
+import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
 import { failureFrom, getApi, request } from '@/lib/api';
 import { textOf } from '@/lib/form-values';
 import { recordMarketingConsent } from '@/lib/legal-consents';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export async function updateProfile(
   _previous: ActionResult,
@@ -41,4 +43,20 @@ export async function updateProfile(
 export async function setMarketingConsent(formData: FormData) {
   await recordMarketingConsent(formData.get('granted') === 'true');
   refresh();
+}
+
+export async function deleteAccount(
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  const confirmEmail = textOf(formData, 'confirmEmail').toLowerCase();
+  try {
+    const api = await getApi();
+    await request(api.POST('/v1/me/deletion', { body: { confirmEmail } }));
+  } catch (error) {
+    return failureFrom(error);
+  }
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
+  redirect('/conta-excluida');
 }

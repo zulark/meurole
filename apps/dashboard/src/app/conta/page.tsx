@@ -16,6 +16,7 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Wordmark } from '@/components/wordmark';
 import { getApi, request } from '@/lib/api';
 import { setMarketingConsent } from './actions';
+import { DeleteAccountForm } from './delete-account-form';
 import { ProfileForm } from './profile-form';
 
 export const metadata: Metadata = { title: 'Minha conta' };
@@ -140,6 +141,18 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searc
           . Respondemos em até 15 dias.
         </p>
 
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-camarim p-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-semibold">Baixar meus dados</span>
+            <span className="text-sm text-nevoa">
+              Conta, consentimentos, pedidos, ingressos e reembolsos num arquivo JSON.
+            </span>
+          </div>
+          <a href="/conta/exportar" className={buttonClasses('secondary')}>
+            Baixar arquivo
+          </a>
+        </div>
+
         {consents.length > 0 ? (
           <details className="text-sm">
             <summary className="cursor-pointer font-semibold">Histórico de aceites</summary>
@@ -171,6 +184,25 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/conta'>, 'searc
             </table>
           </details>
         ) : null}
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-cracha border border-alerta-claro bg-cracha p-6">
+        <h2 className="font-display text-xl font-extrabold tracking-apertado">Excluir conta</h2>
+        <p className="text-sm text-grafite-suave">
+          Apagamos nome, CPF, celular e e-mail, e você sai das empresas em que participa. Pedidos e
+          pagamentos ficam guardados sem identificar você, pelo prazo que a lei exige. Não dá para
+          desfazer. Antes, resolva o que ainda depende da conta: ingressos para eventos futuros,
+          pedidos aguardando pagamento, reembolsos em andamento e empresas em que você é o único
+          proprietário.
+        </p>
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-alerta">
+            Quero excluir minha conta
+          </summary>
+          <div className="pt-4">
+            <DeleteAccountForm email={me.email} />
+          </div>
+        </details>
       </section>
     </>
   );
