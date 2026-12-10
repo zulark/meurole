@@ -161,7 +161,7 @@ export function TicketSelector({
                   setSelectedSessionId(session.id);
                   setQuantities({});
                 }}
-                className={`rounded-xl px-4 py-2 transition-colors ${
+                className={`min-h-11 rounded-xl px-4 py-2 transition-colors ${
                   isSelected ? 'bg-grafite text-camarim' : 'bg-areia hover:bg-linha'
                 }`}
               >
@@ -190,7 +190,8 @@ export function TicketSelector({
         </p>
       ) : null}
 
-      <ul className="flex flex-col gap-3">
+      {/* Botões do contador com 44px de alvo de toque. */}
+      <ul className="flex flex-col gap-3 [&_[role=group]_button]:size-11">
         {selectedSession.ticketTypes.map((ticketType) => {
           const lot = ticketType.currentLot;
           const quantity = quantities[ticketType.id] ?? { full: 0, half: 0 };
@@ -223,7 +224,7 @@ export function TicketSelector({
               ) : null}
               {lot && isOnSale ? (
                 <div className="flex flex-col gap-3 border-t border-linha pt-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <span className="text-sm font-semibold">Inteira</span>
                       <span className="block font-mono text-sm text-nevoa">
@@ -238,7 +239,7 @@ export function TicketSelector({
                     />
                   </div>
                   {ticketType.halfPriceEnabled && lot.halfPriceCents !== null ? (
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                       <div>
                         <span className="text-sm font-semibold">Meia-entrada</span>
                         <span className="block font-mono text-sm text-nevoa">
@@ -266,7 +267,7 @@ export function TicketSelector({
           <input
             value={accessCode}
             onChange={(changeEvent) => setAccessCode(changeEvent.target.value.toUpperCase())}
-            className="h-11 rounded-xl border border-linha bg-cracha px-4 font-mono uppercase"
+            className="h-11 rounded-xl border border-linha bg-cracha px-4 font-mono text-base uppercase"
             autoComplete="off"
           />
         </label>
@@ -296,7 +297,7 @@ export function TicketSelector({
                     [index]: { name: changeEvent.target.value, cpf: current[index]?.cpf ?? '' },
                   }))
                 }
-                className="h-10 rounded-lg border border-linha bg-cracha px-3 text-sm"
+                className="h-11 rounded-lg border border-linha bg-cracha px-3 text-base sm:text-sm"
               />
               <input
                 aria-label={`CPF do titular do ingresso ${index + 1}`}
@@ -312,7 +313,7 @@ export function TicketSelector({
                     },
                   }))
                 }
-                className="h-10 rounded-lg border border-linha bg-cracha px-3 font-mono text-sm"
+                className="h-11 rounded-lg border border-linha bg-cracha px-3 font-mono text-base sm:text-sm"
               />
             </div>
           ))}
@@ -350,11 +351,11 @@ export function TicketSelector({
         </div>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-4 border-t border-linha bg-camarim/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:rounded-2xl sm:border sm:bg-cracha">
-        <div className="flex flex-col">
-          <span className="text-xs text-nevoa">
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-linha bg-camarim/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:gap-4 sm:rounded-2xl sm:border sm:bg-cracha sm:p-4">
+        <div className="flex min-w-0 flex-col">
+          <span className="text-xs leading-snug text-nevoa">
             {selectedLines.length > 0
-              ? `${selectedLines.length} ingresso(s)${feesCents > 0 ? ` + ${formatCents(feesCents)} de taxa` : ''}`
+              ? `${selectedLines.length} ${selectedLines.length === 1 ? 'ingresso' : 'ingressos'}${feesCents > 0 ? ` + ${formatCents(feesCents)} de taxa` : ''}`
               : 'Escolha seus ingressos'}
           </span>
           <span className="font-display text-2xl font-extrabold tracking-apertado">
@@ -368,12 +369,12 @@ export function TicketSelector({
             disabled={
               selectedLines.length === 0 || !chosenWindow || Boolean(queueStatus) || isPending
             }
-            className={buttonClasses('primary')}
+            className={`${buttonClasses('primary')} min-h-12 shrink-0`}
           >
             {isPending ? 'Reservando…' : 'Garantir ingresso'}
           </button>
         ) : (
-          <Link href={loginHref} className={buttonClasses('primary')}>
+          <Link href={loginHref} className={`${buttonClasses('primary')} min-h-12 shrink-0`}>
             Entrar para comprar
           </Link>
         )}
