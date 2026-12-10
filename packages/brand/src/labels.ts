@@ -69,3 +69,14 @@ export const availabilityLabels: Record<string, StatusLabel> = {
 export function statusLabelOf(labels: Record<string, StatusLabel>, status: string): StatusLabel {
   return labels[status] ?? { label: status, tone: 'neutral' };
 }
+
+export const consentPurposeLabels: Record<string, string> = {
+  terms_of_use: 'Termos de Uso',
+  privacy_policy: 'Política de Privacidade',
+  marketing: 'Novidades e ofertas',
+};
+
+export const consentSourceLabels: Record<string, string> = {
+  dashboard: 'Painel',
+  mobile: 'App',
+};
