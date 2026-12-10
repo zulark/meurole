@@ -23,18 +23,21 @@ export class HealthController {
   }
 
   @Get('ready')
-  @ApiOkResponse({ description: 'Banco e Redis respondendo.', schema: apiSchema(readinessSchema) })
+  @ApiOkResponse({
+    description: 'Banco respondendo e Redis respondendo ou desligado (sem REDIS_URL).',
+    schema: apiSchema(readinessSchema),
+  })
   @ApiServiceUnavailableResponse({
     description: 'Alguma dependência fora.',
     schema: apiSchema(readinessSchema),
   })
   async ready(@Res({ passthrough: true }) reply: FastifyReply): Promise<Readiness> {
-    const [database, redis] = await Promise.all([this.db.ping(), this.redis.ping()]);
-    const allDependenciesUp = database && redis;
+    const [database, redis] = await Promise.all([this.db.ping(), this.redis.status()]);
+    const allDependenciesUp = database && redis !== 'down';
     reply.status(allDependenciesUp ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
     return {
       status: allDependenciesUp ? 'up' : 'down',
-      checks: { database: database ? 'up' : 'down', redis: redis ? 'up' : 'down' },
+      checks: { database: database ? 'up' : 'down', redis },
     };
   }
 }

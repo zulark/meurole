@@ -21,7 +21,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Banco e Redis respondendo.",
+            "description": "Banco respondendo e Redis respondendo ou desligado (sem REDIS_URL).",
             "content": {
               "application/json": {
                 "schema": {
@@ -48,7 +48,8 @@
                           "type": "string",
                           "enum": [
                             "up",
-                            "down"
+                            "down",
+                            "disabled"
                           ]
                         }
                       },
@@ -96,7 +97,8 @@
                           "type": "string",
                           "enum": [
                             "up",
-                            "down"
+                            "down",
+                            "disabled"
                           ]
                         }
                       },

@@ -962,7 +962,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Banco e Redis respondendo. */
+            /** @description Banco respondendo e Redis respondendo ou desligado (sem REDIS_URL). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -975,7 +975,7 @@ export interface operations {
                             /** @enum {string} */
                             database: "up" | "down";
                             /** @enum {string} */
-                            redis: "up" | "down";
+                            redis: "up" | "down" | "disabled";
                         };
                     };
                 };
@@ -993,7 +993,7 @@ export interface operations {
                             /** @enum {string} */
                             database: "up" | "down";
                             /** @enum {string} */
-                            redis: "up" | "down";
+                            redis: "up" | "down" | "disabled";
                         };
                     };
                 };

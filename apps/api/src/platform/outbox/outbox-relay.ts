@@ -14,6 +14,7 @@ export class OutboxRelay {
 
   // Publica e marca na mesma transação: se a publicação falhar, o lote volta a ficar pendente.
   // Se o commit falhar depois de publicar, o lote é publicado de novo (entrega pelo menos uma vez).
+  // Eventos que o publicador devolve como não entregues ficam pendentes. Retorna quantos marcou.
   async relayBatch(batchSize = 100): Promise<number> {
     return this.db.transaction({ role: DB_ROLES.worker }, async (transaction) => {
       const pending = await transaction
@@ -25,23 +26,21 @@ export class OutboxRelay {
         .for('update', { skipLocked: true });
       if (pending.length === 0) return 0;
 
-      await this.publisher.publish(
+      const { undeliveredOutboxIds } = await this.publisher.publish(
         pending.map((event) => ({
           outboxId: event.id,
           type: event.type as DomainEventType,
           payload: event.payload,
         })),
       );
+      const undelivered = new Set(undeliveredOutboxIds);
+      const deliveredIds = pending.map((event) => event.id).filter((id) => !undelivered.has(id));
+      if (deliveredIds.length === 0) return 0;
       await transaction
         .update(outboxEvents)
         .set({ publishedAt: new Date() })
-        .where(
-          inArray(
-            outboxEvents.id,
-            pending.map((event) => event.id),
-          ),
-        );
-      return pending.length;
+        .where(inArray(outboxEvents.id, deliveredIds));
+      return deliveredIds.length;
     });
   }
 }

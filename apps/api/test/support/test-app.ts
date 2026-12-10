@@ -1,5 +1,6 @@
 import { currentLegalVersions } from '@meurole/contracts';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose';
@@ -40,17 +41,23 @@ export interface TestApp {
   ) => Promise<string>;
   paymentProvider: FakePaymentProvider;
   imageStorage: FakeImageStorage;
-  // Roda o relay do outbox e despacha os eventos para os consumidores, como o worker faria.
+  // Com Redis: roda o relay do outbox e despacha os eventos para os consumidores, como o worker
+  // faria. Sem Redis: espera o agendador do próprio app entregar os eventos criados por este app.
   drainDomainEvents: () => Promise<DomainEventType[]>;
   close: () => Promise<void>;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+export interface TestAppOptions {
+  // false sobe a API sem Redis: rotinas no agendador do processo e eventos entregues na hora.
+  redis?: boolean;
+}
+
+export async function createTestApp({ redis = true }: TestAppOptions = {}): Promise<TestApp> {
   Object.assign(process.env, {
     NODE_ENV: 'test',
     LOG_LEVEL: 'error',
     DATABASE_URL: inject('databaseUrl'),
-    REDIS_URL: inject('redisUrl'),
+    REDIS_URL: redis ? inject('redisUrl') : '',
     SUPABASE_URL,
     DATA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     DATA_HASH_KEY: Buffer.alloc(32, 9).toString('base64'),
@@ -67,16 +74,33 @@ export async function createTestApp(): Promise<TestApp> {
   const paymentProvider = new FakePaymentProvider();
   const imageStorage = new FakeImageStorage();
   const eventPublisher = new InlineEventPublisher();
-  const testingModule = await Test.createTestingModule({ imports: [AppModule] })
+  const testingModuleBuilder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(JWT_KEY_SOURCE)
     .useValue(createLocalJWKSet({ keys: [publicJwk] }))
     .overrideProvider(PAYMENT_PROVIDER)
     .useValue(paymentProvider)
     .overrideProvider(IMAGE_STORAGE)
-    .useValue(imageStorage)
-    .overrideProvider(DOMAIN_EVENT_PUBLISHER)
-    .useValue(eventPublisher)
-    .compile();
+    .useValue(imageStorage);
+  if (redis) {
+    testingModuleBuilder.overrideProvider(DOMAIN_EVENT_PUBLISHER).useValue(eventPublisher);
+  }
+  const testingModule = await testingModuleBuilder.compile();
+
+  const adminSql = postgres(inject('databaseUrl'), { max: 2, onnotice: () => {} });
+
+  // Sem Redis o agendador entrega os eventos sozinho; o teste só registra o que foi tratado.
+  const handledInBackground: DomainEventType[] = [];
+  const [outboxBeforeBoot] = await adminSql`
+    select coalesce(max(id), 0)::text as last_id from app.outbox_events`;
+  const lastOutboxIdBeforeBoot = outboxBeforeBoot!.last_id as string;
+  if (!redis) {
+    const handlers = testingModule.get(DomainEventHandlers);
+    const handle = handlers.handle.bind(handlers);
+    handlers.handle = async (type, payload) => {
+      await handle(type, payload);
+      handledInBackground.push(type);
+    };
+  }
 
   const app = configureHttpApp(
     testingModule.createNestApplication<NestFastifyApplication>(createFastifyAdapter(), {
@@ -85,8 +109,6 @@ export async function createTestApp(): Promise<TestApp> {
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-
-  const adminSql = postgres(inject('databaseUrl'), { max: 2, onnotice: () => {} });
 
   const signToken: TestApp['signToken'] = (claims = {}, options = {}) =>
     new SignJWT({ role: 'authenticated', ...claims })
@@ -121,7 +143,21 @@ export async function createTestApp(): Promise<TestApp> {
     return { id, email, token, authorization: { authorization: `Bearer ${token}` } };
   };
 
+  const waitForBackgroundDelivery = async (): Promise<DomainEventType[]> => {
+    const deadline = Date.now() + 15_000;
+    for (;;) {
+      const [outbox] = await adminSql`
+        select count(*)::int as pending from app.outbox_events
+        where published_at is null and id > ${lastOutboxIdBeforeBoot}`;
+      const pending = outbox!.pending as number;
+      if (pending === 0) return handledInBackground.splice(0, handledInBackground.length);
+      if (Date.now() > deadline) throw new Error(`${pending} eventos do outbox não entregues`);
+      await sleep(100);
+    }
+  };
+
   const drainDomainEvents = async (): Promise<DomainEventType[]> => {
+    if (!redis) return waitForBackgroundDelivery();
     const relay = app.get(OutboxRelay);
     const handlers = app.get(DomainEventHandlers);
     const handled: DomainEventType[] = [];
