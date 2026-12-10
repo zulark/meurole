@@ -247,4 +247,43 @@ describe('flier do evento', () => {
     expect((await upload(PNG_BYTES, 'image/png', stranger)).statusCode).toBe(404);
     expect((await upload(Buffer.alloc(6 * 1024 * 1024, 1), 'image/png')).statusCode).toBe(413);
   });
+
+  it('banner é independente do flier e aparece no catálogo', async () => {
+    const city = uniqueCity();
+    const { owner, published } = await organizer({ event: { city } });
+    const base = `/v1/organizations/${published.organizationId}/events/${published.eventId}`;
+    const put = (path: string) =>
+      testApp.app.inject({
+        method: 'PUT',
+        url: `${base}/${path}`,
+        headers: { ...owner.authorization, 'content-type': 'image/png' },
+        payload: PNG_BYTES,
+      });
+
+    const cover = await put('cover');
+    const banner = await put('banner');
+    expect(banner.statusCode, banner.body).toBe(200);
+    const bannerUrl = banner.json().bannerImageUrl as string;
+    expect(bannerUrl).toMatch(/.png$/);
+    expect(banner.json().coverImageUrl).toBe(cover.json().coverImageUrl);
+
+    const listing = await api.expectStatus(
+      api.request(undefined, 'GET', `/v1/catalog/events?city=${encodeURIComponent(city)}`),
+      200,
+    );
+    const summary = listing.items.find((item: { id: string }) => item.id === published.eventId);
+    expect(summary?.bannerImageUrl).toBe(bannerUrl);
+
+    const removed = await testApp.app.inject({
+      method: 'DELETE',
+      url: `${base}/banner`,
+      headers: owner.authorization,
+    });
+    expect(removed.statusCode, removed.body).toBe(200);
+    expect(removed.json().bannerImageUrl).toBeNull();
+    expect(removed.json().coverImageUrl).toBe(cover.json().coverImageUrl);
+    expect(testApp.imageStorage.removed).toContain(
+      bannerUrl.replace('https://storage.test/event-covers/', ''),
+    );
+  });
 });

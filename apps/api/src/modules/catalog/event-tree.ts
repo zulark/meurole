@@ -217,6 +217,7 @@ export function toEventDetailDto(tree: EventTree, now = new Date()): EventDetail
     houseRules: event.houseRules,
     category: event.category,
     coverImageUrl: event.coverImageUrl,
+    bannerImageUrl: event.bannerImageUrl,
     venueAddress: event.venueAddress,
     timezone: event.timezone,
     minimumAge: event.minimumAge,

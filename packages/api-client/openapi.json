@@ -1862,6 +1862,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -2181,6 +2185,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -2419,6 +2424,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -2738,6 +2747,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -2970,6 +2980,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -3289,6 +3303,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -3445,6 +3460,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -3764,6 +3783,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -3914,6 +3934,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -4233,6 +4257,961 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
+                    "venueAddress",
+                    "timezone",
+                    "minimumAge",
+                    "requiresNominalTickets",
+                    "maxTicketsPerCpf",
+                    "serviceFeeBasisPoints",
+                    "serviceFeeFixedCents",
+                    "refundDeadlineHours",
+                    "refundRetentionBasisPoints",
+                    "refundFeeRefundable",
+                    "refundAutoApprove",
+                    "publishedAt",
+                    "canceledAt",
+                    "sessions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Papel insuficiente (insufficient_role). Permitidos: owner, admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa não encontrada ou usuário não é membro (organization_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "organization catalog"
+        ]
+      }
+    },
+    "/v1/organizations/{organizationId}/events/{eventId}/banner": {
+      "put": {
+        "operationId": "EventsController_setBanner",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A imagem horizontal (sugestão: 1920x720), até 5 MB.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Banner trocado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "published",
+                        "canceled"
+                      ]
+                    },
+                    "venueName": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "nextSessionStartsAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "category": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "venueAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "minimumAge": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "requiresNominalTickets": {
+                      "type": "boolean"
+                    },
+                    "maxTicketsPerCpf": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "serviceFeeBasisPoints": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "serviceFeeFixedCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundDeadlineHours": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundRetentionBasisPoints": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundFeeRefundable": {
+                      "type": "boolean"
+                    },
+                    "refundAutoApprove": {
+                      "type": "boolean"
+                    },
+                    "publishedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canceledAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "startsAt": {
+                            "type": "string"
+                          },
+                          "endsAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "doorsOpenAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "canceled"
+                            ]
+                          },
+                          "queueMode": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "always"
+                            ]
+                          },
+                          "queueAdmitPerMinute": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "halfPriceQuota": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "ticketTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "maxPerOrder": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "halfPriceEnabled": {
+                                  "type": "boolean"
+                                },
+                                "sortOrder": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "lots": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "sequence": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "priceCents": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "halfPriceCents": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "held": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "sold": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "startsAt": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "endsAt": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "sequence",
+                                      "name",
+                                      "priceCents",
+                                      "halfPriceCents",
+                                      "quantity",
+                                      "held",
+                                      "sold",
+                                      "startsAt",
+                                      "endsAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "description",
+                                "maxPerOrder",
+                                "halfPriceEnabled",
+                                "sortOrder",
+                                "status",
+                                "lots"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "salesWindows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "public",
+                                    "code",
+                                    "list"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "startsAt": {
+                                  "type": "string"
+                                },
+                                "endsAt": {
+                                  "type": "string"
+                                },
+                                "maxTicketsPerUser": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ticketTypeIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "accessCodeCount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "accessListCount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "name",
+                                "startsAt",
+                                "endsAt",
+                                "maxTicketsPerUser",
+                                "ticketTypeIds",
+                                "accessCodeCount",
+                                "accessListCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "startsAt",
+                          "endsAt",
+                          "doorsOpenAt",
+                          "status",
+                          "queueMode",
+                          "queueAdmitPerMinute",
+                          "halfPriceQuota",
+                          "ticketTypes",
+                          "salesWindows"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "slug",
+                    "status",
+                    "venueName",
+                    "city",
+                    "state",
+                    "nextSessionStartsAt",
+                    "createdAt",
+                    "description",
+                    "houseRules",
+                    "category",
+                    "coverImageUrl",
+                    "bannerImageUrl",
+                    "venueAddress",
+                    "timezone",
+                    "minimumAge",
+                    "requiresNominalTickets",
+                    "maxTicketsPerCpf",
+                    "serviceFeeBasisPoints",
+                    "serviceFeeFixedCents",
+                    "refundDeadlineHours",
+                    "refundRetentionBasisPoints",
+                    "refundFeeRefundable",
+                    "refundAutoApprove",
+                    "publishedAt",
+                    "canceledAt",
+                    "sessions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Papel insuficiente (insufficient_role). Permitidos: owner, admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa não encontrada ou usuário não é membro (organization_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Não é JPG, PNG nem WebP (invalid_image).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage não configurado na API (storage_not_configured).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "organization catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "EventsController_removeBanner",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Banner removido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "published",
+                        "canceled"
+                      ]
+                    },
+                    "venueName": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "nextSessionStartsAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "houseRules": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "category": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "coverImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "venueAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "minimumAge": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "requiresNominalTickets": {
+                      "type": "boolean"
+                    },
+                    "maxTicketsPerCpf": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "serviceFeeBasisPoints": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "serviceFeeFixedCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundDeadlineHours": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundRetentionBasisPoints": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundFeeRefundable": {
+                      "type": "boolean"
+                    },
+                    "refundAutoApprove": {
+                      "type": "boolean"
+                    },
+                    "publishedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canceledAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "startsAt": {
+                            "type": "string"
+                          },
+                          "endsAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "doorsOpenAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "canceled"
+                            ]
+                          },
+                          "queueMode": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "always"
+                            ]
+                          },
+                          "queueAdmitPerMinute": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "halfPriceQuota": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "ticketTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "maxPerOrder": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "halfPriceEnabled": {
+                                  "type": "boolean"
+                                },
+                                "sortOrder": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "lots": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "sequence": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "priceCents": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "halfPriceCents": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "held": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "sold": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "startsAt": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "endsAt": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "sequence",
+                                      "name",
+                                      "priceCents",
+                                      "halfPriceCents",
+                                      "quantity",
+                                      "held",
+                                      "sold",
+                                      "startsAt",
+                                      "endsAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "description",
+                                "maxPerOrder",
+                                "halfPriceEnabled",
+                                "sortOrder",
+                                "status",
+                                "lots"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "salesWindows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "public",
+                                    "code",
+                                    "list"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "startsAt": {
+                                  "type": "string"
+                                },
+                                "endsAt": {
+                                  "type": "string"
+                                },
+                                "maxTicketsPerUser": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ticketTypeIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "accessCodeCount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "accessListCount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "name",
+                                "startsAt",
+                                "endsAt",
+                                "maxTicketsPerUser",
+                                "ticketTypeIds",
+                                "accessCodeCount",
+                                "accessListCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "startsAt",
+                          "endsAt",
+                          "doorsOpenAt",
+                          "status",
+                          "queueMode",
+                          "queueAdmitPerMinute",
+                          "halfPriceQuota",
+                          "ticketTypes",
+                          "salesWindows"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "slug",
+                    "status",
+                    "venueName",
+                    "city",
+                    "state",
+                    "nextSessionStartsAt",
+                    "createdAt",
+                    "description",
+                    "houseRules",
+                    "category",
+                    "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -4365,6 +5344,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -4684,6 +5667,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -4826,6 +5810,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "bannerImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "venueAddress": {
                       "nullable": true,
                       "type": "string"
@@ -5145,6 +6133,7 @@
                     "houseRules",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueAddress",
                     "timezone",
                     "minimumAge",
@@ -8025,6 +9014,10 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "bannerImageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "venueName": {
                             "type": "string"
                           },
@@ -8060,6 +9053,7 @@
                           "slug",
                           "category",
                           "coverImageUrl",
+                          "bannerImageUrl",
                           "venueName",
                           "city",
                           "state",
@@ -8259,6 +9253,10 @@
                       "type": "string"
                     },
                     "coverImageUrl": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "bannerImageUrl": {
                       "nullable": true,
                       "type": "string"
                     },
@@ -8526,6 +9524,7 @@
                     "slug",
                     "category",
                     "coverImageUrl",
+                    "bannerImageUrl",
                     "venueName",
                     "city",
                     "state",
@@ -8629,6 +9628,10 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "bannerImageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "venueName": {
                             "type": "string"
                           },
@@ -8664,6 +9667,7 @@
                           "slug",
                           "category",
                           "coverImageUrl",
+                          "bannerImageUrl",
                           "venueName",
                           "city",
                           "state",
@@ -8738,6 +9742,10 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "bannerImageUrl": {
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "venueName": {
                         "type": "string"
                       },
@@ -8773,6 +9781,7 @@
                       "slug",
                       "category",
                       "coverImageUrl",
+                      "bannerImageUrl",
                       "venueName",
                       "city",
                       "state",
@@ -8906,6 +9915,10 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "bannerImageUrl": {
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "venueName": {
                         "type": "string"
                       },
@@ -8941,6 +9954,7 @@
                       "slug",
                       "category",
                       "coverImageUrl",
+                      "bannerImageUrl",
                       "venueName",
                       "city",
                       "state",
