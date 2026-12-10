@@ -8,3 +8,6 @@ packages/db/drizzle/meta
 next-env.d.ts
 packages/api-client/openapi.json
 packages/api-client/src/schema.ts
+
+# gerado pelo Expo a cada start
+expo-env.d.ts
