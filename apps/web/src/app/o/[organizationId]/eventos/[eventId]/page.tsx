@@ -125,20 +125,20 @@ async function EventDetail({
     <div className="flex flex-col gap-8">
       <Link
         href={`/o/${organizationId}/eventos`}
-        className="text-sm font-semibold text-nevoa hover:text-grafite"
+        className="-my-2 self-start py-2 text-sm font-semibold text-nevoa hover:text-grafite"
       >
         ← Eventos
       </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={statusLabelOf(eventStatusLabels, event.status)} />
             {event.category ? (
               <span className="text-sm text-nevoa">{categoryLabel(event.category)}</span>
             ) : null}
           </div>
-          <h1 className="font-display text-titulo font-extrabold tracking-apertado break-words">
+          <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado break-words sm:text-titulo">
             {event.title}
           </h1>
           <p className="text-nevoa">
@@ -149,18 +149,27 @@ async function EventDetail({
       </header>
 
       {canManage ? (
-        <CoverUploader
-          reference={reference}
-          title={event.title}
-          coverImageUrl={event.coverImageUrl}
-        />
+        <div className="flex flex-col gap-4">
+          <CoverUploader
+            kind="cover"
+            reference={reference}
+            title={event.title}
+            imageUrl={event.coverImageUrl}
+          />
+          <CoverUploader
+            kind="banner"
+            reference={reference}
+            title={event.title}
+            imageUrl={event.bannerImageUrl}
+          />
+        </div>
       ) : null}
 
       {canManage && event.status !== 'canceled' ? (
         <HouseRulesForm reference={reference} houseRules={event.houseRules} />
       ) : null}
 
-      <section aria-label="Resumo de vendas" className="grid gap-3 sm:grid-cols-4">
+      <section aria-label="Resumo de vendas" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Vendidos" value={String(soldCount)} />
         <StatTile label="Em checkout agora" value={String(heldCount)} />
         <StatTile label="Ocupação" value={`${occupancy}%`} />
@@ -175,7 +184,7 @@ async function EventDetail({
         ) : null}
       </section>
 
-      <section className="flex flex-wrap gap-x-8 gap-y-2 rounded-cracha border border-linha bg-cracha p-4 text-sm">
+      <section className="flex flex-col gap-2 rounded-cracha border border-linha bg-cracha p-4 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
         <span>
           <span className="text-nevoa">Taxa de serviço: </span>
           <strong>{formatPercentFromBasisPoints(event.serviceFeeBasisPoints)}</strong>
@@ -203,8 +212,8 @@ async function EventDetail({
       {event.sessions.map((session) => (
         <section key={session.id} className="flex flex-col gap-4">
           <div className="flex items-center gap-4">
-            <BigDate isoDate={session.startsAt} className="text-numero leading-none" />
-            <div className="flex flex-col">
+            <BigDate isoDate={session.startsAt} className="shrink-0 text-numero leading-none" />
+            <div className="flex min-w-0 flex-col">
               <h2 className="font-bold">{formatSessionDate(session.startsAt, event.timezone)}</h2>
               <span className="text-sm text-nevoa">
                 {session.doorsOpenAt
@@ -223,7 +232,7 @@ async function EventDetail({
             return (
               <div
                 key={ticketType.id}
-                className="flex flex-col gap-3 rounded-cracha border border-linha bg-cracha p-5"
+                className="flex min-w-0 flex-col gap-3 rounded-cracha border border-linha bg-cracha p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-xl font-extrabold tracking-apertado">
@@ -234,7 +243,7 @@ async function EventDetail({
                     {ticketType.halfPriceEnabled ? 'com meia-entrada' : 'sem meia-entrada'}
                   </span>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                   <table className="w-full min-w-xl text-left text-sm">
                     <thead>
                       <tr className="text-xs text-nevoa">

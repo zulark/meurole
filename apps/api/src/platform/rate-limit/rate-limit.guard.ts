@@ -11,7 +11,7 @@ import type { FastifyReply } from 'fastify';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DomainError } from '../errors/domain-error.js';
-import { clientKey } from './client-key.js';
+import { clientKey, isInternalServerRequest } from './client-key.js';
 import {
   DEFAULT_RATE_LIMIT,
   RATE_LIMIT,
@@ -44,6 +44,7 @@ export class RateLimitGuard implements CanActivate {
       this.reflector.getAllAndOverride<RateLimitPolicy>(RATE_LIMIT, targets) ?? DEFAULT_RATE_LIMIT;
 
     const http = context.switchToHttp();
+    if (isInternalServerRequest(http.getRequest(), this.env.INTERNAL_API_TOKEN)) return true;
     const key = `${policy.name}:${clientKey(http.getRequest(), this.env.INTERNAL_API_TOKEN)}`;
     const windowMs = policy.windowSeconds * 1000;
 

@@ -26,7 +26,7 @@ export function InstagramForm({
         <h2 className="font-display text-xl font-extrabold tracking-apertado">Perfil público</h2>
         <a
           href={`/produtora/${organizationSlug}`}
-          className="text-sm font-bold text-holofote-escuro hover:underline"
+          className="-my-2 py-2 text-sm font-bold text-holofote-escuro hover:underline"
         >
           Ver no site
         </a>
@@ -38,7 +38,7 @@ export function InstagramForm({
           placeholder="@suaprodutora"
           autoCapitalize="none"
           defaultValue={state.values?.instagram ?? (instagramHandle ? `@${instagramHandle}` : '')}
-          className="min-w-56 flex-1"
+          className="min-w-0 flex-1 basis-56"
         />
         <SubmitButton pendingLabel="Salvando…" variant="secondary">
           Salvar

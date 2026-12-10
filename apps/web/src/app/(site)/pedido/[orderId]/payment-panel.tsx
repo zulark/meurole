@@ -35,7 +35,7 @@ export function OrderPolling({ active }: { active: boolean }) {
 export function ReservationTimer({ expiresAt }: { expiresAt: string }) {
   const seconds = useSecondsUntil(expiresAt);
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-holofote-claro p-5">
+    <div className="flex items-center gap-4 rounded-2xl bg-holofote-claro p-4 sm:p-5">
       <span className="font-display text-numero font-extrabold tracking-apertado tabular-nums">
         {seconds === null ? '--:--' : formatCountdown(seconds)}
       </span>
@@ -114,7 +114,7 @@ export function PaymentPanel({
             type="button"
             onClick={() => choose('pix')}
             disabled={isPending}
-            className={buttonClasses('primary')}
+            className={`${buttonClasses('primary')} min-h-12`}
           >
             {pendingMethod === 'pix' ? 'Gerando Pix…' : 'Pagar com Pix'}
           </button>
@@ -122,7 +122,7 @@ export function PaymentPanel({
             type="button"
             onClick={() => choose('card')}
             disabled={isPending || !stripePublishableKey}
-            className={buttonClasses('secondary')}
+            className={`${buttonClasses('secondary')} min-h-12`}
             title={stripePublishableKey ? undefined : 'Cartão indisponível neste ambiente'}
           >
             {pendingMethod === 'card' ? 'Abrindo…' : 'Pagar com cartão'}
@@ -134,7 +134,7 @@ export function PaymentPanel({
         <button
           type="button"
           onClick={() => setSession(null)}
-          className="self-start text-sm font-semibold text-nevoa underline hover:text-grafite"
+          className="-my-2 self-start py-2 text-sm font-semibold text-nevoa underline hover:text-grafite"
         >
           Trocar forma de pagamento
         </button>
@@ -150,7 +150,7 @@ export function PaymentPanel({
         type="button"
         onClick={cancel}
         disabled={isPending}
-        className="self-start text-sm font-semibold text-alerta hover:underline disabled:opacity-60"
+        className="-my-2 self-start py-2 text-left text-sm font-semibold text-alerta hover:underline disabled:opacity-60"
       >
         {pendingMethod === 'cancel' ? 'Cancelando…' : 'Cancelar pedido e liberar os ingressos'}
       </button>
@@ -163,7 +163,7 @@ function PixInstructions({ pix }: { pix: NonNullable<PaymentSessionDto['pix']> }
   const [copied, setCopied] = useState(false);
   const qrSource = pix.qrImageUrl ?? generatedQr;
   return (
-    <div className="flex flex-col items-center gap-4 rounded-cracha border border-linha bg-cracha p-6 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-cracha border border-linha bg-cracha p-5 text-center sm:p-6">
       {qrSource ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={qrSource} alt="QR code do Pix" className="size-56 rounded-xl bg-cracha" />
@@ -180,7 +180,7 @@ function PixInstructions({ pix }: { pix: NonNullable<PaymentSessionDto['pix']> }
           setCopied(true);
           setTimeout(() => setCopied(false), 2_000);
         }}
-        className={buttonClasses('secondary')}
+        className={`${buttonClasses('secondary')} min-h-12 w-full sm:w-auto`}
       >
         {copied ? 'Código copiado' : 'Copiar código Pix'}
       </button>
@@ -216,10 +216,14 @@ function CardForm({ orderId }: { orderId: string }) {
   return (
     <form
       onSubmit={pay}
-      className="flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-5"
+      className="flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-4 sm:p-5"
     >
       <PaymentElement options={{ layout: 'tabs' }} />
-      <button type="submit" disabled={!stripe || submitting} className={buttonClasses('primary')}>
+      <button
+        type="submit"
+        disabled={!stripe || submitting}
+        className={`${buttonClasses('primary')} min-h-12`}
+      >
         {submitting ? 'Processando…' : 'Pagar agora'}
       </button>
       {message ? (

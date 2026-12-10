@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: 'Nova empresa' };
 
 export default function NewOrganizationPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-8">
-      <div className="flex w-full max-w-md flex-col gap-8 rounded-cracha border border-linha bg-cracha p-8">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 sm:p-8">
+      <div className="flex w-full max-w-md flex-col gap-6 rounded-cracha border border-linha bg-cracha p-5 sm:gap-8 sm:p-8">
         <Wordmark />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-3xl font-extrabold tracking-apertado">
@@ -22,12 +22,12 @@ export default function NewOrganizationPage() {
           </p>
         </div>
         <CreateOrganizationForm />
-        <div className="flex gap-4 border-t border-linha pt-4 text-sm font-semibold text-nevoa">
-          <Link href="/conta" className="hover:text-grafite">
+        <div className="flex gap-6 border-t border-linha pt-2 text-sm font-semibold text-nevoa">
+          <Link href="/conta" className="py-2 hover:text-grafite">
             Minha conta
           </Link>
           <form action={signOut}>
-            <button type="submit" className="hover:text-grafite">
+            <button type="submit" className="py-2 hover:text-grafite">
               Sair
             </button>
           </form>

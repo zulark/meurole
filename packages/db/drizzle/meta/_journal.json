@@ -145,22 +145,29 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1796924835324,
-      "tag": "0020_membership",
+      "when": 1796880396329,
+      "tag": "0020_event_banner",
       "breakpoints": true
     },
     {
       "idx": 21,
       "version": "7",
-      "when": 1796924866925,
-      "tag": "0021_membership_security",
+      "when": 1796924835324,
+      "tag": "0021_membership",
       "breakpoints": true
     },
     {
       "idx": 22,
       "version": "7",
+      "when": 1796924866925,
+      "tag": "0022_membership_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
       "when": 1796925829309,
-      "tag": "0022_order_item_fee_discount_kind",
+      "tag": "0023_order_item_fee_discount_kind",
       "breakpoints": true
     }
   ]

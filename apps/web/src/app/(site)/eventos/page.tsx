@@ -83,16 +83,18 @@ async function EventsListing({ searchParams }: Pick<PageProps<'/eventos'>, 'sear
       : 'Todos os eventos';
 
   return (
-    <main className="largura-site flex  flex-col gap-8 px-4 py-10 sm:px-6">
+    <main className="largura-site flex flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
       <section className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="font-display text-4xl font-extrabold tracking-apertado">{heading}</h1>
-          <span className="font-display text-2xl font-extrabold tracking-apertado">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="max-w-full font-display text-3xl leading-tight font-extrabold tracking-apertado break-words sm:text-4xl">
+            {heading}
+          </h1>
+          <span className="font-display text-xl font-extrabold tracking-apertado sm:text-2xl">
             <span className="text-nevoa">em </span>
             <span className="text-holofote-escuro">{locationLabel(selected)}</span>
           </span>
         </div>
-        <form action="/eventos" role="search" className="flex gap-2 lg:hidden">
+        <form action="/eventos" role="search" className="flex gap-2 xl:hidden">
           {category ? <input type="hidden" name="categoria" value={category} /> : null}
           <input
             type="search"
@@ -100,9 +102,10 @@ async function EventsListing({ searchParams }: Pick<PageProps<'/eventos'>, 'sear
             defaultValue={search ?? ''}
             placeholder="Buscar eventos"
             aria-label="Buscar eventos"
-            className="h-11 flex-1 rounded-xl border border-linha bg-cracha px-4 text-sm"
+            enterKeyHint="search"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-linha bg-cracha px-4 text-base outline-none focus:border-grafite sm:h-11 sm:text-sm"
           />
-          <button type="submit" className={buttonClasses('secondary')}>
+          <button type="submit" className={`${buttonClasses('secondary')} h-12 shrink-0 sm:h-11`}>
             Buscar
           </button>
         </form>
@@ -120,7 +123,7 @@ async function EventsListing({ searchParams }: Pick<PageProps<'/eventos'>, 'sear
         {search ? (
           <Link
             href={eventsHref({ ...filter, busca: null })}
-            className="self-start text-sm font-semibold text-holofote-escuro hover:underline"
+            className="-my-2 self-start py-2 text-sm font-semibold text-holofote-escuro hover:underline"
           >
             Limpar busca
           </Link>
@@ -128,17 +131,17 @@ async function EventsListing({ searchParams }: Pick<PageProps<'/eventos'>, 'sear
       </section>
 
       {groups.length === 0 ? (
-        <section className="flex flex-col gap-2 rounded-cracha border border-linha bg-cracha p-8">
+        <section className="flex flex-col gap-2 rounded-cracha border border-linha bg-cracha p-6 sm:p-8">
           <h2 className="font-display text-2xl font-extrabold tracking-apertado">
             Nada encontrado com esses filtros.
           </h2>
           <p className="text-nevoa">Tente outra data, outra categoria ou outra cidade.</p>
         </section>
       ) : (
-        <div className="flex flex-col gap-12">
+        <div className="flex flex-col gap-10 sm:gap-12">
           {groups.map((group) => (
-            <section key={group.date} className="grid gap-6 lg:grid-cols-[12rem_1fr]">
-              <h2 className="font-display text-2xl font-extrabold tracking-apertado lg:sticky lg:top-24 lg:self-start">
+            <section key={group.date} className="grid gap-4 sm:gap-6 lg:grid-cols-[12rem_1fr]">
+              <h2 className="font-display text-xl leading-tight font-extrabold tracking-apertado sm:text-2xl lg:sticky lg:top-24 lg:self-start">
                 {longDayLabel(group.date)}
                 <span className="block font-sans text-sm font-semibold tracking-normal text-nevoa">
                   {group.events.length} evento{group.events.length > 1 ? 's' : ''}

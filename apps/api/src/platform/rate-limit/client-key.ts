@@ -17,6 +17,20 @@ export function clientKey(request: ClientRequest, internalToken: string | undefi
   return `ip:${forwardedClientIp(request, internalToken) ?? request.ip}`;
 }
 
+// O próprio site, sem visitante por trás (leituras do catálogo que ele guarda em cache).
+export function isInternalServerRequest(
+  request: ClientRequest,
+  internalToken: string | undefined,
+): boolean {
+  if (!internalToken || request.user) return false;
+  const token = request.headers[INTERNAL_TOKEN_HEADER];
+  return (
+    typeof token === 'string' &&
+    request.headers[CLIENT_IP_HEADER] === undefined &&
+    sameSecret(token, internalToken)
+  );
+}
+
 function forwardedClientIp(request: ClientRequest, internalToken: string | undefined) {
   if (!internalToken) return null;
   const token = request.headers[INTERNAL_TOKEN_HEADER];

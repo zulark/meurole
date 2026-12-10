@@ -26,7 +26,7 @@ export async function generateMetadata({
 
 export default function OrganizerPage({ params }: PageProps<'/produtora/[slug]'>) {
   return (
-    <main className="largura-site flex  flex-col gap-10 px-4 py-10 sm:px-6">
+    <main className="largura-site flex flex-col gap-8 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10">
       <Suspense fallback={<CatalogSkeleton />}>
         <OrganizerProfile params={params} />
       </Suspense>
@@ -40,17 +40,17 @@ async function OrganizerProfile({ params }: Pick<PageProps<'/produtora/[slug]'>,
   const [favoriteIds, user] = await Promise.all([getFavoriteIds(), getSessionUser()]);
   return (
     <>
-      <header className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-cracha bg-cortina p-8 text-papel">
+      <header className="relative flex flex-wrap items-center gap-5 overflow-hidden rounded-cracha bg-cortina p-6 text-papel sm:gap-6 sm:p-8">
         <div
           className="pointer-events-none absolute -top-20 -right-16 size-72 rounded-full border-[28px] border-holofote/25"
           aria-hidden="true"
         />
         <OrganizerAvatar name={organizer.name} size="lg" />
-        <div className="relative flex flex-col gap-1">
+        <div className="relative flex min-w-0 flex-col gap-1">
           <span className="font-mono text-xs tracking-widest text-papel/70 uppercase">
             Produtora
           </span>
-          <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
+          <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado text-balance break-words sm:text-titulo">
             {organizer.name}
           </h1>
           <span className="text-papel/75">
@@ -58,7 +58,10 @@ async function OrganizerProfile({ params }: Pick<PageProps<'/produtora/[slug]'>,
             venda
           </span>
           {organizer.instagramHandle ? (
-            <InstagramLink handle={organizer.instagramHandle} className="mt-2 text-papel" />
+            <InstagramLink
+              handle={organizer.instagramHandle}
+              className="min-h-11 self-start text-papel [&>span]:break-all"
+            />
           ) : null}
         </div>
       </header>

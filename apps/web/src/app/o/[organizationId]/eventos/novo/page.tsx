@@ -11,7 +11,9 @@ export default function NewEventPage({ params }: PageProps<'/o/[organizationId]/
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-titulo font-extrabold tracking-apertado">Novo evento</h1>
+        <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado sm:text-titulo">
+          Novo evento
+        </h1>
         <p className="text-nevoa">
           O evento é salvo como rascunho. Você revisa e publica na próxima tela.
         </p>
@@ -31,7 +33,7 @@ async function FormWithOrganization({ params }: { params: Promise<{ organization
       <NewEventForm organizationId={organizationId} />
       <Link
         href={`/o/${organizationId}/eventos`}
-        className="text-sm font-semibold text-nevoa hover:text-grafite"
+        className="-my-2 self-start py-2 text-sm font-semibold text-nevoa hover:text-grafite"
       >
         Voltar para eventos
       </Link>

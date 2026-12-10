@@ -26,7 +26,7 @@ export function OrganizerCard({
           <span className="text-xs font-semibold text-nevoa uppercase">Produzido por</span>
           <h2
             id="produtora"
-            className="truncate font-display text-xl font-extrabold tracking-apertado"
+            className="font-display text-xl leading-tight font-extrabold tracking-apertado text-balance break-words"
           >
             <Link href={href} className="hover:underline">
               {organizer.name}
@@ -46,7 +46,7 @@ export function OrganizerCard({
         ) : null}
       </div>
       {others.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2">
+        <ul className="grid grid-cols-3 gap-2 sm:gap-3">
           {others.map((event) => (
             <li key={event.id}>
               <Link
@@ -59,7 +59,7 @@ export function OrganizerCard({
                     src={event.coverImageUrl}
                     alt={event.title}
                     fill
-                    sizes="140px"
+                    sizes="(min-width: 1024px) 140px, 30vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
@@ -74,7 +74,7 @@ export function OrganizerCard({
       ) : null}
       <Link
         href={href}
-        className="self-start text-sm font-bold text-holofote-escuro hover:underline"
+        className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-bold text-holofote-escuro hover:underline"
       >
         Ver todos os eventos da produtora →
       </Link>

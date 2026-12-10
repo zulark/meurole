@@ -19,7 +19,10 @@ export function NavigationLinks({
   }));
 
   return (
-    <nav aria-label="Painel" className="flex gap-1 sm:flex-col">
+    <nav
+      aria-label="Painel"
+      className="flex gap-1 rounded-xl bg-areia p-1 sm:flex-col sm:bg-transparent sm:p-0"
+    >
       {links.map((link) => {
         const isActive = pathname.startsWith(link.href);
         return (
@@ -27,7 +30,7 @@ export function NavigationLinks({
             key={link.href}
             href={link.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors sm:min-h-10 sm:flex-none sm:justify-start ${
               isActive ? 'bg-grafite text-camarim' : 'text-nevoa hover:bg-areia hover:text-grafite'
             }`}
           >

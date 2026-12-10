@@ -68,7 +68,7 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
       <OrderPolling active={!SETTLED_STATUSES.includes(order.status)} />
       <header className="flex flex-col gap-2">
         <StatusBadge status={statusLabelOf(orderStatusLabels, order.status)} />
-        <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado">
+        <h1 className="font-display text-3xl leading-none font-extrabold tracking-apertado break-words sm:text-4xl">
           {order.event.title}
         </h1>
         <p className="text-nevoa">
@@ -76,7 +76,7 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
         </p>
         <Link
           href={`/evento/${order.event.id}`}
-          className="text-sm font-semibold text-holofote-escuro hover:underline"
+          className="-my-1 self-start py-1 text-sm font-semibold text-holofote-escuro hover:underline"
         >
           Ver página do evento
         </Link>
@@ -120,7 +120,7 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
       >
         {order.items.map((item) => (
           <div key={item.id} className="flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0 break-words">
               <span className="font-semibold">
                 {item.ticketTypeName}
                 {item.priceVariant === 'half' ? ' · meia' : ''}
@@ -130,7 +130,7 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
                 {item.holderName ? ` · ${item.holderName}` : ''}
               </span>
             </div>
-            <span className="font-mono">{formatCents(item.unitPriceCents)}</span>
+            <span className="shrink-0 font-mono">{formatCents(item.unitPriceCents)}</span>
           </div>
         ))}
         <div className="flex justify-between border-t border-linha pt-3 text-sm text-nevoa">
@@ -166,7 +166,7 @@ async function OrderDetail({ params }: Pick<PageProps<'/pedido/[orderId]'>, 'par
               key={refund.id}
               className="flex items-center justify-between gap-4 rounded-2xl bg-areia p-4"
             >
-              <div>
+              <div className="min-w-0 break-words">
                 <span className="font-mono font-semibold">{formatCents(refund.amountCents)}</span>
                 <span className="block text-sm text-nevoa">
                   Pedido em {formatDateTime(refund.createdAt)}

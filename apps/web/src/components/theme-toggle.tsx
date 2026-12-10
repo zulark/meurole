@@ -17,9 +17,16 @@ export function useTheme(): Theme {
   );
 }
 
-export function ThemeToggle({ className = '' }: { className?: string }) {
+export function ThemeToggle({
+  className = '',
+  showLabel = false,
+}: {
+  className?: string;
+  showLabel?: boolean;
+}) {
   const theme = useTheme();
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const label = next === 'light' ? 'Usar tema claro' : 'Usar tema escuro';
   return (
     <button
       type="button"
@@ -29,9 +36,11 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           localStorage.setItem(THEME_STORAGE_KEY, next);
         } catch {}
       }}
-      aria-label={next === 'light' ? 'Usar tema claro' : 'Usar tema escuro'}
-      title={next === 'light' ? 'Tema claro' : 'Tema escuro'}
-      className={`flex size-10 items-center justify-center rounded-xl text-grafite hover:bg-areia ${className}`}
+      aria-label={showLabel ? undefined : label}
+      title={showLabel ? undefined : next === 'light' ? 'Tema claro' : 'Tema escuro'}
+      className={`flex items-center rounded-xl text-grafite hover:bg-areia ${
+        showLabel ? 'gap-3' : 'size-11 justify-center'
+      } ${className}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -49,6 +58,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
         )}
       </svg>
+      {showLabel ? <span>{label}</span> : null}
     </button>
   );
 }

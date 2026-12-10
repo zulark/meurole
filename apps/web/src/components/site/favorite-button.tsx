@@ -34,7 +34,7 @@ export function FavoriteButton({
   const label = optimisticSaved ? 'Remover dos favoritos' : 'Salvar nos favoritos';
   const base =
     variant === 'overlay'
-      ? 'size-10 rounded-full bg-cracha/90 shadow-sm backdrop-blur hover:bg-cracha'
+      ? 'size-11 rounded-full bg-cracha/90 shadow-sm backdrop-blur hover:bg-cracha'
       : 'h-11 gap-2 rounded-xl bg-areia px-4 text-sm font-bold hover:bg-linha';
 
   return (

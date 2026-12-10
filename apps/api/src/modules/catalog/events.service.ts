@@ -25,6 +25,8 @@ import {
   type EventTree,
 } from './event-tree.js';
 
+type EventImageColumn = 'coverImageUrl' | 'bannerImageUrl';
+
 @Injectable()
 export class EventsService {
   constructor(
@@ -32,12 +34,29 @@ export class EventsService {
     @Inject(IMAGE_STORAGE) private readonly imageStorage: ImageStorage,
   ) {}
 
-  // Flier do evento: o tipo é conferido pelos bytes, e o nome do arquivo é sempre novo
-  // (cache longo sem servir imagem velha). O arquivo anterior é apagado depois de trocar.
-  async setCover(
+  // Flier (4:5) e banner (horizontal) do evento: o tipo é conferido pelos bytes, e o nome do
+  // arquivo é sempre novo (cache longo sem servir imagem velha). O anterior é apagado depois de trocar.
+  setCover(user: AuthUser, access: OrganizationAccess, eventId: string, bytes: Buffer) {
+    return this.setImage(user, access, eventId, 'coverImageUrl', bytes);
+  }
+
+  removeCover(user: AuthUser, access: OrganizationAccess, eventId: string) {
+    return this.removeImage(user, access, eventId, 'coverImageUrl');
+  }
+
+  setBanner(user: AuthUser, access: OrganizationAccess, eventId: string, bytes: Buffer) {
+    return this.setImage(user, access, eventId, 'bannerImageUrl', bytes);
+  }
+
+  removeBanner(user: AuthUser, access: OrganizationAccess, eventId: string) {
+    return this.removeImage(user, access, eventId, 'bannerImageUrl');
+  }
+
+  private async setImage(
     user: AuthUser,
     access: OrganizationAccess,
     eventId: string,
+    column: EventImageColumn,
     bytes: Buffer,
   ): Promise<EventDetailDto> {
     const format = detectImageFormat(bytes);
@@ -53,37 +72,39 @@ export class EventsService {
       bytes,
       format.contentType,
     );
-    const { previousUrl, detail } = await this.replaceCover(context, access, eventId, url);
+    const { previousUrl, detail } = await this.replaceImage(context, access, eventId, column, url);
     if (previousUrl) await this.imageStorage.removeByUrl(previousUrl, folder);
     return detail;
   }
 
-  async removeCover(
+  private async removeImage(
     user: AuthUser,
     access: OrganizationAccess,
     eventId: string,
+    column: EventImageColumn,
   ): Promise<EventDetailDto> {
     const context = organizationContext(user, access.organizationId);
-    const { previousUrl, detail } = await this.replaceCover(context, access, eventId, null);
+    const { previousUrl, detail } = await this.replaceImage(context, access, eventId, column, null);
     if (previousUrl)
       await this.imageStorage.removeByUrl(previousUrl, `${access.organizationId}/${eventId}/`);
     return detail;
   }
 
-  private replaceCover(
+  private replaceImage(
     context: ReturnType<typeof organizationContext>,
     access: OrganizationAccess,
     eventId: string,
+    column: EventImageColumn,
     url: string | null,
   ): Promise<{ previousUrl: string | null; detail: EventDetailDto }> {
     return this.db.transaction(context, async (transaction) => {
       const event = await findEditableEvent(transaction, access.organizationId, eventId);
       await transaction
         .update(events)
-        .set({ coverImageUrl: url })
+        .set({ [column]: url })
         .where(and(eq(events.id, eventId), eq(events.organizationId, access.organizationId)));
       return {
-        previousUrl: event.coverImageUrl,
+        previousUrl: event[column],
         detail: await this.detailWithin(transaction, eventId),
       };
     });

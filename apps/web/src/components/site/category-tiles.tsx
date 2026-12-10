@@ -20,15 +20,15 @@ export function CategoryTiles() {
         <li key={category}>
           <Link
             href={eventsHref({ categoria: category })}
-            className={`group relative flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-cracha p-4 ${
+            className={`group relative flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-cracha p-3.5 sm:p-4 ${
               surfaces[position % surfaces.length]
             }`}
           >
             <CategoryArt
               category={category}
-              className="absolute top-4 right-4 size-16 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 sm:size-20"
+              className="absolute top-3 right-3 size-14 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 sm:top-4 sm:right-4 sm:size-20"
             />
-            <span className="relative font-display text-xl leading-none font-extrabold tracking-apertado">
+            <span className="relative font-display text-lg leading-none font-extrabold tracking-apertado break-words sm:text-xl">
               {eventCategoryLabels[category]}
             </span>
           </Link>

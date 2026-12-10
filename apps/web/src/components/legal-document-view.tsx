@@ -1,13 +1,8 @@
 import { formatLegalVersion, type LegalDocument } from '@meurole/brand';
-import Link from 'next/link';
-import { Wordmark } from '@/components/wordmark';
 
 export function LegalDocumentView({ document }: { document: LegalDocument }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-12">
-      <Link href="/" aria-label="Voltar ao início">
-        <Wordmark />
-      </Link>
+    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10 sm:px-6 sm:py-12">
       <header className="flex flex-col gap-3 border-b border-linha pb-8">
         <span className="font-mono text-xs font-semibold text-nevoa uppercase">
           Versão de {formatLegalVersion(document.version)}

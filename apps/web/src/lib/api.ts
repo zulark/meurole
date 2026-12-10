@@ -4,6 +4,7 @@ import { io } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
+import { cachedCatalogFetch } from '@/lib/catalog-cache';
 import { getWebEnv } from '@/lib/env';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -20,13 +21,13 @@ export async function getApi() {
   });
 }
 
-// Catálogo público: não lê cookies nem manda token.
+// Catálogo público: não lê cookies nem manda token, e as leituras passam pelo cache de 30 s.
 export async function getPublicApi() {
   await io();
   return createApiClient({
     baseUrl: getWebEnv().apiUrl,
-    fetch: await visitorFetch(),
     getAccessToken: async () => null,
+    fetch: cachedCatalogFetch,
   });
 }
 

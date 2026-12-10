@@ -123,6 +123,41 @@ export class EventsController {
     return this.events.removeCover(user, access, eventId);
   }
 
+  @Put(':eventId/banner')
+  @OrganizationRoute(...MANAGER_ROLES)
+  @ApiConsumes(...coverImageTypes)
+  @ApiBody({
+    schema: { type: 'string', format: 'binary' },
+    description: 'A imagem horizontal (sugestão: 1920x720), até 5 MB.',
+  })
+  @ApiZodResponse(200, eventDetailSchema, 'Banner trocado.')
+  @ApiErrorResponse(422, 'Não é JPG, PNG nem WebP (invalid_image).')
+  @ApiErrorResponse(503, 'Storage não configurado na API (storage_not_configured).')
+  setBanner(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body() image: unknown,
+  ): Promise<EventDetailDto> {
+    return this.events.setBanner(
+      user,
+      access,
+      eventId,
+      Buffer.isBuffer(image) ? image : Buffer.alloc(0),
+    );
+  }
+
+  @Delete(':eventId/banner')
+  @OrganizationRoute(...MANAGER_ROLES)
+  @ApiZodResponse(200, eventDetailSchema, 'Banner removido.')
+  removeBanner(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+  ): Promise<EventDetailDto> {
+    return this.events.removeBanner(user, access, eventId);
+  }
+
   @Post(':eventId/publish')
   @OrganizationRoute(...MANAGER_ROLES)
   @ApiZodResponse(201, eventDetailSchema)

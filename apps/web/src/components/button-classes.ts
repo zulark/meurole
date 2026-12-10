@@ -9,5 +9,5 @@ const buttonVariants = {
 export type ButtonVariant = keyof typeof buttonVariants;
 
 export function buttonClasses(variant: ButtonVariant = 'primary') {
-  return `inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariants[variant]}`;
+  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariants[variant]}`;
 }

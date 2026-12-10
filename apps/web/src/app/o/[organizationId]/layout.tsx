@@ -14,11 +14,18 @@ export default function OrganizationLayout({
   params,
 }: LayoutProps<'/o/[organizationId]'>) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-7xl flex-wrap gap-8 p-4 sm:p-8">
-      <aside className="flex w-full flex-col gap-6 sm:w-56">
-        <Link href="/" aria-label="Ir para o site">
-          <Wordmark />
-        </Link>
+    <div className="mx-auto flex min-h-screen max-w-7xl flex-wrap gap-6 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:gap-8 sm:p-8">
+      <aside className="flex w-full flex-col gap-4 sm:w-56 sm:gap-6">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            aria-label="Ir para o site"
+            className="-mx-1 flex h-11 items-center rounded-lg px-1"
+          >
+            <Wordmark />
+          </Link>
+          <ThemeToggle className="sm:hidden" />
+        </div>
         <Suspense fallback={<div className="h-16 animate-pulse rounded-xl bg-areia" />}>
           <OrganizationCard params={params} />
         </Suspense>
@@ -26,18 +33,8 @@ export default function OrganizationLayout({
           <NavigationFromParams params={params} />
         </Suspense>
         <div className="mt-auto hidden flex-col items-start gap-3 sm:flex">
-          <Link href="/" className="text-sm font-semibold text-nevoa hover:text-grafite">
-            Ver o site
-          </Link>
-          <Link href="/conta" className="text-sm font-semibold text-nevoa hover:text-grafite">
-            Minha conta
-          </Link>
+          <AccountLinks />
           <ThemeToggle className="-ml-2.5" />
-          <form action={signOut}>
-            <button type="submit" className="text-sm font-semibold text-nevoa hover:text-grafite">
-              Sair
-            </button>
-          </form>
         </div>
         <Suspense>
           <TermsGate />
@@ -48,7 +45,30 @@ export default function OrganizationLayout({
           <MembershipGuard params={params}>{children}</MembershipGuard>
         </Suspense>
       </main>
+      {/* No celular os links da conta vão para o fim da página, depois do conteúdo. */}
+      <div className="flex w-full flex-wrap items-center gap-x-6 border-t border-linha pt-2 sm:hidden">
+        <AccountLinks />
+      </div>
     </div>
+  );
+}
+
+function AccountLinks() {
+  const linkClasses = 'py-3 text-sm font-semibold text-nevoa hover:text-grafite sm:py-0';
+  return (
+    <>
+      <Link href="/" className={linkClasses}>
+        Ver o site
+      </Link>
+      <Link href="/conta" className={linkClasses}>
+        Minha conta
+      </Link>
+      <form action={signOut}>
+        <button type="submit" className={linkClasses}>
+          Sair
+        </button>
+      </form>
+    </>
   );
 }
 

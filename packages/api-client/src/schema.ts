@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/organizations/{organizationId}/events/{eventId}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EventsController_setBanner"];
+        post?: never;
+        delete: operations["EventsController_removeBanner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/organizations/{organizationId}/events/{eventId}/publish": {
         parameters: {
             query?: never;
@@ -1901,6 +1917,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2022,6 +2039,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2166,6 +2184,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2294,6 +2313,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2433,6 +2453,276 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
+                        venueAddress: string | null;
+                        timezone: string;
+                        minimumAge: number | null;
+                        requiresNominalTickets: boolean;
+                        maxTicketsPerCpf: number | null;
+                        serviceFeeBasisPoints: number;
+                        serviceFeeFixedCents: number;
+                        refundDeadlineHours: number | null;
+                        refundRetentionBasisPoints: number;
+                        refundFeeRefundable: boolean;
+                        refundAutoApprove: boolean;
+                        publishedAt: string | null;
+                        canceledAt: string | null;
+                        sessions: {
+                            /** Format: uuid */
+                            id: string;
+                            startsAt: string;
+                            endsAt: string | null;
+                            doorsOpenAt: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "canceled";
+                            /** @enum {string} */
+                            queueMode: "off" | "always";
+                            queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
+                            halfPriceQuota: number | null;
+                            ticketTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                maxPerOrder: number;
+                                halfPriceEnabled: boolean;
+                                sortOrder: number;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                lots: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sequence: number;
+                                    name: string;
+                                    priceCents: number;
+                                    halfPriceCents: number | null;
+                                    quantity: number;
+                                    held: number;
+                                    sold: number;
+                                    startsAt: string | null;
+                                    endsAt: string | null;
+                                }[];
+                            }[];
+                            salesWindows: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "public" | "code" | "list" | "members";
+                                name: string;
+                                startsAt: string;
+                                endsAt: string;
+                                maxTicketsPerUser: number | null;
+                                ticketTypeIds: string[];
+                                accessCodeCount: number;
+                                accessListCount: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Papel insuficiente (insufficient_role). Permitidos: owner, admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Empresa não encontrada ou usuário não é membro (organization_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    EventsController_setBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        /** @description A imagem horizontal (sugestão: 1920x720), até 5 MB. */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Banner trocado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "canceled";
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        nextSessionStartsAt: string | null;
+                        createdAt: string;
+                        description: string | null;
+                        houseRules: string | null;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
+                        venueAddress: string | null;
+                        timezone: string;
+                        minimumAge: number | null;
+                        requiresNominalTickets: boolean;
+                        maxTicketsPerCpf: number | null;
+                        serviceFeeBasisPoints: number;
+                        serviceFeeFixedCents: number;
+                        refundDeadlineHours: number | null;
+                        refundRetentionBasisPoints: number;
+                        refundFeeRefundable: boolean;
+                        refundAutoApprove: boolean;
+                        publishedAt: string | null;
+                        canceledAt: string | null;
+                        sessions: {
+                            /** Format: uuid */
+                            id: string;
+                            startsAt: string;
+                            endsAt: string | null;
+                            doorsOpenAt: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "canceled";
+                            /** @enum {string} */
+                            queueMode: "off" | "always";
+                            queueAdmitPerMinute: number;
+                            queueMemberShareBasisPoints: number;
+                            halfPriceQuota: number | null;
+                            ticketTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                maxPerOrder: number;
+                                halfPriceEnabled: boolean;
+                                sortOrder: number;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                lots: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    sequence: number;
+                                    name: string;
+                                    priceCents: number;
+                                    halfPriceCents: number | null;
+                                    quantity: number;
+                                    held: number;
+                                    sold: number;
+                                    startsAt: string | null;
+                                    endsAt: string | null;
+                                }[];
+                            }[];
+                            salesWindows: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "public" | "code" | "list" | "members";
+                                name: string;
+                                startsAt: string;
+                                endsAt: string;
+                                maxTicketsPerUser: number | null;
+                                ticketTypeIds: string[];
+                                accessCodeCount: number;
+                                accessListCount: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Papel insuficiente (insufficient_role). Permitidos: owner, admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Empresa não encontrada ou usuário não é membro (organization_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Não é JPG, PNG nem WebP (invalid_image). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage não configurado na API (storage_not_configured). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    EventsController_removeBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Banner removido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        title: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "canceled";
+                        venueName: string;
+                        city: string;
+                        state: string;
+                        nextSessionStartsAt: string | null;
+                        createdAt: string;
+                        description: string | null;
+                        houseRules: string | null;
+                        category: string | null;
+                        coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2553,6 +2843,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -2682,6 +2973,7 @@ export interface operations {
                         houseRules: string | null;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueAddress: string | null;
                         timezone: string;
                         minimumAge: number | null;
@@ -3821,6 +4113,7 @@ export interface operations {
                             slug: string;
                             category: string | null;
                             coverImageUrl: string | null;
+                            bannerImageUrl: string | null;
                             venueName: string;
                             city: string;
                             state: string;
@@ -3917,6 +4210,7 @@ export interface operations {
                         slug: string;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueName: string;
                         city: string;
                         state: string;
@@ -4018,6 +4312,7 @@ export interface operations {
                             slug: string;
                             category: string | null;
                             coverImageUrl: string | null;
+                            bannerImageUrl: string | null;
                             venueName: string;
                             city: string;
                             state: string;
@@ -4063,6 +4358,7 @@ export interface operations {
                         slug: string;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueName: string;
                         city: string;
                         state: string;
@@ -4142,6 +4438,7 @@ export interface operations {
                         slug: string;
                         category: string | null;
                         coverImageUrl: string | null;
+                        bannerImageUrl: string | null;
                         venueName: string;
                         city: string;
                         state: string;
