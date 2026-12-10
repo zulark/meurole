@@ -8,6 +8,8 @@ import {
   lots,
   orders,
   organizations,
+  salesWindows,
+  salesWindowTicketTypes,
   ticketTypes,
   users,
 } from '../schema/index.js';
@@ -133,6 +135,8 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
   const sessionRows: (typeof eventSessions.$inferInsert)[] = [];
   const ticketTypeRows: (typeof ticketTypes.$inferInsert)[] = [];
   const lotRows: (typeof lots.$inferInsert)[] = [];
+  const windowRows: (typeof salesWindows.$inferInsert)[] = [];
+  const windowTicketTypeRows: (typeof salesWindowTicketTypes.$inferInsert)[] = [];
   for (const session of event.sessions) {
     const sessionId = newId();
     const startsAt = localTime(session.dayOffset, session.time);
@@ -143,6 +147,18 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
       startsAt,
       endsAt: new Date(startsAt.getTime() + session.durationHours * 3_600_000),
       doorsOpenAt: new Date(startsAt.getTime() - 3_600_000),
+    });
+    // Toda compra passa por uma janela de venda; aqui, venda geral aberta até o início da sessão.
+    const salesWindowId = newId();
+    windowRows.push({
+      id: salesWindowId,
+      organizationId,
+      eventId,
+      sessionId,
+      kind: 'public',
+      name: 'Venda geral',
+      startsAt: new Date(now.getTime() - 3_600_000),
+      endsAt: startsAt,
     });
     event.ticketTypes.forEach((ticketType, typeIndex) => {
       const ticketTypeId = newId();
@@ -157,6 +173,7 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
         halfPriceEnabled: ticketType.halfPrice ?? true,
         sortOrder: typeIndex,
       });
+      windowTicketTypeRows.push({ salesWindowId, ticketTypeId, organizationId, eventId });
       ticketType.lots.forEach((lot, lotIndex) => {
         lotRows.push({
           id: newId(),
@@ -174,7 +191,7 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
       });
     });
   }
-  return { eventRow, sessionRows, ticketTypeRows, lotRows };
+  return { eventRow, sessionRows, ticketTypeRows, lotRows, windowRows, windowTicketTypeRows };
 }
 
 const { sql, db } = createDb(databaseUrl, {
@@ -256,6 +273,8 @@ try {
         await transaction.insert(eventSessions).values(rows.sessionRows);
         await transaction.insert(ticketTypes).values(rows.ticketTypeRows);
         await transaction.insert(lots).values(rows.lotRows);
+        await transaction.insert(salesWindows).values(rows.windowRows);
+        await transaction.insert(salesWindowTicketTypes).values(rows.windowTicketTypeRows);
       }
     });
   } catch (error) {
