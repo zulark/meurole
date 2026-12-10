@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { count, inArray, isNull, like } from 'drizzle-orm';
+import { count, inArray, isNull, like, or } from 'drizzle-orm';
 import { createDb } from '../client.js';
 import { newId } from '../ids.js';
 import {
@@ -20,7 +20,8 @@ import { demoEvents, demoOrganizations, type DemoEvent } from './demo-data.js';
 //   pnpm --filter @meurole/db seed:demo -- --reset           apaga a demonstração e carrega de novo
 //   pnpm --filter @meurole/db seed:demo -- --owner-email=... conta que aparece como criadora
 
-const DEMO_SLUG_PREFIX = 'demo-';
+// Prefixo das primeiras cargas; continua aqui só para o --reset encontrá-las.
+const LEGACY_SLUG_PREFIX = 'demo-';
 const BUCKET = 'event-covers';
 const TIME_ZONE = 'America/Sao_Paulo';
 const FLYERS_FOLDER = new URL('../../seed/flyers/', import.meta.url);
@@ -220,7 +221,15 @@ try {
   const existing = await db
     .select({ id: organizations.id })
     .from(organizations)
-    .where(like(organizations.slug, `${DEMO_SLUG_PREFIX}%`));
+    .where(
+      or(
+        inArray(
+          organizations.slug,
+          demoOrganizations.map((org) => slugify(org.name)),
+        ),
+        like(organizations.slug, `${LEGACY_SLUG_PREFIX}%`),
+      ),
+    );
   if (existing.length > 0) {
     if (!shouldReset) {
       process.stdout.write('A demonstração já está carregada. Use --reset para recriar.\n');
@@ -264,7 +273,7 @@ try {
         demoOrganizations.map((org) => ({
           id: organizationIds.get(org.key)!,
           name: org.name,
-          slug: `${DEMO_SLUG_PREFIX}${org.key}`,
+          slug: slugify(org.name),
           createdBy: owner.id,
         })),
       );
