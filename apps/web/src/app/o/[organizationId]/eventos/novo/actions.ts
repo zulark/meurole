@@ -49,6 +49,7 @@ export async function createEvent(
         body: {
           title: textOf(formData, 'title'),
           description: optionalTextOf(formData, 'description'),
+          houseRules: optionalTextOf(formData, 'houseRules'),
           category: categoryOf(formData),
           venueName: textOf(formData, 'venueName'),
           venueAddress: optionalTextOf(formData, 'venueAddress'),

@@ -18,6 +18,7 @@ import {
   TextAreaField,
 } from '@/components/form-controls';
 import { idleResult } from '@/lib/action-result';
+import { HOUSE_RULES_PLACEHOLDER } from '@/lib/house-rules';
 import { createEvent } from './actions';
 
 function FormSection({
@@ -90,6 +91,12 @@ export function NewEventForm({ organizationId }: { organizationId: string }) {
             />
           </div>
           <TextAreaField label="Descrição" name="description" />
+          <TextAreaField
+            label="Normas da casa"
+            name="houseRules"
+            rows={5}
+            placeholder={HOUSE_RULES_PLACEHOLDER}
+          />
         </FormSection>
 
         <FormSection title="Local e data" description="Horários no fuso de Brasília.">

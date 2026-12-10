@@ -8,6 +8,7 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { StatusBadge } from '@/components/status-badge';
 import { getApi, request } from '@/lib/api';
 import { canAccess, requirePanelArea } from '@/lib/organization-access';
+import { InstagramForm } from './instagram-form';
 
 export const metadata: Metadata = { title: 'Eventos' };
 
@@ -44,6 +45,14 @@ async function EventsList({ params }: { params: Promise<{ organizationId: string
           </Link>
         ) : null}
       </header>
+
+      {canAccess(membership.role, 'gestao') ? (
+        <InstagramForm
+          organizationId={organizationId}
+          organizationSlug={membership.slug}
+          instagramHandle={membership.instagramHandle}
+        />
+      ) : null}
 
       {events.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-cracha border border-dashed border-linha bg-cracha p-8">

@@ -84,78 +84,78 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
   const category = categoryLabel(event.category);
   const relatedEvents = related.items.filter((item) => item.id !== event.id).slice(0, 4);
   const hasQueue = event.sessions.some((session) => session.queueMode === 'always');
+  const houseRules = (event.houseRules ?? '')
+    .split('\n')
+    .map((rule) => rule.trim())
+    .filter(Boolean);
 
   return (
-    <main className="largura-site flex  flex-col gap-14 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8">
-      {/* No celular as colunas somem (contents) e a ordem (order-*) intercala: flier, nome, data, ingressos. */}
-      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <div className="order-1 flex flex-col items-center">
-            <Lanyard className="h-10" />
-            <div className="pendurado-entrada relative -mt-1 aspect-[4/5] w-full overflow-hidden rounded-cracha bg-areia shadow-cordao">
-              <EventCover
-                title={event.title}
-                coverImageUrl={event.coverImageUrl}
-                sizes="(min-width: 1024px) 416px, 100vw"
-                priority
-              />
-              <BadgeSlot />
-            </div>
+    <main className="largura-site flex flex-col gap-14 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8">
+      {/* Desktop: grade de duas colunas com nome e data lado a lado no topo. No celular a ordem
+          (order-*) empilha flier, nome, data, ingressos e produtora. */}
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-8 lg:[grid-template-areas:'titulo_data'_'flier_conteudo'_'produtora_conteudo'_'._conteudo'] 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+        <header className="order-2 flex flex-col justify-end gap-4 lg:[grid-area:titulo]">
+          <div className="flex flex-wrap items-center gap-2">
+            <AvailabilityTag event={event} />
+            {category ? (
+              <span className="font-mono text-xs font-semibold text-holofote-escuro uppercase">
+                {category}
+              </span>
+            ) : null}
           </div>
+          <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado text-balance sm:text-5xl">
+            {event.title}
+          </h1>
+          <div className="flex flex-wrap gap-2">
+            <FavoriteButton
+              eventId={event.id}
+              saved={favoriteIds.has(event.id)}
+              signedIn={signedIn}
+              variant="inline"
+            />
+            <ShareButton title={event.title} />
+          </div>
+        </header>
 
-          <dl className="order-3 flex flex-col gap-4 rounded-cracha border border-linha bg-cracha p-5">
-            <div className="flex items-center gap-4">
-              <BigDate isoDate={event.nextSessionStartsAt} className="text-numero" />
-              <div>
-                <dt className="text-xs font-semibold text-nevoa uppercase">Quando</dt>
-                <dd className="font-semibold">
-                  {event.nextSessionStartsAt
-                    ? formatSessionDate(event.nextSessionStartsAt, event.timezone)
-                    : 'Sem data futura'}
-                </dd>
-                {event.sessions.length > 1 ? (
-                  <dd className="text-sm text-nevoa">{event.sessions.length} datas</dd>
-                ) : null}
-              </div>
-            </div>
-            <div className="border-t border-linha pt-4">
-              <dt className="text-xs font-semibold text-nevoa uppercase">Onde</dt>
-              <dd className="font-semibold">{event.venueName}</dd>
-              <dd className="text-sm text-nevoa">
-                {[event.venueAddress, `${event.city}/${event.state}`].filter(Boolean).join(' · ')}
+        <dl className="order-3 grid content-center gap-4 rounded-cracha border border-linha bg-cracha p-5 sm:grid-cols-2 sm:gap-0 lg:[grid-area:data]">
+          <div className="flex items-center gap-4 sm:pr-5">
+            <BigDate isoDate={event.nextSessionStartsAt} className="text-numero" />
+            <div>
+              <dt className="text-xs font-semibold text-nevoa uppercase">Quando</dt>
+              <dd className="font-semibold">
+                {event.nextSessionStartsAt
+                  ? formatSessionDate(event.nextSessionStartsAt, event.timezone)
+                  : 'Sem data futura'}
               </dd>
-            </div>
-          </dl>
-
-          {organizer ? (
-            <OrganizerCard className="order-6" organizer={organizer} currentEventId={event.id} />
-          ) : null}
-        </div>
-
-        <div className="contents lg:flex lg:flex-col lg:gap-8">
-          <header className="order-2 flex flex-col gap-4 lg:-mb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <AvailabilityTag event={event} />
-              {category ? (
-                <span className="font-mono text-xs font-semibold text-holofote-escuro uppercase">
-                  {category}
-                </span>
+              {event.sessions.length > 1 ? (
+                <dd className="text-sm text-nevoa">{event.sessions.length} datas</dd>
               ) : null}
             </div>
-            <h1 className="font-display text-4xl leading-none font-extrabold tracking-apertado text-balance sm:text-5xl">
-              {event.title}
-            </h1>
-            <div className="flex flex-wrap gap-2">
-              <FavoriteButton
-                eventId={event.id}
-                saved={favoriteIds.has(event.id)}
-                signedIn={signedIn}
-                variant="inline"
-              />
-              <ShareButton title={event.title} />
-            </div>
-          </header>
-          <section className="order-4 flex flex-col gap-5" aria-labelledby="ingressos">
+          </div>
+          <div className="border-t border-linha pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+            <dt className="text-xs font-semibold text-nevoa uppercase">Onde</dt>
+            <dd className="font-semibold">{event.venueName}</dd>
+            <dd className="text-sm text-nevoa">
+              {[event.venueAddress, `${event.city}/${event.state}`].filter(Boolean).join(' · ')}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="order-1 flex flex-col items-center lg:[grid-area:flier]">
+          <Lanyard className="h-10" />
+          <div className="pendurado-entrada relative -mt-1 aspect-[4/5] w-full overflow-hidden rounded-cracha bg-areia shadow-cordao">
+            <EventCover
+              title={event.title}
+              coverImageUrl={event.coverImageUrl}
+              sizes="(min-width: 1536px) 512px, (min-width: 1024px) 416px, 100vw"
+              priority
+            />
+            <BadgeSlot />
+          </div>
+        </div>
+
+        <div className="order-4 flex flex-col gap-12 lg:[grid-area:conteudo]">
+          <section className="flex flex-col gap-5" aria-labelledby="ingressos">
             <div className="flex flex-col gap-2">
               <h2 id="ingressos" className="font-display text-3xl font-extrabold tracking-apertado">
                 Ingressos
@@ -178,7 +178,7 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
           </section>
 
           {event.description ? (
-            <section className="order-5 flex flex-col gap-3" aria-labelledby="sobre">
+            <section className="flex flex-col gap-3" aria-labelledby="sobre">
               <h2 id="sobre" className="font-display text-3xl font-extrabold tracking-apertado">
                 Sobre o evento
               </h2>
@@ -188,6 +188,14 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
             </section>
           ) : null}
         </div>
+
+        {organizer ? (
+          <OrganizerCard
+            className="order-5 lg:[grid-area:produtora]"
+            organizer={organizer}
+            currentEventId={event.id}
+          />
+        ) : null}
       </div>
 
       <VenueMap
@@ -201,12 +209,28 @@ async function EventDetail({ params }: Pick<PageProps<'/evento/[slug]'>, 'params
       />
 
       <section
-        className="flex flex-col gap-6 border-t border-linha pt-10"
+        className="flex flex-col gap-8 border-t border-linha pt-10"
         aria-labelledby="antes-de-ir"
       >
         <h2 id="antes-de-ir" className="font-display text-2xl font-extrabold tracking-apertado">
           Antes de ir
         </h2>
+        {houseRules.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <h3 className="font-semibold">Normas da casa</h3>
+            <ul className="grid gap-x-12 gap-y-2 text-sm leading-relaxed text-grafite-suave sm:grid-cols-2">
+              {houseRules.map((rule) => (
+                <li key={rule} className="flex gap-3">
+                  <span
+                    className="mt-[0.6em] h-0.5 w-3 shrink-0 rounded-full bg-holofote"
+                    aria-hidden="true"
+                  />
+                  {rule}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="grid gap-x-12 gap-y-6 text-sm leading-relaxed text-grafite-suave sm:grid-cols-2">
           {policiesOf(event).map((policy) => (
             <div key={policy.title}>

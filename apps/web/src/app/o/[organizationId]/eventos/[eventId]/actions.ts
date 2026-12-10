@@ -157,3 +157,26 @@ export async function removeCover({
   refresh();
   return { ok: true, message: 'Flier removido.' };
 }
+
+export async function updateHouseRules(
+  { organizationId, eventId }: EventReference,
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  const houseRules = textOf(formData, 'houseRules');
+  if (houseRules.length > 3_000)
+    return { ok: false, message: 'As normas passam de 3.000 caracteres.', values: { houseRules } };
+  try {
+    const api = await getApi();
+    await request(
+      api.PATCH('/v1/organizations/{organizationId}/events/{eventId}', {
+        params: { path: { organizationId, eventId } },
+        body: { houseRules },
+      }),
+    );
+  } catch (error) {
+    return { ...failureFrom(error), values: { houseRules } };
+  }
+  refresh();
+  return { ok: true, message: 'Normas da casa salvas.' };
+}

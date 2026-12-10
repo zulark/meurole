@@ -1,6 +1,7 @@
 import type { PublicOrganizerDto } from '@meurole/contracts';
 import Image from 'next/image';
 import Link from 'next/link';
+import { InstagramLink } from '@/components/site/instagram-link';
 import { OrganizerAvatar } from '@/components/site/organizer-avatar';
 
 export function OrganizerCard({
@@ -21,7 +22,7 @@ export function OrganizerCard({
     >
       <div className="flex items-center gap-4">
         <OrganizerAvatar name={organizer.name} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <span className="text-xs font-semibold text-nevoa uppercase">Produzido por</span>
           <h2
             id="produtora"
@@ -36,6 +37,13 @@ export function OrganizerCard({
             venda
           </span>
         </div>
+        {organizer.instagramHandle ? (
+          <InstagramLink
+            handle={organizer.instagramHandle}
+            showHandle={false}
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-linha hover:border-grafite"
+          />
+        ) : null}
       </div>
       {others.length > 0 ? (
         <ul className="grid grid-cols-3 gap-2">

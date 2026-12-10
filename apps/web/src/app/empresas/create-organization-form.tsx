@@ -30,6 +30,14 @@ export function CreateOrganizationForm() {
         hint="Aceita também o formato novo, com letras."
         required
       />
+      <Field
+        label="Instagram (opcional)"
+        name="instagram"
+        placeholder="@suaprodutora"
+        autoCapitalize="none"
+        defaultValue={state.values?.instagram}
+        hint="Aparece no perfil público da produtora."
+      />
       <CheckboxField
         label="Declaro que posso representar esta empresa."
         hint="Exigido pelos Termos de Uso para vender eventos."

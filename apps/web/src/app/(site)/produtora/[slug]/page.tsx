@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { CatalogSkeleton } from '@/components/site/catalog-skeleton';
 import { EventGrid } from '@/components/site/event-card';
+import { InstagramLink } from '@/components/site/instagram-link';
 import { OrganizerAvatar } from '@/components/site/organizer-avatar';
 import { getPublicApi, requestOrNull } from '@/lib/api';
 import { getFavoriteIds } from '@/lib/favorites';
@@ -56,6 +57,9 @@ async function OrganizerProfile({ params }: Pick<PageProps<'/produtora/[slug]'>,
             {organizer.upcomingEventCount} evento{organizer.upcomingEventCount === 1 ? '' : 's'} à
             venda
           </span>
+          {organizer.instagramHandle ? (
+            <InstagramLink handle={organizer.instagramHandle} className="mt-2 text-papel" />
+          ) : null}
         </div>
       </header>
       {organizer.events.length > 0 ? (

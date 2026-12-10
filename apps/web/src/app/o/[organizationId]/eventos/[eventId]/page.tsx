@@ -18,6 +18,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { getApi, request } from '@/lib/api';
 import { canAccess, requirePanelArea } from '@/lib/organization-access';
 import { CoverUploader } from './cover-uploader';
+import { HouseRulesForm } from './house-rules-form';
 import { AddLotForm, AddTicketTypeForm, EventStatusControls } from './event-controls';
 
 export const metadata: Metadata = { title: 'Evento' };
@@ -140,6 +141,10 @@ async function EventDetail({
           title={event.title}
           coverImageUrl={event.coverImageUrl}
         />
+      ) : null}
+
+      {canManage && event.status !== 'canceled' ? (
+        <HouseRulesForm reference={reference} houseRules={event.houseRules} />
       ) : null}
 
       <section aria-label="Resumo de vendas" className="grid gap-3 sm:grid-cols-4">

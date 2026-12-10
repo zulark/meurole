@@ -1,6 +1,6 @@
 'use server';
 
-import { isValidCnpj } from '@meurole/contracts';
+import { instagramHandleSchema, isValidCnpj } from '@meurole/contracts';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
 import { failureFrom, getApi, request } from '@/lib/api';
@@ -12,7 +12,11 @@ export async function createOrganization(
 ): Promise<ActionResult> {
   const name = textOf(formData, 'name');
   const document = textOf(formData, 'document');
-  const values = { name, document };
+  const instagram = textOf(formData, 'instagram');
+  const values = { name, document, instagram };
+  const instagramHandle = instagram ? instagramHandleSchema.safeParse(instagram) : null;
+  if (instagramHandle && !instagramHandle.success)
+    return { ok: false, message: 'Perfil do Instagram inválido. Use só o @ da conta.', values };
 
   if (name.length < 2) return { ok: false, message: 'Informe o nome da empresa.', values };
   if (!isValidCnpj(document))
@@ -27,7 +31,11 @@ export async function createOrganization(
   let organizationId: string;
   try {
     const api = await getApi();
-    const organization = await request(api.POST('/v1/organizations', { body: { name, document } }));
+    const organization = await request(
+      api.POST('/v1/organizations', {
+        body: { name, document, instagramHandle: instagramHandle?.data ?? null },
+      }),
+    );
     organizationId = organization.id;
   } catch (error) {
     return { ...failureFrom(error), values };
