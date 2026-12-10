@@ -17,7 +17,8 @@ export function getWebEnv() {
       'SUPABASE_PUBLISHABLE_KEY',
       process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_KEY,
     ),
-    apiUrl: process.env.API_URL ?? 'http://localhost:3333',
+    // 127.0.0.1 e não localhost: no Windows o localhost tenta o IPv6 primeiro e a API escuta só no IPv4.
+    apiUrl: process.env.API_URL ?? 'http://127.0.0.1:3333',
     // Chave publicável do Stripe (pk_…), entregue ao navegador para o formulário do cartão.
     stripePublishableKey:
       process.env.STRIPE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null,

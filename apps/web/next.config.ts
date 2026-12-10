@@ -8,6 +8,8 @@ if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Em desenvolvimento o Next só hidrata páginas abertas pelo host conhecido; libera o 127.0.0.1 também.
+  allowedDevOrigins: ['127.0.0.1'],
   partialPrefetching: true,
   transpilePackages: ['@meurole/brand', '@meurole/api-client'],
   // Fliers ficam no Supabase Storage (bucket público).

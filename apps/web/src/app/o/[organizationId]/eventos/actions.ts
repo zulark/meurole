@@ -1,7 +1,8 @@
 'use server';
 
 import { instagramHandleSchema } from '@meurole/contracts';
-import { refresh } from 'next/cache';
+import { refresh, updateTag } from 'next/cache';
+import { CATALOG_CACHE_TAG } from '@/lib/catalog-cache';
 import type { ActionResult } from '@/lib/action-result';
 import { failureFrom, getApi, request } from '@/lib/api';
 import { textOf } from '@/lib/form-values';
@@ -30,6 +31,7 @@ export async function updateInstagram(
   } catch (error) {
     return { ...failureFrom(error), values: { instagram } };
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: parsed ? 'Instagram salvo.' : 'Instagram removido.' };
 }

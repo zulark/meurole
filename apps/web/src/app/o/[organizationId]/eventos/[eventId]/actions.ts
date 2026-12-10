@@ -1,6 +1,7 @@
 'use server';
 
-import { refresh } from 'next/cache';
+import { refresh, updateTag } from 'next/cache';
+import { CATALOG_CACHE_TAG } from '@/lib/catalog-cache';
 import type { ActionResult } from '@/lib/action-result';
 import { failureFrom, getApi, request } from '@/lib/api';
 import { putBinary } from '@/lib/api-upload';
@@ -26,6 +27,7 @@ export async function publishEvent({
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Evento publicado. Ele já aparece no site.' };
 }
@@ -44,6 +46,7 @@ export async function cancelEvent({
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return {
     ok: true,
@@ -81,6 +84,7 @@ export async function addTicketType(
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Tipo de ingresso criado e incluído na venda geral.' };
 }
@@ -113,6 +117,7 @@ export async function addLot(
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Lote criado. Ele entra à venda quando o anterior esgotar.' };
 }
@@ -136,6 +141,7 @@ export async function uploadCover(
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Flier atualizado.' };
 }
@@ -154,6 +160,7 @@ export async function removeCover({
   } catch (error) {
     return failureFrom(error);
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Flier removido.' };
 }
@@ -177,6 +184,7 @@ export async function updateHouseRules(
   } catch (error) {
     return { ...failureFrom(error), values: { houseRules } };
   }
+  updateTag(CATALOG_CACHE_TAG);
   refresh();
   return { ok: true, message: 'Normas da casa salvas.' };
 }
