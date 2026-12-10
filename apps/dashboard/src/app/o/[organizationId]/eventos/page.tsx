@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { BigDate } from '@/components/big-date';
-import { buttonClasses } from '@/components/form-controls';
+import { buttonClasses } from '@/components/button-classes';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { StatusBadge } from '@/components/status-badge';
 import { getApi, request } from '@/lib/api';

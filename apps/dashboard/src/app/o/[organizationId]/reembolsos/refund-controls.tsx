@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import { buttonClasses, Field, FormMessage, SubmitButton } from '@/components/form-controls';
+import { buttonClasses } from '@/components/button-classes';
+import { Field, FormMessage, SubmitButton } from '@/components/form-controls';
 import { idleResult, type ActionResult } from '@/lib/action-result';
 import { approveRefund, rejectRefund, retryRefund } from './actions';
 

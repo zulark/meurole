@@ -1,13 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import {
-  buttonClasses,
-  CheckboxField,
-  Field,
-  FormMessage,
-  SubmitButton,
-} from '@/components/form-controls';
+import { buttonClasses } from '@/components/button-classes';
+import { CheckboxField, Field, FormMessage, SubmitButton } from '@/components/form-controls';
 import { useActionState } from 'react';
 import { idleResult, type ActionResult } from '@/lib/action-result';
 import { addLot, addTicketType, cancelEvent, publishEvent } from './actions';

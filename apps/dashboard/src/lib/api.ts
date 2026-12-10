@@ -1,11 +1,15 @@
 import 'server-only';
 import { createApiClient, unwrap, ApiRequestError } from '@meurole/api-client';
+import { io } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
 import { getDashboardEnv } from '@/lib/env';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
+// Dados da API são sempre do momento da requisição. O io() tira essas leituras do
+// prerender (build e prefetch de navegação), onde o Math.random() do openapi-fetch é proibido.
 export async function getApi() {
+  await io();
   const supabase = await createSupabaseServerClient();
   return createApiClient({
     baseUrl: getDashboardEnv().apiUrl,
