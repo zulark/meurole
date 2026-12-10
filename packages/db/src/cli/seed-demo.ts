@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { count, inArray, isNull, like, or } from 'drizzle-orm';
 import { createDb } from '../client.js';
@@ -149,6 +150,7 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
       startsAt,
       endsAt: new Date(startsAt.getTime() + session.durationHours * 3_600_000),
       doorsOpenAt: new Date(startsAt.getTime() - 3_600_000),
+      queueMode: event.queueMode ?? 'off',
     });
     // Toda compra passa por uma janela de venda; aqui, venda geral aberta até o início da sessão.
     const salesWindowId = newId();
@@ -195,6 +197,38 @@ function rowsForEvent(event: DemoEvent, organizationId: string, eventId: string,
   }
   return { eventRow, sessionRows, ticketTypeRows, lotRows, windowRows, windowTicketTypeRows };
 }
+
+// Confere o catálogo antes de tocar no banco: chaves e slugs únicos, empresas e fliers existentes.
+function validateCatalog() {
+  const organizationKeys = new Set<string>(demoOrganizations.map((org) => org.key));
+  const keys = new Set<string>();
+  const slugs = new Set<string>();
+  for (const event of demoEvents) {
+    const slug = slugify(event.title);
+    if (keys.has(event.key)) fail(`Chave de evento repetida: ${event.key}`);
+    if (slugs.has(slug)) fail(`Título repetido (slug ${slug}): ${event.title}`);
+    if (!organizationKeys.has(event.organization))
+      fail(`Empresa desconhecida em ${event.key}: ${event.organization}`);
+    if (event.sessions.length === 0) fail(`Evento sem sessão: ${event.key}`);
+    if (!existsSync(new URL(`${event.key}.webp`, FLYERS_FOLDER)))
+      fail(`Flier não encontrado: seed/flyers/${event.key}.webp`);
+    keys.add(event.key);
+    slugs.add(slug);
+  }
+}
+
+async function mapInBatches<Item, Result>(
+  items: Item[],
+  batchSize: number,
+  work: (item: Item) => Promise<Result>,
+): Promise<Result[]> {
+  const results: Result[] = [];
+  for (let start = 0; start < items.length; start += batchSize)
+    results.push(...(await Promise.all(items.slice(start, start + batchSize).map(work))));
+  return results;
+}
+
+validateCatalog();
 
 const { sql, db } = createDb(databaseUrl, {
   max: 1,
@@ -257,16 +291,15 @@ try {
     demoOrganizations.map((org) => [org.key, newId()]),
   );
   const uploadedUrls: string[] = [];
-  const prepared: ReturnType<typeof rowsForEvent>[] = [];
-  for (const event of demoEvents) {
+  const prepared = await mapInBatches(demoEvents, 8, async (event) => {
     const organizationId = organizationIds.get(event.organization);
     if (!organizationId) fail(`Empresa desconhecida: ${event.organization}`);
     const eventId = newId();
     const bytes = await readFile(new URL(`${event.key}.webp`, FLYERS_FOLDER));
     const coverUrl = await uploadFlyer(`${organizationId}/${eventId}/${newId()}.webp`, bytes);
     uploadedUrls.push(coverUrl);
-    prepared.push(rowsForEvent(event, organizationId, eventId, coverUrl));
-  }
+    return rowsForEvent(event, organizationId, eventId, coverUrl);
+  });
 
   try {
     await db.transaction(async (transaction) => {
@@ -294,8 +327,9 @@ try {
   }
 
   const cities = new Set(demoEvents.map((event) => `${event.venue.city}/${event.venue.state}`));
+  const sessionCount = prepared.reduce((total, rows) => total + rows.sessionRows.length, 0);
   process.stdout.write(
-    `Carregados ${demoOrganizations.length} empresas e ${demoEvents.length} eventos em ${cities.size} cidades.\n`,
+    `Carregados ${demoOrganizations.length} empresas, ${demoEvents.length} eventos e ${sessionCount} sessões em ${cities.size} cidades.\n`,
   );
 } finally {
   await sql.end();

@@ -41,6 +41,7 @@ export const events = app.table(
     houseRules: text(),
     category: text(),
     coverImageUrl: text(),
+    bannerImageUrl: text(),
     venueName: text().notNull(),
     venueAddress: text(),
     city: text().notNull(),
