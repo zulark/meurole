@@ -10,3 +10,4 @@ export * from './identity.js';
 export * from './organizations.js';
 export * from './refunds.js';
 export * from './sales.js';
+export * from './privacy.js';
